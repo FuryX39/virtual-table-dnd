@@ -239,7 +239,6 @@
 
     const TABS = [
       { tab: "sheet", label: "Лист" },
-      { tab: "lore", label: "Лор" },
       { tab: "spells", label: "Заклинания" },
       { tab: "md", label: "Markdown" },
     ];
@@ -310,7 +309,7 @@
       const slug = card?.dataset.slug;
       if (!slug) return;
       const name = card.querySelector("h2")?.textContent || slug;
-      if (!confirm(`Удалить персонажа «${name}»? Лист и лор будут стёрты безвозвратно.`)) return;
+      if (!confirm(`Удалить персонажа «${name}»? Лист будет стёрт безвозвратно.`)) return;
       try {
         const res = await fetch("/api/characters/" + encodeURIComponent(slug), {
           method: "DELETE",

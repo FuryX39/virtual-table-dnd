@@ -25,10 +25,11 @@ PORT = int(os.environ.get("PORT") or 8080)
 CHARACTER_PAGES = {
     "lore": "lore.html",
     "sheet": "sheet.html",
+    "sheet-legacy": "sheet-legacy.html",
     "spells": "spells.html",
     "md": "md.html",
 }
-DEFAULT_TAB = "lore"
+DEFAULT_TAB = "sheet"
 LEGACY_PAGES = {f"/{fname}": tab for tab, fname in CHARACTER_PAGES.items()}
 
 CHAR_DOCS = store.CHAR_DOCS
@@ -36,7 +37,7 @@ DEFAULT_CHARACTER = "scarlax"  # only used for legacy /*.html redirects
 RESERVED_TOP = store.RESERVED_TOP
 # Top-level app pages (landing links here); each maps a clean path to an html file.
 TOP_PAGES = {"characters": "characters.html", "rooms": "rooms.html", "login": "login.html"}
-KNOWLEDGE_PAGES = {"spells": "spells.html", "bestiary": "bestiary.html"}
+KNOWLEDGE_PAGES = {"spells": "spells.html", "bestiary": "bestiary.html", "lore": "lore.html"}
 
 def load_dotenv(path: Path = ROOT / ".env") -> None:
     if not path.exists():
@@ -264,6 +265,10 @@ class Handler(SimpleHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
         if path.startswith("/api/characters/"):
+            parts = self._char_path_parts(path)
+            # PUT /api/characters/<slug> → rename; PUT /api/characters/<slug>/<doc> → save doc
+            if len(parts) == 1:
+                return self._api_rename_character(parts[0])
             return self._api_put_doc(path)
         if path.startswith("/api/rooms/"):
             return self._api_put_room(path)
@@ -327,6 +332,21 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json({"error": str(e)}, 400)
         return self._json(meta, 201)
 
+    def _api_rename_character(self, slug):
+        user = self._require_user()
+        if not user:
+            return
+        if not store.is_safe_slug(slug):
+            return self._json({"error": "bad slug"}, 400)
+        body = self._read_json_body() or {}
+        try:
+            meta = store.rename_character(user["id"], slug, str(body.get("name") or ""))
+        except ValueError as e:
+            return self._json({"error": str(e)}, 400)
+        if not meta:
+            return self._json({"error": "not found"}, 404)
+        return self._json(meta)
+
     def _api_put_doc(self, path):
         user = self._require_user()
         if not user:
@@ -336,7 +356,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json({"error": "bad path"}, 400)
         slug, doc = parts[0], parts[1]
         if not store.is_safe_slug(slug) or doc not in CHAR_DOCS:
-            return self._json({"error": "bad target"}, 400)
+            return self._json({"error": "bad target", "doc": doc, "allowed": sorted(CHAR_DOCS)}, 400)
         body = self._read_json_body()
         if body is None:
             return self._json({"error": "bad json"}, 400)
@@ -344,6 +364,9 @@ class Handler(SimpleHTTPRequestHandler):
             store.put_doc(user["id"], slug, doc, body)
         except ValueError as e:
             return self._json({"error": str(e)}, 400)
+        except Exception as e:  # noqa: BLE001 — surface DB errors to client/logs
+            print(f"put_doc failed: {e}", flush=True)
+            return self._json({"error": "save failed", "detail": str(e)}, 500)
         return self._json({"ok": True})
 
     def _api_delete_character(self, path):

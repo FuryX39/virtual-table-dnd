@@ -1,0 +1,5219 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <base href="/">
+  <script src="/char.js"></script>
+  <title>Лист (архив)</title>
+  <style>
+    :root {
+      --bg: #141210;
+      --paper: #1c1916;
+      --ink: #e8e2d9;
+      --muted: #9a9187;
+      --line: #4a4239;
+      --accent: #c45c3e;
+      --fill: #26211c;
+      --good: #d4c08a;
+      --white: #f5efe6;
+      --tap: 44px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: 13px;
+      line-height: 1.35;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    button, input, textarea, select { font: inherit; color: inherit; }
+
+    header.top {
+      position: sticky;
+      top: 0;
+      z-index: 300;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem 1rem;
+      padding: 0.65rem 0.9rem;
+      background: rgba(20, 18, 16, 0.96);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(8px);
+    }
+
+    header.top h1 {
+      margin: 0;
+      font-size: 0.9rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-family: Georgia, serif;
+    }
+
+    .nav {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.55rem 0.85rem;
+      font-size: 0.85rem;
+    }
+
+    .nav a { color: var(--accent); text-decoration: none; }
+    .nav a.current { color: var(--ink); pointer-events: none; }
+
+    .nav button {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--fill);
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 0.35rem 0.55rem;
+      cursor: pointer;
+    }
+
+    .nav button:hover { color: var(--white); border-color: var(--accent); }
+
+    .layout-presets {
+      display: inline-flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .layout-presets select {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--fill);
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 0.35rem 0.55rem;
+      cursor: pointer;
+      max-width: 9.5rem;
+      font: inherit;
+      font-size: 0.85rem;
+    }
+
+    .layout-presets select:hover,
+    .layout-presets select:focus {
+      color: var(--white);
+      border-color: var(--accent);
+      outline: none;
+    }
+
+    .page-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 52px;
+      z-index: 290;
+      background: rgba(20, 18, 16, 0.96);
+      border-bottom: 1px solid var(--line);
+      padding: 0.4rem 0.6rem;
+      gap: 0.4rem;
+      align-items: center;
+    }
+
+    .page-tabs button {
+      flex: 0 1 auto;
+      min-width: 5.5rem;
+      min-height: 40px;
+      border: 1px solid var(--line);
+      background: var(--fill);
+      color: var(--muted);
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 0.78rem;
+      font-weight: 650;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 0.35rem 0.65rem;
+    }
+
+    .page-tabs button.active {
+      color: var(--white);
+      border-color: var(--accent);
+      background: #2c241f;
+    }
+
+    .page-tabs .tab-add {
+      border-style: dashed;
+      color: var(--accent);
+      min-width: auto;
+    }
+
+    .page-tabs .tab-del {
+      min-width: auto;
+      padding: 0.35rem 0.5rem;
+      color: #c88;
+    }
+
+    .pages {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 1rem 0.75rem 3rem;
+      display: grid;
+      gap: 1.5rem;
+    }
+
+    .page {
+      position: relative;
+      background-color: var(--paper);
+      background-image:
+        linear-gradient(to right, rgba(74, 66, 57, 0.22) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(74, 66, 57, 0.22) 1px, transparent 1px);
+      background-size: 8px 8px;
+      background-position: 0.85rem 0.85rem;
+      border: 2px solid var(--line);
+      border-radius: 4px;
+      padding: 0.85rem;
+      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+      min-height: 64rem;
+      scroll-margin-top: 7.5rem;
+    }
+
+    .page.is-drop-target {
+      outline: 2px dashed var(--accent);
+      outline-offset: 2px;
+    }
+
+    .page-shell {
+      display: none !important;
+    }
+
+    .canvas-block {
+      position: absolute;
+      box-sizing: border-box;
+      overflow: hidden;
+      min-width: 8rem;
+      min-height: 2.5rem;
+      z-index: 1;
+      scrollbar-width: thin;
+      scrollbar-color: #3a332c transparent;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .canvas-block::-webkit-scrollbar { width: 5px; height: 5px; }
+    .canvas-block::-webkit-scrollbar-track { background: transparent; }
+    .canvas-block::-webkit-scrollbar-thumb { background: #3a332c; border-radius: 4px; }
+    .canvas-block::-webkit-scrollbar-thumb:hover { background: #5a5046; }
+
+    .canvas-block > .box-title-row {
+      flex-shrink: 0;
+    }
+
+    /* Textareas fill the block — resize the block, not the field */
+    .canvas-block > textarea.ita,
+    .canvas-block textarea.ita.block-notes,
+    .canvas-block .attacks > textarea.ita {
+      flex: 1 1 auto;
+      align-self: stretch;
+      width: 100%;
+      min-height: 2.5rem;
+      height: auto !important;
+      resize: none;
+    }
+
+    .canvas-block .attacks {
+      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .canvas-block .attacks table {
+      flex-shrink: 0;
+    }
+
+    .canvas-block .appear-grid,
+    .canvas-block .money-row,
+    .canvas-block .hp-current,
+    .canvas-block .hp-sub,
+    .canvas-block .death-saves,
+    .canvas-block .exhaustion-level,
+    .canvas-block .rest-actions,
+    .canvas-block .spell-level-head,
+    .canvas-block .bound-spells,
+    .canvas-block .block-actions,
+    .canvas-block .id-grid,
+    .canvas-block .name-box,
+    .canvas-block .abilities,
+    .canvas-block .combat-top,
+    .canvas-block .tiny-row,
+    .canvas-block .passive,
+    .canvas-block .kara-table,
+    .canvas-block .spell-header,
+    .canvas-block .rest-note,
+    .canvas-block .exhaustion-desc,
+    .canvas-block .feature-uses {
+      flex-shrink: 0;
+    }
+
+    .canvas-block .bound-spells {
+      flex: 1 1 auto;
+      min-height: 3rem;
+      overflow: auto;
+    }
+
+    .canvas-block.is-front {
+      z-index: 80 !important;
+      outline: 1px solid rgba(196, 92, 62, 0.45);
+    }
+
+    .canvas-block > .canvas-handle {
+      position: absolute;
+      top: 0.2rem;
+      right: 0.2rem;
+      z-index: 5;
+      width: 1.45rem;
+      height: 1.45rem;
+      border: 1px solid var(--line);
+      background: var(--fill);
+      color: var(--muted);
+      border-radius: 3px;
+      cursor: grab;
+      font-size: 0.7rem;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      padding: 0;
+      opacity: 0.55;
+    }
+
+    .canvas-block > .canvas-resize {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 18px;
+      height: 18px;
+      z-index: 8;
+      cursor: nwse-resize;
+      opacity: 0.35;
+      background:
+        linear-gradient(135deg, transparent 0 55%, var(--muted) 55% 62%, transparent 62% 72%, var(--muted) 72% 78%, transparent 78%);
+    }
+
+    .canvas-block:hover > .canvas-handle,
+    .canvas-block:focus-within > .canvas-handle,
+    .canvas-block:hover > .canvas-resize,
+    .canvas-block:focus-within > .canvas-resize {
+      opacity: 1;
+    }
+
+    .canvas-block > .canvas-handle:active { cursor: grabbing; }
+
+    .canvas-block.is-dragging,
+    .canvas-block.is-resizing {
+      opacity: 0.92;
+      z-index: 90 !important;
+      box-shadow: 0 10px 28px rgba(0,0,0,0.45);
+    }
+
+    .abilities.canvas-block,
+    .tiny-row.canvas-block,
+    .passive.canvas-block,
+    .combat-top.canvas-block,
+    .p1-header.canvas-block,
+    .spell-header.canvas-block {
+      border: 1.5px solid var(--line);
+      border-radius: 4px;
+      background: var(--fill);
+      padding: 0.22rem 0.5rem 0.4rem;
+    }
+
+    .box.canvas-block,
+    .spell-level.canvas-block {
+      padding: 0.22rem 0.5rem 0.4rem;
+    }
+
+    .canvas-block .sheet-image,
+    .canvas-block .sheet-draw {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .sheet-media-tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.3rem;
+      flex-shrink: 0;
+      font-family: system-ui, sans-serif;
+    }
+
+    .sheet-media-tools button,
+    .sheet-media-tools input[type="text"],
+    .sheet-media-tools input[type="color"],
+    .sheet-media-tools input[type="range"] {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 0.2rem 0.4rem;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+
+    .sheet-media-tools input[type="text"] {
+      flex: 1 1 6rem;
+      min-width: 4rem;
+      cursor: text;
+      color: var(--ink);
+    }
+
+    .sheet-media-tools input[type="color"] {
+      width: 1.7rem;
+      height: 1.5rem;
+      padding: 0.1rem;
+    }
+
+    .sheet-media-tools input[type="range"] {
+      width: 4.5rem;
+      padding: 0;
+    }
+
+    .sheet-media-tools button.active {
+      color: var(--white);
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 22%, transparent);
+    }
+
+    .sheet-image-view {
+      flex: 1 1 auto;
+      min-height: 4rem;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      justify-content: center;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      background: color-mix(in srgb, var(--fill) 70%, transparent);
+    }
+
+    .sheet-image-view img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      flex: 1 1 auto;
+      min-height: 0;
+    }
+
+    .sheet-image-empty {
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-align: center;
+      padding: 1rem;
+      font-family: system-ui, sans-serif;
+    }
+
+    .sheet-image-caption {
+      flex-shrink: 0;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      padding: 0.25rem 0.35rem;
+      border-top: 1px solid var(--line);
+    }
+
+    .sheet-draw-stage {
+      position: relative;
+      flex: 1 1 auto;
+      min-height: 6rem;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      background: #f7f1e4;
+      overflow: hidden;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .sheet-draw[data-draw-tool="erase"] .sheet-draw-stage {
+      cursor: cell;
+    }
+
+    .sheet-draw-bg,
+    .sheet-draw-bg-empty {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      pointer-events: none;
+      user-select: none;
+    }
+
+    .sheet-draw-bg-empty {
+      background:
+        linear-gradient(45deg, rgba(0,0,0,0.04) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(0,0,0,0.04) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(0,0,0,0.04) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(0,0,0,0.04) 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+    }
+
+    .sheet-draw-ink {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+
+    body.mode-view .sheet-media-tools {
+      opacity: 0.85;
+    }
+
+    .add-block-wrap.canvas-block {
+      border: 1px dashed var(--line);
+      border-radius: 4px;
+      background: transparent;
+      padding: 0.35rem 0.5rem;
+      overflow: visible;
+      min-height: auto;
+    }
+
+    .add-block-wrap.canvas-block > .canvas-resize { display: none; }
+
+    /* Thin scrollbars everywhere on the sheet */
+    .bound-spells,
+    .detail-body,
+    .picker-list,
+    .spell-level {
+      scrollbar-width: thin;
+      scrollbar-color: #3a332c transparent;
+    }
+
+    .bound-spells::-webkit-scrollbar,
+    .detail-body::-webkit-scrollbar,
+    .picker-list::-webkit-scrollbar,
+    .spell-level::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+
+    .bound-spells::-webkit-scrollbar-track,
+    .detail-body::-webkit-scrollbar-track,
+    .picker-list::-webkit-scrollbar-track,
+    .spell-level::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .bound-spells::-webkit-scrollbar-thumb,
+    .detail-body::-webkit-scrollbar-thumb,
+    .picker-list::-webkit-scrollbar-thumb,
+    .spell-level::-webkit-scrollbar-thumb {
+      background: #3a332c;
+      border-radius: 4px;
+    }
+
+    .page-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 0.5rem;
+      margin-bottom: 0.65rem;
+      padding-bottom: 0.35rem;
+      border-bottom: 1px solid var(--line);
+      font-family: Georgia, serif;
+    }
+
+    .page-label strong {
+      color: var(--accent);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-size: 0.75rem;
+    }
+
+    .page-label span { color: var(--muted); font-size: 0.78rem; }
+
+    .box {
+      border: 1.5px solid var(--line);
+      border-radius: 4px;
+      background: var(--fill);
+      padding: 0.22rem 0.5rem 0.4rem;
+    }
+
+    .box-title {
+      font-size: 0.62rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 700;
+      margin: 0 0 0.2rem;
+      line-height: 1.15;
+      cursor: grab;
+      user-select: none;
+    }
+
+    body.is-block-dragging {
+      cursor: grabbing !important;
+      user-select: none;
+    }
+
+    body.is-block-dragging input,
+    body.is-block-dragging textarea,
+    body.is-block-dragging select,
+    body.is-block-dragging button:not(.canvas-handle) {
+      pointer-events: none;
+    }
+
+    .field-label {
+      font-size: 0.58rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    /* Inputs */
+    .iin,
+    .ita {
+      width: 100%;
+      border: none;
+      background: transparent;
+      color: var(--white);
+      padding: 0.1rem 0;
+      border-radius: 2px;
+      outline: none;
+    }
+
+    .iin:focus, .ita:focus {
+      background: rgba(196, 92, 62, 0.12);
+      box-shadow: inset 0 -1px 0 var(--accent);
+    }
+
+    .ita {
+      resize: vertical;
+      min-height: 2.6rem;
+      line-height: 1.4;
+      scrollbar-width: thin;
+      scrollbar-color: #3a332c transparent;
+    }
+
+    .ita::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+
+    .ita::-webkit-scrollbar-track {
+      background: transparent;
+    }
+
+    .ita::-webkit-scrollbar-thumb {
+      background: #3a332c;
+      border-radius: 4px;
+    }
+
+    .ita::-webkit-scrollbar-thumb:hover {
+      background: #5a5046;
+    }
+
+    .iin.center { text-align: center; }
+    .iin.big { font-size: 1.35rem; font-weight: 800; }
+    .iin.score { font-size: 0.85rem; font-weight: 700; width: 2.2rem; text-align: center; }
+    .iin.mod { font-size: 1.15rem; font-weight: 800; color: var(--good); text-align: center; }
+    .iin.num { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--good); }
+
+    input[type="number"] {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
+
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    .stepper {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.1rem;
+    }
+
+    .stepper button {
+      width: 22px;
+      height: 22px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      border-radius: 3px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      line-height: 1;
+      padding: 0;
+      flex-shrink: 0;
+      opacity: 0.55;
+    }
+
+    .stepper button:hover {
+      opacity: 1;
+      color: var(--accent);
+      background: rgba(196, 92, 62, 0.12);
+    }
+
+    .stepper button:active {
+      opacity: 1;
+      color: var(--white);
+      background: rgba(196, 92, 62, 0.28);
+    }
+
+    .stepper .iin { width: 2.8rem; text-align: center; font-size: 1.15rem; font-weight: 800; }
+
+    /* Toggle / checkbox */
+    .tog {
+      appearance: none;
+      width: 1.05rem;
+      height: 1.05rem;
+      min-width: 1.05rem;
+      border: 1.5px solid var(--muted);
+      border-radius: 50%;
+      background: transparent;
+      cursor: pointer;
+      display: inline-grid;
+      place-items: center;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .tog:checked {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .tog.sq { border-radius: 3px; }
+
+    .tog.lg {
+      width: 1.35rem;
+      height: 1.35rem;
+    }
+
+    .hit {
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    .hit:active { opacity: 0.85; }
+
+    /* Page 1 layout */
+    .p1-header {
+      display: grid;
+      grid-template-columns: 1.15fr 2fr;
+      gap: 0.55rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .name-box {
+      border: 2px solid var(--line);
+      border-radius: 4px;
+      padding: 0.45rem 0.6rem;
+      background: var(--fill);
+    }
+
+    .name-box .iin {
+      font-family: Georgia, serif;
+      font-size: 1.3rem;
+      font-weight: normal;
+    }
+
+    .id-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.35rem;
+      border: 1.5px solid var(--line);
+      border-radius: 4px;
+      padding: 0.4rem;
+      background: var(--fill);
+    }
+
+    .id-cell {
+      border-bottom: 1px solid rgba(74, 66, 57, 0.5);
+      padding: 0.1rem 0.2rem 0.25rem;
+    }
+
+    .id-cell:nth-last-child(-n+3) { border-bottom: none; }
+
+    .p1-body {
+      display: grid;
+      grid-template-columns: 78px minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 0.5rem;
+      align-items: start;
+    }
+
+    .abilities { display: grid; gap: 0.4rem; }
+
+    .ability {
+      border: 1.5px solid var(--line);
+      border-radius: 6px;
+      background: var(--fill);
+      text-align: center;
+      padding: 0.3rem 0.1rem 0.4rem;
+    }
+
+    .ability .abbr {
+      font-size: 0.58rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 800;
+    }
+
+    .ability .score-wrap {
+      display: inline-block;
+      border: 1.5px solid var(--line);
+      border-radius: 50%;
+      background: var(--paper);
+      padding: 0.1rem;
+      margin-top: 0.1rem;
+    }
+
+    .col-stack { display: grid; gap: 0.4rem; }
+
+    .tiny-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.35rem;
+    }
+
+    .bubble {
+      border: 1.5px solid var(--line);
+      border-radius: 4px;
+      background: var(--fill);
+      text-align: center;
+      padding: 0.4rem 0.25rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.25rem;
+      min-height: var(--tap);
+    }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.28rem 0;
+      min-height: 1.7rem;
+      border-bottom: 1px solid rgba(74, 66, 57, 0.35);
+      font-size: 0.8rem;
+    }
+
+    .check-row:last-child { border-bottom: none; }
+    .check-row .mod-num {
+      min-width: 1.7rem;
+      font-weight: 700;
+      color: var(--good);
+      font-variant-numeric: tabular-nums;
+    }
+    .check-row .name { flex: 1; }
+    .check-row small { color: var(--muted); }
+
+    .passive {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      border: 1.5px solid var(--line);
+      border-radius: 4px;
+      background: var(--fill);
+      padding: 0.4rem 0.5rem;
+    }
+
+    .passive .num {
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--good);
+      min-width: 1.8rem;
+      text-align: center;
+    }
+
+    .combat-top {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 0.35rem;
+    }
+
+    .combat-stat {
+      border: 1.5px solid var(--line);
+      border-radius: 50%;
+      aspect-ratio: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--fill);
+      min-height: 4.4rem;
+      padding: 0.3rem;
+    }
+
+    .combat-stat .iin {
+      font-size: 1.25rem;
+      font-weight: 800;
+      text-align: center;
+      width: 100%;
+    }
+
+    .combat-stat .lab {
+      font-size: 0.55rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .hp-current {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-top: 0.35rem;
+    }
+
+    .hp-sub {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.35rem;
+      margin-top: 0.4rem;
+      align-items: stretch;
+    }
+
+    .hp-sub .hit-dice-die {
+      min-width: 0;
+    }
+
+    .hp-sub .hit-dice-count {
+      width: 4.2rem;
+    }
+
+    .hp-sub .hit-dice-count .iin {
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .death-saves {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .death-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.72rem;
+      color: var(--muted);
+      width: 100%;
+    }
+
+    .death-row .death-label {
+      flex: 1;
+      text-align: left;
+    }
+
+    .death-row .death-togs {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      margin-left: auto;
+    }
+
+    .attacks table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    .attacks th {
+      text-align: left;
+      font-size: 0.55rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--line);
+      padding: 0.15rem 0.15rem;
+    }
+    .attacks td {
+      border-bottom: 1px solid rgba(74, 66, 57, 0.4);
+      padding: 0.25rem 0.15rem;
+      vertical-align: middle;
+    }
+    .attacks .iin { font-size: 0.78rem; }
+    .attacks .iin.num { color: var(--good); }
+
+    .atk-del {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 1.1rem;
+      line-height: 1;
+      padding: 0.15rem 0.3rem;
+      border-radius: 3px;
+      opacity: 0.55;
+    }
+
+    .atk-del:hover {
+      opacity: 1;
+      color: var(--accent);
+      background: rgba(196, 92, 62, 0.12);
+    }
+
+    .equip-mini .ita { min-height: 4.5rem; font-size: 0.78rem; }
+
+    .persona-stack { display: grid; gap: 0.35rem; }
+    .persona-box { min-height: auto; }
+    .persona-box .ita { min-height: 2.8rem; font-size: 0.8rem; }
+
+    .features-box .ita { min-height: 16rem; font-size: 0.78rem; }
+
+    .p1-footer {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
+
+    /* Page 2 */
+    .p2-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.35fr;
+      gap: 0.55rem;
+    }
+
+    .p2-left, .p2-right { display: grid; gap: 0.45rem; align-content: start; }
+
+    .appear-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.35rem;
+    }
+
+    .appear-cell {
+      border-bottom: 1px solid rgba(74, 66, 57, 0.55);
+      padding: 0.15rem 0.1rem 0.3rem;
+    }
+
+    .money-row {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.3rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .coin {
+      border: 1.5px solid var(--line);
+      border-radius: 4px;
+      text-align: center;
+      padding: 0.3rem 0.15rem;
+      background: var(--paper);
+    }
+
+    .coin .lab {
+      font-size: 0.55rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .coin .iin { text-align: center; font-weight: 800; color: var(--good); font-size: 1rem; }
+
+    .kara-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    .kara-table th {
+      text-align: left;
+      width: 28%;
+      color: var(--muted);
+      font-size: 0.62rem;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 0.25rem 0.2rem;
+      border-bottom: 1px solid rgba(74, 66, 57, 0.45);
+      vertical-align: top;
+    }
+    .kara-table td {
+      padding: 0.15rem 0.2rem;
+      border-bottom: 1px solid rgba(74, 66, 57, 0.45);
+      vertical-align: top;
+    }
+
+    /* Page 3 */
+    .spell-header {
+      display: grid;
+      grid-template-columns: 1.2fr repeat(3, 1fr);
+      gap: 0.4rem;
+      margin-bottom: 0.55rem;
+    }
+
+    .spell-stat, .spell-class-box {
+      border: 1.5px solid var(--line);
+      border-radius: 4px;
+      background: var(--fill);
+      text-align: center;
+      padding: 0.45rem 0.3rem;
+    }
+
+    .spell-class-box { text-align: left; padding: 0.4rem 0.55rem; }
+
+    .spell-stat .iin {
+      font-size: 1.15rem;
+      font-weight: 800;
+      color: var(--good);
+      text-align: center;
+    }
+
+    .spell-stat .lab {
+      font-size: 0.55rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 700;
+      margin-top: 0.15rem;
+    }
+
+    .spell-levels {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+
+    .spell-level {
+      border: 1.5px solid var(--line);
+      border-radius: 4px;
+      background: var(--fill);
+      padding: 0.22rem 0.5rem 0.4rem;
+      min-height: 7rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+      resize: vertical;
+      overflow: auto;
+    }
+
+    .spell-level.canvas-block {
+      resize: none;
+      overflow: hidden;
+    }
+
+    .spell-level-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 0.3rem;
+      margin-bottom: 0.15rem;
+      cursor: grab;
+      user-select: none;
+    }
+
+    .spell-level-head .lvl-input {
+      font-size: 1rem;
+      font-weight: 800;
+      color: var(--white);
+      background: transparent;
+      border: none;
+      border-bottom: 1px dashed transparent;
+      padding: 0;
+      min-width: 0;
+      flex: 1;
+      max-width: 12rem;
+      cursor: text;
+    }
+
+    .spell-level-head .lvl-input:focus {
+      outline: none;
+      border-bottom-color: var(--accent);
+    }
+
+    .slots {
+      display: flex;
+      gap: 0.25rem;
+      align-items: center;
+      font-size: 0.72rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    .slot-mini {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--muted);
+      border-radius: 3px;
+      width: 1.35rem;
+      height: 1.35rem;
+      cursor: pointer;
+      line-height: 1;
+      padding: 0;
+      font-size: 0.85rem;
+    }
+
+    .slot-mini:hover { color: var(--white); border-color: var(--accent); }
+
+    .block-del {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--muted);
+      border-radius: 3px;
+      width: 1.45rem;
+      height: 1.45rem;
+      cursor: pointer;
+      line-height: 1;
+      padding: 0;
+    }
+
+    .block-del:hover { color: #e07a7a; border-color: #e07a7a; }
+
+    .bound-spells {
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 2.5rem;
+    }
+
+    .bound-spell {
+      display: flex;
+      gap: 0.35rem;
+      align-items: center;
+      border-bottom: 1px solid rgba(74, 66, 57, 0.35);
+      padding: 0.1rem 0;
+    }
+
+    .bound-spell:last-child { border-bottom: none; }
+
+    .bound-spell .spell-row {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .spell-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.35rem;
+      align-items: center;
+      width: 100%;
+      text-align: left;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      color: inherit;
+      padding: 0.28rem 0.2rem;
+      cursor: pointer;
+      font: inherit;
+      line-height: 1.2;
+    }
+
+    .spell-row:hover,
+    .spell-row.active {
+      background: #231e1a;
+    }
+
+    .spell-row .name {
+      font-weight: 550;
+      color: var(--white);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0.84rem;
+    }
+
+    .spell-row .en {
+      font-weight: 400;
+      color: var(--muted);
+      font-size: 0.72rem;
+      margin-left: 0.25rem;
+    }
+
+    .spell-row .meta {
+      color: var(--muted);
+      font-size: 0.68rem;
+      text-align: right;
+      white-space: nowrap;
+      letter-spacing: 0.04em;
+    }
+
+    .comp-letters { color: var(--muted); font-size: 0.68rem; font-weight: 650; letter-spacing: 0.06em; }
+    .comp-letters .hot { color: var(--good); }
+
+    .spell-unbind {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+      padding: 0.2rem;
+      flex-shrink: 0;
+    }
+
+    .spell-unbind:hover { color: #e07a7a; }
+
+    .block-actions {
+      display: flex;
+      gap: 0.35rem;
+      margin-top: 0.2rem;
+    }
+
+    .block-actions button,
+    .add-block-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 0.3rem 0.5rem;
+      cursor: pointer;
+      font-size: 0.75rem;
+      width: 100%;
+    }
+
+    .block-actions button:hover,
+    .add-block-btn:hover {
+      color: var(--white);
+      border-color: var(--accent);
+    }
+
+    .spell-level .ita.notes {
+      min-height: 2.2rem;
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 0.15rem;
+    }
+
+    .add-block-wrap {
+      grid-column: 1 / -1;
+    }
+
+    /* Spell detail drawer */
+    .detail-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 450;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s;
+    }
+
+    .detail-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .detail {
+      position: fixed;
+      top: 0;
+      right: 0;
+      width: min(520px, 100vw);
+      height: 100vh;
+      background: var(--paper);
+      border-left: 1px solid var(--line);
+      z-index: 460;
+      transform: translateX(105%);
+      transition: transform 0.18s ease;
+      display: flex;
+      flex-direction: column;
+      box-shadow: -12px 0 40px rgba(0, 0, 0, 0.35);
+    }
+
+    .detail.open { transform: translateX(0); }
+
+    .detail-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.75rem;
+      align-items: flex-start;
+      padding: 1rem 1rem 0.75rem;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .detail-head h2 {
+      margin: 0;
+      font-family: Georgia, serif;
+      font-weight: normal;
+      font-size: 1.35rem;
+      color: var(--white);
+      line-height: 1.2;
+    }
+
+    .detail-head .en {
+      margin-top: 0.25rem;
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .detail-close {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--fill);
+      color: var(--muted);
+      width: 36px;
+      height: 36px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 1.2rem;
+      flex-shrink: 0;
+    }
+
+    .detail-close:hover { color: var(--white); border-color: var(--accent); }
+
+    .detail-body {
+      overflow: auto;
+      padding: 1rem;
+      flex: 1;
+      font-size: 13px;
+    }
+
+    .detail-body .level-school {
+      color: var(--accent);
+      font-weight: 650;
+      margin-bottom: 0.75rem;
+    }
+
+    .params {
+      list-style: none;
+      margin: 0 0 1rem;
+      padding: 0;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: var(--fill);
+    }
+
+    .params li {
+      padding: 0.55rem 0.7rem;
+      border-bottom: 1px solid rgba(74, 66, 57, 0.55);
+      font-size: 0.9rem;
+    }
+
+    .params li:last-child { border-bottom: none; }
+    .params strong { color: var(--muted); font-weight: 650; margin-right: 0.25rem; }
+
+    .desc { font-size: 0.95rem; color: var(--ink); }
+    .desc p { margin: 0 0 0.85rem; }
+    .desc strong { color: var(--white); }
+
+    .detail-link {
+      display: inline-block;
+      margin-top: 1rem;
+      color: var(--accent);
+      font-size: 0.85rem;
+    }
+
+    /* Spell picker modal */
+    .picker-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      z-index: 470;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .picker-backdrop.open { display: flex; }
+
+    .picker {
+      width: min(560px, 100%);
+      max-height: min(80vh, 640px);
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+    }
+
+    .picker-head {
+      padding: 0.75rem 0.85rem;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .picker-head h3 {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 650;
+      color: var(--white);
+    }
+
+    .picker-tools {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .picker-tools input,
+    .picker-tools select {
+      border: 1px solid var(--line);
+      background: var(--fill);
+      border-radius: 4px;
+      padding: 0.4rem 0.5rem;
+      color: var(--ink);
+    }
+
+    .picker-tools input { flex: 1; min-width: 8rem; }
+
+    .picker-list {
+      overflow: auto;
+      flex: 1;
+      min-height: 12rem;
+    }
+
+    .picker-list .spell-row {
+      border-bottom: 1px solid rgba(74, 66, 57, 0.4);
+      padding: 0.35rem 0.75rem;
+    }
+
+    .picker-empty {
+      color: var(--muted);
+      text-align: center;
+      padding: 2rem 1rem;
+    }
+
+    .picker-foot {
+      padding: 0.55rem 0.85rem;
+      border-top: 1px solid var(--line);
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .picker-foot button {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--fill);
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 0.4rem 0.75rem;
+      cursor: pointer;
+    }
+
+    .picker-foot button:hover { color: var(--white); border-color: var(--accent); }
+
+    .pact-note { margin-top: 0.55rem; }
+    .pact-note .ita { min-height: 3.5rem; font-size: 0.8rem; color: var(--muted); }
+
+    a.inline { color: var(--accent); }
+
+    .save-toast {
+      position: fixed;
+      bottom: 1rem;
+      right: 1rem;
+      background: #2a231e;
+      border: 1px solid var(--accent);
+      color: var(--white);
+      padding: 0.45rem 0.75rem;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 50;
+    }
+
+    .save-toast.show { opacity: 1; }
+
+    /* Mobile */
+    @media (max-width: 860px) {
+      .pages {
+        padding: 0.75rem 0.55rem 5rem;
+        gap: 0.85rem;
+      }
+
+      .page { padding: 0.7rem; }
+
+      .page:not(.active-mobile) { display: none; }
+
+      .p1-header,
+      .p1-body,
+      .p1-footer,
+      .p2-grid,
+      .spell-header,
+      .spell-levels,
+      .id-grid,
+      .appear-grid,
+      .money-row,
+      .hp-sub,
+      .tiny-row,
+      .combat-top {
+        grid-template-columns: 1fr;
+      }
+
+      .abilities {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.4rem;
+      }
+
+      .combat-top {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .money-row {
+        grid-template-columns: repeat(5, 1fr);
+      }
+
+      .id-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .id-cell { border-bottom: 1px solid rgba(74, 66, 57, 0.5) !important; }
+
+      .appear-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .check-row {
+        min-height: var(--tap);
+        padding: 0.4rem 0;
+      }
+
+      .tog {
+        width: 1.25rem;
+        height: 1.25rem;
+      }
+
+      .stepper button {
+        width: 32px;
+        height: 32px;
+        opacity: 0.7;
+      }
+
+      header.top h1 { font-size: 0.8rem; }
+
+      body { font-size: 14px; }
+    }
+
+    @media (max-width: 420px) {
+      .abilities { grid-template-columns: repeat(2, 1fr); }
+      .money-row { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    @media print {
+      header.top, .page-tabs, .save-toast, .stepper button { display: none !important; }
+      .page { display: block !important; box-shadow: none; break-after: page; }
+      body { background: #fff; color: #111; }
+      .iin, .ita { color: #111; }
+    }
+  
+    /* View / Edit modes */
+    body.mode-view .edit-only { display: none !important; }
+    body.mode-edit .view-only { display: none !important; }
+
+    body.mode-view .canvas-handle,
+    body.mode-view .canvas-resize,
+    body.mode-view .block-del-btn,
+    body.mode-view .block-cfg-btn { display: none !important; }
+
+    body.mode-view .canvas-block {
+      resize: none;
+    }
+
+    body.mode-view .box-title-input {
+      pointer-events: none;
+      border-color: transparent;
+      background: transparent;
+    }
+
+    .mode-toggle {
+      display: inline-flex;
+      gap: 0.25rem;
+    }
+
+    .mode-toggle button.active {
+      color: var(--white);
+      border-color: var(--accent);
+      background: rgba(196, 92, 62, 0.22);
+    }
+
+    .sheet-block {
+      /* canvas-block added in JS */
+    }
+
+    .box-title-row {
+      display: flex;
+      align-items: center;
+      gap: 0.25rem;
+      margin: 0 0 0.18rem;
+      padding-right: 1.45rem;
+      min-height: 0;
+      line-height: 1.15;
+    }
+
+    .box-title-input {
+      flex: 1;
+      min-width: 0;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.62rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 700;
+      padding: 0;
+      margin: 0;
+      line-height: 1.15;
+      height: 1.05rem;
+      border-radius: 3px;
+    }
+
+    body.mode-edit .box-title-input {
+      border-color: var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      cursor: text;
+      padding: 0 0.2rem;
+    }
+
+    .block-del-btn,
+    .block-cfg-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--fill);
+      color: var(--muted);
+      border-radius: 3px;
+      width: 1.05rem;
+      height: 1.05rem;
+      font-size: 0.68rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 0;
+      flex-shrink: 0;
+    }
+
+    .block-del-btn:hover { color: #e88; border-color: #a55; }
+    .block-cfg-btn:hover { color: var(--white); border-color: var(--accent); }
+
+    .add-sheet-block-bar {
+      position: sticky;
+      bottom: 0.75rem;
+      z-index: 80;
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+      margin-top: -2.5rem;
+    }
+
+    .add-sheet-block-bar button {
+      pointer-events: auto;
+      appearance: none;
+      border: 1px dashed var(--accent);
+      background: rgba(20, 18, 16, 0.92);
+      color: var(--accent);
+      border-radius: 999px;
+      padding: 0.55rem 1.1rem;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 650;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.35);
+    }
+
+    .add-sheet-block-bar button:hover {
+      background: rgba(196, 92, 62, 0.2);
+      color: var(--white);
+    }
+
+    .exhaustion-level {
+      display: flex;
+      gap: 0.45rem;
+      align-items: center;
+      margin-bottom: 0.45rem;
+    }
+
+    .exhaustion-level select {
+      border: 1px solid var(--line);
+      background: var(--fill);
+      border-radius: 4px;
+      padding: 0.25rem 0.4rem;
+      color: var(--ink);
+    }
+
+    .exhaustion-desc {
+      font-size: 0.78rem;
+      color: var(--muted);
+      line-height: 1.45;
+      min-height: 3.5rem;
+    }
+
+    .exhaustion-list {
+      margin: 0;
+      padding-left: 1.1rem;
+    }
+
+    .exhaustion-list li {
+      margin: 0.15rem 0;
+    }
+
+    .exhaustion-list strong {
+      color: var(--ink);
+    }
+
+    .rest-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .rest-actions button {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--fill);
+      color: var(--ink);
+      border-radius: 4px;
+      padding: 0.45rem 0.7rem;
+      cursor: pointer;
+      font-size: 0.8rem;
+      font-weight: 650;
+    }
+
+    .rest-actions button:hover {
+      border-color: var(--accent);
+      color: var(--white);
+    }
+
+    .rest-note {
+      margin-top: 0.45rem;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .feature-uses {
+      display: grid;
+      gap: 0.4rem;
+    }
+
+    .fu-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto auto auto;
+      gap: 0.3rem;
+      align-items: center;
+      padding: 0.3rem 0.25rem;
+      border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+    }
+
+    .fu-row .fu-name {
+      font-size: 0.8rem;
+      font-weight: 650;
+      min-width: 0;
+    }
+
+    .fu-counter {
+      display: flex;
+      align-items: center;
+      gap: 0.15rem;
+    }
+
+    .fu-counter .iin {
+      width: 2.4rem;
+      text-align: center;
+      font-weight: 800;
+      font-size: 0.9rem;
+    }
+
+    .fu-counter .fu-sep {
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-weight: 700;
+    }
+
+    .fu-step {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 3px;
+      width: 1.4rem;
+      height: 1.4rem;
+      padding: 0;
+      cursor: pointer;
+      font-size: 0.85rem;
+      line-height: 1;
+    }
+
+    .fu-step:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .fu-reset {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--ink);
+      border-radius: 3px;
+      font-size: 0.68rem;
+      padding: 0.2rem 0.25rem;
+      max-width: 5.5rem;
+    }
+
+    .fu-del {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+      padding: 0.1rem 0.25rem;
+      border-radius: 3px;
+      opacity: 0.55;
+    }
+
+    .fu-del:hover {
+      opacity: 1;
+      color: var(--accent);
+      background: rgba(196, 92, 62, 0.12);
+    }
+
+    .fu-add {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 0.35rem 0.55rem;
+      cursor: pointer;
+      width: 100%;
+      font-size: 0.78rem;
+    }
+
+    .fu-add:hover {
+      border-color: var(--accent);
+      color: var(--ink);
+    }
+
+    @media (max-width: 520px) {
+      .fu-row {
+        grid-template-columns: 1fr auto auto;
+        grid-template-areas:
+          "name name del"
+          "cnt reset del";
+      }
+      .fu-row .fu-name { grid-area: name; }
+      .fu-row .fu-counter { grid-area: cnt; }
+      .fu-row .fu-reset { grid-area: reset; }
+      .fu-row .fu-del { grid-area: del; }
+    }
+
+    .block-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      z-index: 480;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+
+    .block-modal-backdrop.open { display: flex; }
+
+    .block-modal {
+      width: min(520px, 100%);
+      max-height: min(80vh, 640px);
+      overflow: auto;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 1rem;
+      box-shadow: 0 16px 40px rgba(0,0,0,0.45);
+    }
+
+    .block-modal h3 {
+      margin: 0 0 0.75rem;
+      font-size: 1rem;
+      color: var(--white);
+      font-weight: 650;
+    }
+
+    .block-modal .tpl-list {
+      display: grid;
+      gap: 0.35rem;
+    }
+
+    .block-modal .tpl-list button {
+      appearance: none;
+      text-align: left;
+      border: 1px solid var(--line);
+      background: var(--fill);
+      color: var(--ink);
+      border-radius: 4px;
+      padding: 0.55rem 0.65rem;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+
+    .block-modal .tpl-list button:hover {
+      border-color: var(--accent);
+    }
+
+    .block-modal .tpl-list button small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.72rem;
+      margin-top: 0.15rem;
+    }
+
+    .cfg-checks {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.25rem 0.75rem;
+      margin: 0.75rem 0;
+      font-size: 0.82rem;
+    }
+
+    .cfg-checks label {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      cursor: pointer;
+    }
+
+    .block-modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 0.4rem;
+      margin-top: 0.75rem;
+    }
+
+    .block-modal-actions button {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--fill);
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 0.4rem 0.7rem;
+      cursor: pointer;
+    }
+
+    .block-modal-actions button.primary {
+      border-color: var(--accent);
+      color: var(--white);
+    }
+
+  </style>
+</head>
+<body class="mode-view">
+  <header class="top">
+    <h1>Лист · <span data-char-name>Скарлакс</span></h1>
+    <div class="nav">
+      <a data-home-link href="/">← Персонажи</a>
+      <a data-tab="sheet">Лист</a>
+      <div class="mode-toggle" role="group" aria-label="Режим">
+        <button type="button" id="btn-mode-view" class="active" data-mode="view">Просмотр</button>
+        <button type="button" id="btn-mode-edit" data-mode="edit">Редактирование</button>
+      </div>
+      <button type="button" id="btn-reset-layout" class="edit-only" title="Сбросить только раскладку блоков">Раскладка</button>
+      <div class="layout-presets" title="Пресеты расположения блоков (без значений полей)">
+        <select id="layout-preset-select" aria-label="Пресет раскладки">
+          <option value="">Пресет…</option>
+        </select>
+        <button type="button" id="btn-layout-load" title="Загрузить выбранную раскладку">Загрузить</button>
+        <button type="button" id="btn-layout-save" title="Сохранить текущее расположение под именем">Сохранить</button>
+        <button type="button" id="btn-layout-del" title="Удалить выбранный пресет">Удалить</button>
+      </div>
+      <button type="button" id="btn-reset" title="Сбросить к исходным значениям">Сброс</button>
+    </div>
+  </header>
+
+  <nav class="page-tabs" id="page-tabs" aria-label="Страницы листа"></nav>
+
+  <div class="pages">
+    <section class="page active-mobile" id="page-1" data-page="1">
+      <div class="page-label">
+        <strong>Страница 1 · Основной лист</strong>
+        <span id="page1-sub">D&amp;D 5e</span>
+      </div>
+    </section>
+
+    <section class="page" id="page-2" data-page="2">
+      <div class="page-label">
+        <strong>Страница 2 · Предыстория и снаряжение</strong>
+        <span id="page2-name">Скарлакс Клеттиншиаллор</span>
+      </div>
+    </section>
+
+    <section class="page" id="page-3" data-page="3">
+      <div class="page-label">
+        <strong>Страница 3 · Заклинания</strong>
+        <span>Колдун · Ведьмовской клинок</span>
+      </div>
+    </section>
+  </div>
+
+  <div class="add-sheet-block-bar edit-only">
+    <button type="button" id="btn-add-sheet-block">+ Добавить блок</button>
+  </div>
+
+  <div class="block-modal-backdrop" id="block-picker" role="dialog" aria-modal="true">
+    <div class="block-modal">
+      <h3>Добавить блок</h3>
+      <div class="tpl-list" id="block-tpl-list"></div>
+      <div class="block-modal-actions">
+        <button type="button" id="block-picker-cancel">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="block-modal-backdrop" id="block-config" role="dialog" aria-modal="true">
+    <div class="block-modal">
+      <h3 id="block-config-title">Состав блока</h3>
+      <div class="cfg-checks" id="block-config-checks"></div>
+      <div class="block-modal-actions">
+        <button type="button" id="block-config-cancel">Отмена</button>
+        <button type="button" class="primary" id="block-config-save">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="save-toast" id="toast">Сохранено</div>
+
+  <div class="detail-backdrop" id="spell-backdrop"></div>
+  <aside class="detail" id="spell-detail" aria-live="polite">
+    <div class="detail-head">
+      <div>
+        <h2 id="spell-d-title">Заклинание</h2>
+        <div class="en" id="spell-d-en"></div>
+      </div>
+      <button type="button" class="detail-close" id="spell-close" aria-label="Закрыть">×</button>
+    </div>
+    <div class="detail-body" id="spell-d-body"></div>
+  </aside>
+
+  <div class="picker-backdrop" id="spell-picker" role="dialog" aria-modal="true" aria-labelledby="picker-title">
+    <div class="picker">
+      <div class="picker-head">
+        <h3 id="picker-title">Привязать заклинание</h3>
+        <div class="picker-tools">
+          <input type="search" id="picker-q" placeholder="Поиск…" autocomplete="off">
+          <select id="picker-level">
+            <option value="">Все уровни</option>
+            <option value="0">Заговоры</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4</option>
+            <option value="5">5</option>
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8">8</option>
+            <option value="9">9</option>
+          </select>
+        </div>
+      </div>
+      <div class="picker-list" id="picker-list"></div>
+      <div class="picker-foot">
+        <button type="button" id="picker-cancel">Отмена</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CHARACTER = (window.DND && window.DND.slug) || "scarlax";
+    const SEED_CHARACTER = "scarlax";
+    const IS_SEED = CHARACTER === SEED_CHARACTER;
+    // Sheet lives on the server (characters/<slug>/sheet.json). Legacy localStorage
+    // keys are kept for one-time migration + offline backup mirror.
+    const STORAGE_KEY = `${CHARACTER}-sheet-v1`;
+    const LAYOUT_PRESETS_KEY = `${CHARACTER}-sheet-layout-presets-v1`;
+
+    const ABILS = [
+      { key: "str", label: "Сил" },
+      { key: "dex", label: "Лов" },
+      { key: "con", label: "Тел" },
+      { key: "int", label: "Инт" },
+      { key: "wis", label: "Мдр" },
+      { key: "cha", label: "Хар" },
+    ];
+
+    const SAVES = [
+      { key: "str", label: "Сила" },
+      { key: "dex", label: "Ловкость" },
+      { key: "con", label: "Телосложение" },
+      { key: "int", label: "Интеллект" },
+      { key: "wis", label: "Мудрость", prof: true },
+      { key: "cha", label: "Харизма", prof: true },
+    ];
+
+    const SKILLS = [
+      { key: "acrobatics", label: "Акробатика", abil: "dex" },
+      { key: "investigation", label: "Анализ", abil: "int" },
+      { key: "athletics", label: "Атлетика", abil: "str" },
+      { key: "perception", label: "Внимательность", abil: "wis" },
+      { key: "performance", label: "Выступление", abil: "cha" },
+      { key: "survival", label: "Выживание", abil: "wis" },
+      { key: "intimidation", label: "Запугивание", abil: "cha", prof: true },
+      { key: "history", label: "История", abil: "int", prof: true },
+      { key: "sleight", label: "Ловкость рук", abil: "dex" },
+      { key: "arcana", label: "Магия", abil: "int" },
+      { key: "medicine", label: "Медицина", abil: "wis" },
+      { key: "deception", label: "Обман", abil: "cha", prof: true },
+      { key: "nature", label: "Природа", abil: "int" },
+      { key: "insight", label: "Проницательность", abil: "wis" },
+      { key: "religion", label: "Религия", abil: "int" },
+      { key: "stealth", label: "Скрытность", abil: "dex" },
+      { key: "persuasion", label: "Убеждение", abil: "cha", prof: true },
+      { key: "animal", label: "Уход за животными", abil: "wis" },
+    ];
+
+    const DEFAULT_ATTACKS = [
+      { name: "Кара (длинный меч · Hex Warrior)", atk: "+5", dmg: "1к8+3 руб.", on: true },
+      { name: "Кинжал ×2", atk: "+4", dmg: "1к4+2 кол.", on: true },
+      { name: "Потусторонний заряд", atk: "+5", dmg: "1к10 сила", on: true },
+    ];
+
+    const CANVAS_VERSION = 3;
+    const SHEET_BLOCKS_VERSION = 1;
+    const CANVAS_GRID = 8;
+
+    function snapGrid(n, grid = CANVAS_GRID) {
+      return Math.round(Number(n) / grid) * grid;
+    }
+
+    function snapCanvasPos(pos) {
+      const g = CANVAS_GRID;
+      return {
+        ...pos,
+        x: Math.max(0, snapGrid(pos.x ?? 0, g)),
+        y: Math.max(0, snapGrid(pos.y ?? 0, g)),
+        w: Math.max(g * 12, snapGrid(pos.w ?? 120, g)),
+        h: Math.max(g * 6, snapGrid(pos.h ?? 56, g)),
+        z: pos.z || 1,
+        pageId: pos.pageId,
+      };
+    }
+
+    const DEFAULTS = {
+      name: "Скарлакс Клеттиншиаллор",
+      classLevel: "Колдун 1",
+      background: "Благородный",
+      player: "",
+      race: "Драконорождённый (чёрный)",
+      alignment: "Хаотично-нейтральный",
+      xp: 0,
+      str: 10, dex: 14, con: 14, int: 8, wis: 12, cha: 16,
+      inspiration: false,
+      profBonus: 2,
+      ac: 15,
+      initiative: "+2",
+      speed: 30,
+      hp: 10,
+      hpMax: 10,
+      hpTemp: 0,
+      hitDice: "1к8",
+      hitDiceCount: 1,
+      deathS1: false, deathS2: false, deathS3: false,
+      deathF1: false, deathF2: false, deathF3: false,
+      attacksNote: "Hex Warrior: Кара от Харизмы. Двумя руками 1к10 без ХАР до Pact of the Blade.",
+      equipShort: "Кара\nКожаный доспех\nКинжалы ×2\nРюкзак, фокусировка\nВерёвка 50 фт\nНаручники\nНабор целителя",
+      traits: "Холодный, усталый, слегка саркастичный. Бывший честный судья, сам скатился к сделкам.",
+      ideals: "Выжить. Не дать сильным снова зажать без выхода.",
+      bonds: "Группа как прикрытие. Кара по расчёту. Имя Клеттиншиаллор всё ещё цепляет.",
+      flaws: "Хвост дел (сержант, Рорк, Дузз, склад). Бежал, когда оба лагеря уже копали под него.",
+      features: "Ведьмовской клинок\n• Hex Blade's Curse — +2 урона, крит 19–20, +4 хита при убийстве; 1/кор. отдых\n• Hex Warrior — средние доспехи, щиты, воинское; Кара от Хар\n\nДраконорождённый\n• Сопротивление кислоте\n• Дыхание: линия 5×30, 2к6 кислота, Сл 12, 1/кор. отдых\n\nБлагородный\n• Положение — принимают в высшем обществе",
+      otherProfs: "Доспехи: лёгкие, средние, щиты\nОружие: простое, воинское\nОрудия: игральные кости\nЯзыки: общий, драконий, орочий",
+      pact: "Ведьмовской клинок · Кара.\nСила колдуна даётся за договор: за каждое заклинание — исполнить закон и покарать нарушителя.\nБез руки клинок проваливается в пустоту.",
+      age: "", height: "", weight: "", eyes: "", skin: "Чёрная", hair: "",
+      appearance: "Судейская выправка, уже неуместная. Меч «слишком парадный» для беглеца. Перстень Клеттиншиаллор лежит в рюкзаке.",
+      backstory: "Судья дома Клеттиншиаллор из Вельфорда, служил в Истворфе. Начал с веры в закон, закончился сделками и взятками. Дело склада у Восточных ворот зажало его между Корвейнами и Саманграми — бежал, сняв со стены Зала Присяги клинок Кару.\n\nСейчас на корабле к Скорну. Мировоззрение сдвинулось к хаотично-нейтральному: выжить важнее красивых принципов.",
+      allies: "Дом Клеттиншиаллор — отец Теран в Совете Свода; связь оборвана побегом.\nКара — разумный клинок, ЛН; договор, не дружба.\nВраги / хвост: сержант, Рорк Кривой, Дузз Толстый, дома Корвейн и Самангра.",
+      extraFeatures: "Прокачка: ур.2 — Agonizing Blast, Devil's Sight / Improved Pact Weapon; ур.3 — Pact of the Blade; ур.4 — +2 Хар или War Caster / Fey Touched; ур.5 — Thirsting Blade.\n\nКандидаты в заклинания: Hex, Щит, Очарование личности.",
+      cp: 6, sp: 9, ep: 0, gp: 52, pp: 0,
+      treasureNote: "Старт 135 зв → после закупок остаток 52 зв 9 см 6 мм. Кара — сюжетно, 0 зв.",
+      equipment: "Кара (разумный longsword)\nКинжалы ×2\nКожаный доспех\nХрустальная фокусировка\nРюкзак, мешки ×2\nСпальник\nВерёвка 50 фт\nЛомик, крюк-кошка\nДорожная одежда\nОтличная одежда\nПлащ дорожный\nБурдюк\nРационы ×15\nТрубняк\nФакелы ×10\nФонарь закрытый\nМасло ×2\nСвечи ×5\nНабор целителя\nКальтропы (20)\nШарики метал. (1000)\nРыболовный набор\nПоясная сумка\nНабор посуды\nНаручники\nЗеркальце, мыло, точило\nКости + карты\nЧернила, перья ×2\nПергамент ×15, сургуч\nПерстень-печатка\nСвиток родословной\nФлакон духов",
+      karaType: "Длинный меч (+0)",
+      karaAlign: "Законно-нейтральный",
+      karaLook: "Строгий, без позолоты; светлая сталь, дол, навершие-диск",
+      karaFear: "Пустота без носителя",
+      karaPact: "За каждое заклинание — кара нарушителю закона",
+      spellClass: "Колдун (пакт)",
+      spellAbility: "Хар",
+      spellDC: "13",
+      spellAttack: "+5",
+      spellBlocks: null, // filled by DEFAULT_SPELL_BLOCKS via loadState
+      pactDebt: "Каждое использованное заклинание (не заговор) — долг перед Карой: покарать нарушителя закона.\nОдна ячейка на короткий отдых: выбираешь слугу или доспех.\nПока долг висит, меч давит; копить и тянуть — значит хуже связь и скупее сила.",
+      currentDebts: "",
+      attacks: DEFAULT_ATTACKS,
+      saveProf: { str: false, dex: false, con: false, int: false, wis: true, cha: true },
+      skillProf: Object.fromEntries(SKILLS.map(s => [s.key, !!s.prof])),
+      autoCalc: true,
+      fieldHeights: {},
+      layoutOrders: {},
+      pages: null,
+      canvas: {},
+      canvasVersion: CANVAS_VERSION,
+      sheetBlocksVersion: SHEET_BLOCKS_VERSION,
+      sheetBlocks: null,
+      exhaustion: 0,
+      sheetMode: "view",
+      activePageId: "page-1",
+    };
+
+    // Content-only fields blanked for freshly created characters (structure/config kept).
+    const BLANK_OVERRIDES = {
+      name: "", classLevel: "", background: "", player: "", race: "", alignment: "", xp: 0,
+      str: 10, dex: 10, con: 10, int: 10, wis: 10, cha: 10,
+      inspiration: false, profBonus: 2, ac: 10, initiative: "+0", speed: 30,
+      hp: 0, hpMax: 0, hpTemp: 0, hitDice: "", hitDiceCount: 0,
+      deathS1: false, deathS2: false, deathS3: false, deathF1: false, deathF2: false, deathF3: false,
+      attacksNote: "", equipShort: "", traits: "", ideals: "", bonds: "", flaws: "",
+      features: "", otherProfs: "", pact: "",
+      age: "", height: "", weight: "", eyes: "", skin: "", hair: "",
+      appearance: "", backstory: "", allies: "", extraFeatures: "",
+      cp: 0, sp: 0, ep: 0, gp: 0, pp: 0, treasureNote: "", equipment: "",
+      karaType: "", karaAlign: "", karaLook: "", karaFear: "", karaPact: "",
+      spellClass: "", spellAbility: "", spellDC: "", spellAttack: "",
+      pactDebt: "", currentDebts: "",
+      attacks: [],
+      exhaustion: 0,
+      saveProf: { str: false, dex: false, con: false, int: false, wis: false, cha: false },
+      skillProf: Object.fromEntries(SKILLS.map((s) => [s.key, false])),
+    };
+
+    const DEFAULT_PAGES = [
+      { id: "page-1", title: "1 · Бой", label: "Страница 1 · Основной лист" },
+      { id: "page-2", title: "2 · Снаряжение", label: "Страница 2 · Предыстория и снаряжение" },
+      { id: "page-3", title: "3 · Магия", label: "Страница 3 · Заклинания" },
+    ];
+
+    /* Default free layout ≈ classic sheet proportions (page content ~1100px) */
+    const DEFAULT_CANVAS = {
+      "p1-name": { pageId: "page-1", x: 8, y: 40, w: 360, h: 88, z: 1 },
+      "p1-meta": { pageId: "page-1", x: 384, y: 40, w: 708, h: 108, z: 1 },
+      abilities: { pageId: "page-1", x: 8, y: 160, w: 112, h: 560, z: 1 },
+      "tiny-row": { pageId: "page-1", x: 132, y: 160, w: 250, h: 72, z: 1 },
+      "saves-box": { pageId: "page-1", x: 132, y: 244, w: 250, h: 230, z: 1 },
+      "skills-box": { pageId: "page-1", x: 132, y: 486, w: 250, h: 400, z: 1 },
+      passive: { pageId: "page-1", x: 132, y: 898, w: 250, h: 58, z: 1 },
+      "combat-top": { pageId: "page-1", x: 396, y: 160, w: 350, h: 82, z: 1 },
+      "blk-hp": { pageId: "page-1", x: 396, y: 254, w: 350, h: 210, z: 1 },
+      "attacks-box": { pageId: "page-1", x: 396, y: 476, w: 350, h: 250, z: 1 },
+      "blk-equipShort": { pageId: "page-1", x: 396, y: 738, w: 350, h: 170, z: 1 },
+      "blk-features": { pageId: "page-1", x: 760, y: 160, w: 332, h: 560, z: 1 },
+      "blk-otherProfs": { pageId: "page-1", x: 8, y: 980, w: 536, h: 150, z: 1 },
+      "blk-pact": { pageId: "page-1", x: 556, y: 980, w: 536, h: 150, z: 1 },
+
+      "blk-traits": { pageId: "page-2", x: 8, y: 40, w: 360, h: 100, z: 1 },
+      "blk-ideals": { pageId: "page-2", x: 8, y: 152, w: 360, h: 90, z: 1 },
+      "blk-bonds": { pageId: "page-2", x: 8, y: 254, w: 360, h: 90, z: 1 },
+      "blk-flaws": { pageId: "page-2", x: 8, y: 356, w: 360, h: 100, z: 1 },
+      "blk-age": { pageId: "page-2", x: 8, y: 468, w: 360, h: 180, z: 1 },
+      "blk-backstory": { pageId: "page-2", x: 8, y: 660, w: 360, h: 220, z: 1 },
+      "blk-allies": { pageId: "page-2", x: 8, y: 892, w: 360, h: 160, z: 1 },
+      "blk-extraFeatures": { pageId: "page-2", x: 8, y: 1064, w: 360, h: 160, z: 1 },
+      "blk-cp": { pageId: "page-2", x: 388, y: 40, w: 700, h: 140, z: 1 },
+      "blk-equipment": { pageId: "page-2", x: 388, y: 196, w: 700, h: 420, z: 1 },
+      "blk-karaType": { pageId: "page-2", x: 388, y: 632, w: 700, h: 220, z: 1 },
+
+      "spell-header": { pageId: "page-3", x: 8, y: 40, w: 1084, h: 100, z: 1 },
+      "sb-cantrips": { pageId: "page-3", x: 8, y: 156, w: 530, h: 260, z: 1 },
+      "sb-1": { pageId: "page-3", x: 554, y: 156, w: 538, h: 260, z: 1 },
+      "sb-2": { pageId: "page-3", x: 8, y: 432, w: 530, h: 200, z: 1 },
+      "sb-3": { pageId: "page-3", x: 554, y: 432, w: 538, h: 200, z: 1 },
+      "add-spell-block-wrap": { pageId: "page-3", x: 8, y: 648, w: 220, h: 56, z: 1 },
+      "blk-pactDebt": { pageId: "page-3", x: 8, y: 720, w: 530, h: 180, z: 1 },
+      "blk-currentDebts": { pageId: "page-3", x: 554, y: 720, w: 538, h: 180, z: 1 },
+    };
+
+
+    const EXHAUSTION_EFFECTS = [
+      { level: 0, text: "Нет истощения." },
+      { level: 1, text: "Помеха на проверки характеристик." },
+      { level: 2, text: "Скорость уменьшена вдвое." },
+      { level: 3, text: "Помеха на броски атаки и спасброски." },
+      { level: 4, text: "Максимум хитов уменьшен вдвое." },
+      { level: 5, text: "Скорость равна 0." },
+      { level: 6, text: "Смерть." },
+    ];
+
+    function exhaustionDescHtml(level) {
+      const lvl = Math.max(0, Math.min(6, Number(level) || 0));
+      if (lvl <= 0) return escapeHtml(EXHAUSTION_EFFECTS[0].text);
+      return `<ul class="exhaustion-list">${EXHAUSTION_EFFECTS
+        .filter((e) => e.level > 0 && e.level <= lvl)
+        .map((e) => `<li><strong>${e.level}.</strong> ${escapeHtml(e.text)}</li>`)
+        .join("")}</ul>`;
+    }
+
+    const COMBAT_STAT_OPTS = [
+      { key: "ac", label: "КД" },
+      { key: "initiative", label: "Инициатива" },
+      { key: "speed", label: "Скорость" },
+    ];
+
+    const TEXT_FIELD_OPTS = [
+      { key: "features", label: "Умения и особенности", minH: "16rem" },
+      { key: "otherProfs", label: "Прочие владения и языки", minH: "5rem" },
+      { key: "pact", label: "Покровитель / пакт", minH: "5rem" },
+      { key: "traits", label: "Черты характера", minH: "2.8rem" },
+      { key: "ideals", label: "Идеалы", minH: "2.8rem" },
+      { key: "bonds", label: "Привязанности", minH: "2.8rem" },
+      { key: "flaws", label: "Слабости", minH: "2.8rem" },
+      { key: "backstory", label: "История персонажа", minH: "8rem" },
+      { key: "allies", label: "Союзники и организации", minH: "5rem" },
+      { key: "extraFeatures", label: "Доп. умения и особенности", minH: "5rem" },
+      { key: "equipment", label: "Снаряжение", minH: "16rem" },
+      { key: "equipShort", label: "Снаряжение (кратко)", minH: "4.5rem" },
+      { key: "attacksNote", label: "Заметка к атакам", minH: "2.2rem" },
+      { key: "pactDebt", label: "Долг пакта", minH: "5rem" },
+      { key: "currentDebts", label: "Долги сейчас", minH: "3rem" },
+      { key: "treasureNote", label: "Заметка к деньгам", minH: "2.2rem" },
+      { key: "notes", label: "Свободные заметки", minH: "4rem" },
+    ];
+
+    const BLOCK_TEMPLATES = [
+      { type: "charName", label: "Имя персонажа", desc: "Только имя" },
+      { type: "charMeta", label: "Данные персонажа", desc: "Класс, раса, мировоззрение, опыт…" },
+      { type: "abilities", label: "Характеристики", desc: "Выбор каких характеристик показать", configurable: "abils" },
+      { type: "saves", label: "Спасброски", desc: "Выбор спасбросков", configurable: "saves" },
+      { type: "skills", label: "Навыки", desc: "Выбор навыков", configurable: "skills" },
+      { type: "combatStats", label: "КД / инициатива / скорость", desc: "Можно разбить по одному", configurable: "combat" },
+      { type: "inspireProf", label: "Вдохновение и мастерство", desc: "Вдохновение + бонус мастерства" },
+      { type: "passive", label: "Пассивная внимательность", desc: "10 + навык" },
+      { type: "hp", label: "Хиты", desc: "Текущие, макс, временные, кости" },
+      { type: "deathSaves", label: "Спасброски от смерти", desc: "Успехи и провалы" },
+      { type: "attacks", label: "Атаки и заклинания", desc: "Таблица атак" },
+      { type: "text", label: "Текстовый блок", desc: "Умения, история, снаряжение…", configurable: "textField" },
+      { type: "appearance", label: "Внешность", desc: "Возраст, рост, описание" },
+      { type: "money", label: "Сокровища / деньги", desc: "Монеты и заметка" },
+      { type: "kara", label: "Кара — разумный клинок", desc: "Параметры клинка" },
+      { type: "spellHeader", label: "Параметры заклинаний", desc: "Класс, Сл, атака" },
+      { type: "spellLevel", label: "Блок ячеек заклинаний", desc: "Ячейки + привязанные заклинания" },
+      { type: "exhaustion", label: "Истощение", desc: "Степень и дебаффы" },
+      { type: "rests", label: "Короткий / длинный отдых", desc: "Восстановление хитов и ячеек" },
+      { type: "featureUses", label: "Умения (счётчик)", desc: "Hex Blade's Curse и др.: текущее / макс., сброс на отдыхе" },
+      { type: "image", label: "Картинка", desc: "Портрет или иллюстрация" },
+      { type: "drawing", label: "Рисование", desc: "Холст; фон + линии поверх (ластик не трогает фон)" },
+    ];
+
+    function defaultSheetBlocks() {
+      return [
+        { id: "p1-name", type: "charName", title: "Имя персонажа", pageId: "page-1" },
+        { id: "p1-meta", type: "charMeta", title: "Данные персонажа", pageId: "page-1" },
+        { id: "abilities", type: "abilities", title: "Характеристики", pageId: "page-1", keys: ABILS.map((a) => a.key) },
+        { id: "tiny-row", type: "inspireProf", title: "Вдохновение / мастерство", pageId: "page-1" },
+        { id: "saves-box", type: "saves", title: "Спасброски", pageId: "page-1", keys: SAVES.map((s) => s.key) },
+        { id: "skills-box", type: "skills", title: "Навыки", pageId: "page-1", keys: SKILLS.map((s) => s.key) },
+        { id: "passive", type: "passive", title: "Пассивная внимательность", pageId: "page-1" },
+        { id: "combat-top", type: "combatStats", title: "Бой", pageId: "page-1", keys: ["ac", "initiative", "speed"] },
+        { id: "blk-hp", type: "hp", title: "Хиты", pageId: "page-1" },
+        { id: "blk-death", type: "deathSaves", title: "Спас. от смерти", pageId: "page-1" },
+        { id: "attacks-box", type: "attacks", title: "Атаки и заклинания", pageId: "page-1" },
+        { id: "blk-equipShort", type: "text", title: "Снаряжение (кратко)", pageId: "page-1", field: "equipShort" },
+        { id: "blk-features", type: "text", title: "Умения и особенности", pageId: "page-1", field: "features" },
+        { id: "blk-otherProfs", type: "text", title: "Прочие владения и языки", pageId: "page-1", field: "otherProfs" },
+        { id: "blk-pact", type: "text", title: "Покровитель / пакт", pageId: "page-1", field: "pact" },
+        { id: "blk-rests", type: "rests", title: "Отдых", pageId: "page-1" },
+        {
+          id: "blk-featureUses",
+          type: "featureUses",
+          title: "Умения (счётчик)",
+          pageId: "page-1",
+          items: [
+            { id: "fu-hex", name: "Hex Blade's Curse", current: 1, max: 1, reset: "short" },
+          ],
+        },
+        { id: "blk-exhaustion", type: "exhaustion", title: "Истощение", pageId: "page-1" },
+
+        { id: "blk-traits", type: "text", title: "Черты характера", pageId: "page-2", field: "traits" },
+        { id: "blk-ideals", type: "text", title: "Идеалы", pageId: "page-2", field: "ideals" },
+        { id: "blk-bonds", type: "text", title: "Привязанности", pageId: "page-2", field: "bonds" },
+        { id: "blk-flaws", type: "text", title: "Слабости", pageId: "page-2", field: "flaws" },
+        { id: "blk-age", type: "appearance", title: "Внешность", pageId: "page-2" },
+        { id: "blk-backstory", type: "text", title: "История персонажа", pageId: "page-2", field: "backstory" },
+        { id: "blk-allies", type: "text", title: "Союзники и организации", pageId: "page-2", field: "allies" },
+        { id: "blk-extraFeatures", type: "text", title: "Доп. умения и особенности", pageId: "page-2", field: "extraFeatures" },
+        { id: "blk-cp", type: "money", title: "Сокровища / деньги", pageId: "page-2" },
+        { id: "blk-equipment", type: "text", title: "Снаряжение", pageId: "page-2", field: "equipment" },
+        { id: "blk-karaType", type: "kara", title: "Кара — разумный клинок", pageId: "page-2" },
+
+        { id: "spell-header", type: "spellHeader", title: "Заклинания", pageId: "page-3" },
+        { id: "sb-cantrips", type: "spellLevel", title: "0 · Заговоры", pageId: "page-3", spellBlockId: "sb-cantrips" },
+        { id: "sb-1", type: "spellLevel", title: "1 круг", pageId: "page-3", spellBlockId: "sb-1" },
+        { id: "sb-2", type: "spellLevel", title: "2 круг", pageId: "page-3", spellBlockId: "sb-2" },
+        { id: "sb-3", type: "spellLevel", title: "3+ круг", pageId: "page-3", spellBlockId: "sb-3" },
+        { id: "blk-pactDebt", type: "text", title: "Долг пакта", pageId: "page-3", field: "pactDebt" },
+        { id: "blk-currentDebts", type: "text", title: "Долги сейчас (заметки)", pageId: "page-3", field: "currentDebts" },
+      ];
+    }
+
+    /* Extend DEFAULT_CANVAS with new blocks */
+    Object.assign(DEFAULT_CANVAS, {
+      "blk-death": { pageId: "page-1", x: 396, y: 472, w: 350, h: 96, z: 1 },
+      "blk-rests": { pageId: "page-1", x: 760, y: 736, w: 332, h: 100, z: 1 },
+      "blk-featureUses": { pageId: "page-1", x: 760, y: 848, w: 332, h: 160, z: 1 },
+      "blk-exhaustion": { pageId: "page-1", x: 760, y: 1020, w: 332, h: 140, z: 1 },
+    });
+    // shift attacks down a bit in defaults if death took old spot — keep attacks at 476+offset
+    if (DEFAULT_CANVAS["attacks-box"]) {
+      DEFAULT_CANVAS["attacks-box"] = { pageId: "page-1", x: 396, y: 584, w: 350, h: 250, z: 1 };
+      DEFAULT_CANVAS["blk-equipShort"] = { pageId: "page-1", x: 396, y: 848, w: 350, h: 170, z: 1 };
+    }
+
+
+    const DEFAULT_SPELL_BLOCKS = [
+      {
+        id: "sb-cantrips",
+        title: "0 · Заговоры",
+        slots: [],
+        spells: [
+          { id: "168-eldritch-blast", prepared: true },
+          { id: "154-minor-illusion", prepared: true },
+        ],
+        notes: "",
+      },
+      {
+        id: "sb-1",
+        title: "1 круг",
+        slots: [true],
+        spells: [
+          { id: "184-unseen-servant", prepared: true },
+          { id: "59-armor-of-agathys", prepared: true },
+        ],
+        notes: "",
+      },
+      {
+        id: "sb-2",
+        title: "2 круг",
+        slots: [false, false],
+        spells: [],
+        notes: "Пока недоступен. Кандидаты: Hex и др.",
+      },
+      {
+        id: "sb-3",
+        title: "3+ круг",
+        slots: [false, false],
+        spells: [],
+        notes: "Откроется с уровнем.",
+      },
+    ];
+
+    function uid(prefix = "sb") {
+      return prefix + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7);
+    }
+
+    function normalizeSpellBlock(b) {
+      return {
+        id: b?.id || uid(),
+        title: b?.title ?? "Новый блок",
+        slots: Array.isArray(b?.slots) ? b.slots.map(Boolean) : [],
+        spells: Array.isArray(b?.spells)
+          ? b.spells
+              .filter((s) => s && s.id)
+              .map((s) => ({ id: String(s.id), prepared: s.prepared !== false }))
+          : [],
+        notes: b?.notes ?? "",
+      };
+    }
+
+    function legacySpellBlocks(parsed) {
+      const blocks = [];
+      const cantrips = [];
+      if (parsed.cantrip1Name || parsed.cantrip1Prep) {
+        cantrips.push({ id: "168-eldritch-blast", prepared: parsed.cantrip1Prep !== false });
+      }
+      if (parsed.cantrip2Name || parsed.cantrip2Prep) {
+        cantrips.push({ id: "154-minor-illusion", prepared: parsed.cantrip2Prep !== false });
+      }
+      blocks.push({
+        id: "sb-cantrips",
+        title: "0 · Заговоры",
+        slots: [],
+        spells: cantrips.length
+          ? cantrips
+          : structuredClone(DEFAULT_SPELL_BLOCKS[0].spells),
+        notes: "",
+      });
+
+      const lvl1 = [];
+      if (parsed.spell1Name || parsed.spell1Prep) {
+        lvl1.push({ id: "184-unseen-servant", prepared: parsed.spell1Prep !== false });
+      }
+      if (parsed.spell2Name || parsed.spell2Prep) {
+        lvl1.push({ id: "59-armor-of-agathys", prepared: parsed.spell2Prep !== false });
+      }
+      blocks.push({
+        id: "sb-1",
+        title: "1 круг",
+        slots: [parsed.slot1a !== false],
+        spells: lvl1.length ? lvl1 : structuredClone(DEFAULT_SPELL_BLOCKS[1].spells),
+        notes: "",
+      });
+
+      blocks.push({
+        id: "sb-2",
+        title: "2 круг",
+        slots: [!!parsed.slot2a, !!parsed.slot2b],
+        spells: [],
+        notes: parsed.lvl2Notes ?? DEFAULT_SPELL_BLOCKS[2].notes,
+      });
+      blocks.push({
+        id: "sb-3",
+        title: "3+ круг",
+        slots: [!!parsed.slot3a, !!parsed.slot3b],
+        spells: [],
+        notes: parsed.lvl3Notes ?? DEFAULT_SPELL_BLOCKS[3].notes,
+      });
+      return blocks.map(normalizeSpellBlock);
+    }
+
+    function resolveSpellBlocks(parsed) {
+      if (Array.isArray(parsed?.spellBlocks) && parsed.spellBlocks.length) {
+        return parsed.spellBlocks.map(normalizeSpellBlock);
+      }
+      if (parsed && (parsed.cantrip1Name || parsed.spell1Name || parsed.slot1a != null)) {
+        return legacySpellBlocks(parsed);
+      }
+      return structuredClone(DEFAULT_SPELL_BLOCKS).map(normalizeSpellBlock);
+    }
+
+    let state = loadState();
+    let restoringHeights = false;
+    let frontBlockEl = null;
+
+    function mod(score) {
+      return Math.floor((Number(score) - 10) / 2);
+    }
+
+    function fmtMod(n) {
+      return (n >= 0 ? "+" : "") + n;
+    }
+
+    function parseProf(v) {
+      const n = parseInt(String(v).replace("+", ""), 10);
+      return Number.isFinite(n) ? n : 2;
+    }
+
+    function migrateHeaderBlocks(blocks, canvas) {
+      const out = [];
+      for (const b of blocks || []) {
+        if (b.type !== "header" && b.id !== "p1-header") {
+          out.push(b);
+          continue;
+        }
+        const pageId = b.pageId || "page-1";
+        const old = canvas?.[b.id] || DEFAULT_CANVAS["p1-header"] || { x: 8, y: 40, w: 1084, h: 108, z: 1 };
+        const nameId = "p1-name";
+        const metaId = "p1-meta";
+        out.push({ id: nameId, type: "charName", title: "Имя персонажа", pageId });
+        out.push({ id: metaId, type: "charMeta", title: "Данные персонажа", pageId });
+        if (canvas) {
+          const nameW = Math.min(360, Math.max(200, Math.round((old.w || 1084) * 0.33)));
+          canvas[nameId] = {
+            pageId,
+            x: old.x || 8,
+            y: old.y || 40,
+            w: nameW,
+            h: Math.max(72, Math.min(old.h || 88, 96)),
+            z: old.z || 1,
+          };
+          canvas[metaId] = {
+            pageId,
+            x: (old.x || 8) + nameW + 16,
+            y: old.y || 40,
+            w: Math.max(280, (old.w || 1084) - nameW - 16),
+            h: old.h || 108,
+            z: old.z || 1,
+          };
+          delete canvas[b.id];
+        }
+      }
+      return out;
+    }
+
+    function seedState() {
+      const base = structuredClone(DEFAULTS);
+      base.spellBlocks = resolveSpellBlocks(null);
+      base.pages = structuredClone(DEFAULT_PAGES);
+      base.canvas = {};
+      base.sheetBlocks = defaultSheetBlocks();
+      return base;
+    }
+
+    function blankState() {
+      const base = seedState();
+      Object.assign(base, structuredClone(BLANK_OVERRIDES));
+      // Keep the spell-level sections but drop the seed character's spells/notes.
+      base.spellBlocks = (base.spellBlocks || []).map((b) => ({ ...b, spells: [], notes: "" }));
+      // Empty the sample counter items ("Hex Blade's Curse") baked into the layout.
+      base.sheetBlocks = (base.sheetBlocks || []).map((b) =>
+        b.type === "featureUses" ? { ...b, items: [] } : b
+      );
+      base.featureUsesBlockSeeded = true;
+      return base;
+    }
+
+    function freshState() {
+      return IS_SEED ? seedState() : blankState();
+    }
+
+    function normalizeParsedState(parsed) {
+      const merged = {
+        ...structuredClone(DEFAULTS),
+        ...parsed,
+        fieldHeights: { ...DEFAULTS.fieldHeights, ...(parsed.fieldHeights || {}) },
+        layoutOrders: { ...DEFAULTS.layoutOrders, ...(parsed.layoutOrders || {}) },
+        canvas: { ...(parsed.canvas || {}) },
+        saveProf: { ...DEFAULTS.saveProf, ...(parsed.saveProf || {}) },
+        skillProf: { ...DEFAULTS.skillProf, ...(parsed.skillProf || {}) },
+      };
+      merged.pages = Array.isArray(parsed.pages) && parsed.pages.length
+        ? parsed.pages
+        : structuredClone(DEFAULT_PAGES);
+      merged.activePageId = parsed.activePageId || "page-1";
+      if (parsed.canvasVersion !== CANVAS_VERSION) {
+        merged.canvas = {};
+        merged.canvasVersion = CANVAS_VERSION;
+      } else {
+        merged.canvasVersion = CANVAS_VERSION;
+      }
+      merged.spellBlocks = resolveSpellBlocks(parsed);
+      if (!Array.isArray(parsed.sheetBlocks) || parsed.sheetBlocksVersion !== SHEET_BLOCKS_VERSION) {
+        merged.sheetBlocks = defaultSheetBlocks();
+        merged.sheetBlocksVersion = SHEET_BLOCKS_VERSION;
+        merged.canvas = {};
+      } else {
+        merged.sheetBlocks = migrateHeaderBlocks(parsed.sheetBlocks, merged.canvas || {});
+        merged.sheetBlocksVersion = SHEET_BLOCKS_VERSION;
+      }
+      if (typeof merged.exhaustion !== "number") merged.exhaustion = 0;
+      merged.sheetMode = parsed.sheetMode === "edit" ? "edit" : "view";
+      return merged;
+    }
+
+    // Synchronous initial state from the local mirror (server reconciled after boot).
+    function loadState() {
+      try {
+        let raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return freshState();
+        if (/"src"\s*:\s*"data:|"bgSrc"\s*:\s*"data:/.test(raw) || raw.length > 800000) {
+          raw = raw.replace(/"(src|bgSrc)"\s*:\s*"data:[^"]*"/g, '"$1":""');
+          try { localStorage.setItem(STORAGE_KEY, raw); } catch (_) { /* */ }
+        }
+        return normalizeParsedState(JSON.parse(raw));
+      } catch {
+        return freshState();
+      }
+    }
+
+    let saveTimer;
+    function persistSheetState() {
+      // Server is the source of truth; localStorage is a best-effort offline mirror.
+      window.DND?.putDoc?.("sheet", state);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) { /* mirror only */ }
+      return true;
+    }
+
+    function scheduleSave(showToast = true) {
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        collectFromDom();
+        const ok = persistSheetState();
+        if (!showToast || !ok) return;
+        const toast = document.getElementById("toast");
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 900);
+      }, 250);
+    }
+
+    async function ensureLocalServer() {
+      try {
+        const res = await fetch("api/health", { cache: "no-store" });
+        if (!res.ok) return false;
+        const data = await res.json();
+        return !!data?.ok;
+      } catch {
+        return false;
+      }
+    }
+
+    async function uploadImageFile(file) {
+      if (!file) throw new Error("Нет файла");
+      const ok = await ensureLocalServer();
+      if (!ok) throw new Error("Запусти serve.bat — картинки сохраняются в папку img/");
+      const res = await fetch("api/upload-image?name=" + encodeURIComponent(file.name || "image.png"), {
+        method: "POST",
+        headers: { "Content-Type": file.type || "application/octet-stream" },
+        body: file,
+      });
+      let data = null;
+      try { data = await res.json(); } catch (_) { /* */ }
+      if (!res.ok) throw new Error(data?.error || ("Ошибка загрузки (" + res.status + ")"));
+      if (!data?.url) throw new Error("Сервер не вернул путь к файлу");
+      return String(data.url);
+    }
+
+    async function listLibraryImages() {
+      try {
+        const res = await fetch("api/images", { cache: "no-store" });
+        if (!res.ok) return [];
+        const data = await res.json();
+        return Array.isArray(data?.images) ? data.images : [];
+      } catch {
+        return [];
+      }
+    }
+
+    async function fileToCompressedDataUrl(file, { maxEdge = 1400, quality = 0.82 } = {}) {
+      // Prefer disk upload; compression is only a last-resort offline fallback for tiny images.
+      try {
+        return await uploadImageFile(file);
+      } catch (uploadErr) {
+        if (file.size > 400 * 1024) throw uploadErr;
+        let bitmap;
+        try {
+          bitmap = await createImageBitmap(file);
+        } catch {
+          return readFileAsDataUrl(file);
+        }
+        const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height, 1));
+        const w = Math.max(1, Math.round(bitmap.width * scale));
+        const h = Math.max(1, Math.round(bitmap.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = w;
+        canvas.height = h;
+        canvas.getContext("2d").drawImage(bitmap, 0, 0, w, h);
+        bitmap.close?.();
+        return canvas.toDataURL("image/jpeg", quality);
+      }
+    }
+
+    function applyFieldHeights() {
+      restoringHeights = true;
+      document.querySelectorAll("textarea.ita[data-k]").forEach((el) => {
+        // Inside canvas blocks textareas flex-fill with the block — don't lock fixed height
+        if (el.closest(".canvas-block")) {
+          el.style.height = "";
+          return;
+        }
+        const h = state.fieldHeights?.[el.dataset.k];
+        if (h) el.style.height = h;
+        else el.style.height = "";
+      });
+      requestAnimationFrame(() => { restoringHeights = false; });
+    }
+
+    function rememberHeight(el) {
+      if (restoringHeights || !el?.dataset?.k) return;
+      if (el.closest?.(".canvas-block")) return;
+      const h = `${Math.round(el.getBoundingClientRect().height)}px`;
+      if (!state.fieldHeights) state.fieldHeights = {};
+      if (state.fieldHeights[el.dataset.k] === h) return;
+      state.fieldHeights[el.dataset.k] = h;
+      scheduleSave(false);
+    }
+
+    function collectFromDom() {
+      document.querySelectorAll("[data-k]").forEach((el) => {
+        const k = el.dataset.k;
+        if (el.type === "checkbox") state[k] = el.checked;
+        else if (el.type === "number") state[k] = el.value === "" ? 0 : Number(el.value);
+        else if (el.tagName === "SELECT") state[k] = (k === "exhaustion" ? Number(el.value) || 0 : el.value);
+        else if (el.tagName !== "TEXTAREA" && el.tagName !== "INPUT") return;
+        else state[k] = el.value;
+      });
+
+      ABILS.forEach(({ key }) => {
+        const el = document.querySelector(`[data-abil="${key}"]`);
+        if (el) state[key] = Number(el.value) || 0;
+      });
+
+      SAVES.forEach(({ key }) => {
+        const el = document.querySelector(`[data-save-prof="${key}"]`);
+        if (el) state.saveProf[key] = el.checked;
+      });
+      SKILLS.forEach(({ key }) => {
+        const el = document.querySelector(`[data-skill-prof="${key}"]`);
+        if (el) state.skillProf[key] = el.checked;
+      });
+
+      state.attacks = [...document.querySelectorAll(".atk-row")].map((row) => ({
+        on: row.querySelector(".atk-on")?.checked ?? true,
+        name: row.querySelector(".atk-name")?.value ?? "",
+        atk: row.querySelector(".atk-bonus")?.value ?? "",
+        dmg: row.querySelector(".atk-dmg")?.value ?? "",
+      }));
+
+      syncFeatureUsesFromDom();
+      syncSpellBlocksFromDom();
+      syncSheetBlocksFromDom();
+      if (canvasInitialized) saveAllCanvasPositions();
+
+      if (!state.fieldHeights) state.fieldHeights = {};
+      document.querySelectorAll("textarea.ita[data-k]").forEach((el) => {
+        if (el.style.height) state.fieldHeights[el.dataset.k] = el.style.height;
+      });
+
+      state.profBonus = parseProf(state.profBonus);
+    }
+
+    function ensureSheetBlocks() {
+      if (!Array.isArray(state.sheetBlocks) || !state.sheetBlocks.length) {
+        state.sheetBlocks = defaultSheetBlocks();
+        state.sheetBlocksVersion = SHEET_BLOCKS_VERSION;
+      } else {
+        state.sheetBlocks = migrateHeaderBlocks(state.sheetBlocks, state.canvas || {});
+      }
+      ensureUniqueNotesFields();
+      ensureFeatureUsesBlocks();
+      if (!Array.isArray(state.spellBlocks)) {
+        state.spellBlocks = resolveSpellBlocks(null);
+      }
+    }
+
+    function setSheetMode(mode, { persist = true } = {}) {
+      mode = mode === "edit" ? "edit" : "view";
+      if (mode === "view") {
+        if (frontBlockEl) {
+          restoreBlockZ(frontBlockEl);
+          frontBlockEl = null;
+        }
+        if (typeof syncSheetBlocksFromDom === "function") {
+          syncSheetBlocksFromDom();
+          if (canvasInitialized) saveAllCanvasPositions();
+        }
+      }
+      state.sheetMode = mode;
+      document.body.classList.toggle("mode-view", mode === "view");
+      document.body.classList.toggle("mode-edit", mode === "edit");
+      document.getElementById("btn-mode-view")?.classList.toggle("active", mode === "view");
+      document.getElementById("btn-mode-edit")?.classList.toggle("active", mode === "edit");
+      if (persist) scheduleSave(false);
+    }
+
+    function blockChrome(block, { configurable = false } = {}) {
+      return `
+        <div class="box-title-row">
+          <input class="box-title-input" data-block-title value="${escapeAttr(block.title || "")}" spellcheck="false">
+          ${configurable ? `<button type="button" class="block-cfg-btn edit-only" data-cfg-block="${escapeAttr(block.id)}" title="Состав">⚙</button>` : ""}
+          <button type="button" class="block-del-btn edit-only" data-del-sheet-block="${escapeAttr(block.id)}" title="Удалить блок">×</button>
+        </div>`;
+    }
+
+    function abilsHtml(keys) {
+      const set = new Set(keys?.length ? keys : ABILS.map((a) => a.key));
+      return `<div class="abilities" data-abils-root>${ABILS.filter((a) => set.has(a.key)).map(({ key, label }) => `
+        <div class="ability">
+          <div class="abbr">${label}</div>
+          <input class="iin mod" data-abil-mod="${key}" value="${fmtMod(mod(state[key]))}" readonly tabindex="-1">
+          <div class="score-wrap">
+            <input class="iin score" data-abil="${key}" type="number" value="${state[key]}" min="1" max="30">
+          </div>
+        </div>`).join("")}</div>`;
+    }
+
+    function savesHtml(keys) {
+      const set = new Set(keys?.length ? keys : SAVES.map((s) => s.key));
+      return `<div data-saves-root>${SAVES.filter((s) => set.has(s.key)).map(({ key, label }) => `
+        <label class="check-row hit">
+          <input class="tog" type="checkbox" data-save-prof="${key}" ${state.saveProf[key] ? "checked" : ""}>
+          <span class="mod-num" data-save-mod="${key}">+0</span>
+          <span class="name">${label}</span>
+        </label>`).join("")}</div>`;
+    }
+
+    function skillsHtml(keys) {
+      const set = new Set(keys?.length ? keys : SKILLS.map((s) => s.key));
+      const abilLabel = { str: "Сил", dex: "Лов", con: "Тел", int: "Инт", wis: "Мдр", cha: "Хар" };
+      return `<div data-skills-root>${SKILLS.filter((s) => set.has(s.key)).map(({ key, label, abil }) => `
+        <label class="check-row hit">
+          <input class="tog" type="checkbox" data-skill-prof="${key}" ${state.skillProf[key] ? "checked" : ""}>
+          <span class="mod-num" data-skill-mod="${key}">+0</span>
+          <span class="name">${label} <small>(${abilLabel[abil]})</small></span>
+        </label>`).join("")}</div>`;
+    }
+
+    function combatStatsHtml(keys) {
+      const set = new Set(keys?.length ? keys : ["ac", "initiative", "speed"]);
+      const cells = [];
+      if (set.has("ac")) cells.push(`<div class="combat-stat"><input class="iin" data-k="ac" value="${escapeAttr(state.ac)}"><div class="lab">КД</div></div>`);
+      if (set.has("initiative")) cells.push(`<div class="combat-stat"><input class="iin" data-k="initiative" value="${escapeAttr(state.initiative)}" id="initiative"><div class="lab">Иниц.</div></div>`);
+      if (set.has("speed")) cells.push(`<div class="combat-stat"><input class="iin" data-k="speed" value="${escapeAttr(state.speed)}"><div class="lab">Скор.</div></div>`);
+      return `<div class="combat-top" style="grid-template-columns:repeat(${Math.max(1, cells.length)},1fr)">${cells.join("")}</div>`;
+    }
+
+    function textFieldMeta(field) {
+      const known = TEXT_FIELD_OPTS.find((t) => t.key === field);
+      if (known) return known;
+      return { key: field || "notes", label: "Текст", minH: "4rem" };
+    }
+
+    function uniqueTextFieldKey(blockId) {
+      return "text:" + blockId;
+    }
+
+    function ensureUniqueNotesFields() {
+      const blocks = (state.sheetBlocks || []).filter((b) => b.type === "text" && (b.field || "notes") === "notes");
+      if (blocks.length <= 1) return;
+      for (let i = 1; i < blocks.length; i++) {
+        const b = blocks[i];
+        b.field = uniqueTextFieldKey(b.id);
+        if (b.title === "Свободные заметки") b.title = "Текст";
+        if (state[b.field] == null) state[b.field] = "";
+      }
+    }
+
+    function renderBlockInner(block) {
+      const v = (k, fallback = "") => escapeAttr(state[k] ?? fallback);
+      switch (block.type) {
+        case "header": // legacy → same as both combined for old saves mid-render
+        case "charName":
+          return `<div class="name-box"><div class="field-label">Имя персонажа</div><input class="iin" data-k="name" value="${v("name")}"></div>`;
+        case "charMeta":
+          return `<div class="id-grid">
+              <div class="id-cell"><div class="field-label">Класс и уровень</div><input class="iin" data-k="classLevel" value="${v("classLevel")}"></div>
+              <div class="id-cell"><div class="field-label">Предыстория</div><input class="iin" data-k="background" value="${v("background")}"></div>
+              <div class="id-cell"><div class="field-label">Игрок</div><input class="iin" data-k="player" value="${v("player")}"></div>
+              <div class="id-cell"><div class="field-label">Раса</div><input class="iin" data-k="race" value="${v("race")}"></div>
+              <div class="id-cell"><div class="field-label">Мировоззрение</div><input class="iin" data-k="alignment" value="${v("alignment")}"></div>
+              <div class="id-cell"><div class="field-label">Опыт</div><input class="iin" data-k="xp" type="number" value="${v("xp", 0)}"></div>
+            </div>`;
+        case "abilities":
+          return abilsHtml(block.keys);
+        case "saves":
+          return savesHtml(block.keys);
+        case "skills":
+          return skillsHtml(block.keys);
+        case "combatStats":
+          return combatStatsHtml(block.keys);
+        case "inspireProf":
+          return `<div class="tiny-row">
+            <label class="bubble hit" for="inspiration-${escapeAttr(block.id)}">
+              <div class="field-label">Вдохновение</div>
+              <input class="tog lg" type="checkbox" id="inspiration-${escapeAttr(block.id)}" data-k="inspiration" ${state.inspiration ? "checked" : ""}>
+            </label>
+            <div class="bubble">
+              <div class="field-label">Бонус мастер.</div>
+              <input class="iin center" data-k="profBonus" value="${escapeAttr(fmtMod(parseProf(state.profBonus)))}" style="font-size:1.1rem;font-weight:800;color:var(--good);width:3rem">
+            </div>
+          </div>`;
+        case "passive":
+          return `<div class="passive">
+            <div class="num" id="passivePerception">${10 + mod(state.wis) + (state.skillProf.perception ? parseProf(state.profBonus) : 0)}</div>
+            <div><div class="field-label">Пассивная внимательность</div><div style="font-size:0.72rem;color:var(--muted)">10 + навык</div></div>
+          </div>`;
+        case "hp":
+          return `<div class="hp-current">
+              <div><div class="field-label">Текущие</div><div class="stepper"><button type="button" data-hp="-1">−</button><input class="iin" data-k="hp" type="number" value="${v("hp", 0)}"><button type="button" data-hp="1">+</button></div></div>
+              <div><div class="field-label">Макс.</div><input class="iin" data-k="hpMax" type="number" value="${v("hpMax", 0)}" style="width:3.5rem;font-size:1.15rem;font-weight:800;text-align:center"></div>
+              <div><div class="field-label">Временные</div><div class="stepper"><button type="button" data-temp="-1">−</button><input class="iin" data-k="hpTemp" type="number" value="${v("hpTemp", 0)}"><button type="button" data-temp="1">+</button></div></div>
+            </div>
+            <div class="hp-sub" style="margin-top:0.4rem">
+              <div class="box hit-dice-die" style="background:var(--paper)"><div class="field-label">Кости хитов</div><input class="iin" data-k="hitDice" value="${v("hitDice")}"></div>
+              <div class="box hit-dice-count" style="background:var(--paper)"><div class="field-label">Кол-во</div><input class="iin" data-k="hitDiceCount" type="number" min="0" value="${v("hitDiceCount", 0)}"></div>
+            </div>`;
+        case "deathSaves":
+          return `<div class="death-saves">
+              <div class="death-row hit" data-death="success"><span class="death-label">Успех</span><span class="death-togs"><input class="tog" type="checkbox" data-k="deathS1" ${state.deathS1 ? "checked" : ""}><input class="tog" type="checkbox" data-k="deathS2" ${state.deathS2 ? "checked" : ""}><input class="tog" type="checkbox" data-k="deathS3" ${state.deathS3 ? "checked" : ""}></span></div>
+              <div class="death-row hit" data-death="fail"><span class="death-label">Провал</span><span class="death-togs"><input class="tog" type="checkbox" data-k="deathF1" ${state.deathF1 ? "checked" : ""}><input class="tog" type="checkbox" data-k="deathF2" ${state.deathF2 ? "checked" : ""}><input class="tog" type="checkbox" data-k="deathF3" ${state.deathF3 ? "checked" : ""}></span></div>
+            </div>`;
+        case "attacks":
+          return `<div class="attacks"><table><thead><tr><th></th><th>Название</th><th>Атака</th><th>Урон / тип</th><th></th></tr></thead><tbody data-attacks-body></tbody></table>
+            <textarea class="ita" data-k="attacksNote" style="margin-top:0.35rem;min-height:2.2rem;font-size:0.72rem;color:var(--muted)">${escapeHtml(state.attacksNote || "")}</textarea></div>`;
+        case "text": {
+          const meta = textFieldMeta(block.field || uniqueTextFieldKey(block.id));
+          const minH = meta.minH || "4rem";
+          return `<textarea class="ita" data-k="${escapeAttr(meta.key)}" style="min-height:${escapeAttr(minH)}">${escapeHtml(state[meta.key] || "")}</textarea>`;
+        }
+        case "appearance":
+          return `<div class="appear-grid">
+              <div class="appear-cell"><div class="field-label">Возраст</div><input class="iin" data-k="age" value="${v("age")}"></div>
+              <div class="appear-cell"><div class="field-label">Рост</div><input class="iin" data-k="height" value="${v("height")}"></div>
+              <div class="appear-cell"><div class="field-label">Вес</div><input class="iin" data-k="weight" value="${v("weight")}"></div>
+              <div class="appear-cell"><div class="field-label">Глаза</div><input class="iin" data-k="eyes" value="${v("eyes")}"></div>
+              <div class="appear-cell"><div class="field-label">Кожа / чешуя</div><input class="iin" data-k="skin" value="${v("skin")}"></div>
+              <div class="appear-cell"><div class="field-label">Волосы</div><input class="iin" data-k="hair" value="${v("hair")}"></div>
+            </div>
+            <textarea class="ita" data-k="appearance" style="margin-top:0.45rem;min-height:3rem;font-size:0.8rem;color:var(--muted)">${escapeHtml(state.appearance || "")}</textarea>`;
+        case "money":
+          return `<div class="money-row">
+              <div class="coin"><div class="lab">ММ</div><input class="iin" data-k="cp" type="number" value="${v("cp", 0)}"></div>
+              <div class="coin"><div class="lab">СМ</div><input class="iin" data-k="sp" type="number" value="${v("sp", 0)}"></div>
+              <div class="coin"><div class="lab">ЗМ</div><input class="iin" data-k="ep" type="number" value="${v("ep", 0)}"></div>
+              <div class="coin"><div class="lab">ЗВ</div><input class="iin" data-k="gp" type="number" value="${v("gp", 0)}"></div>
+              <div class="coin"><div class="lab">ПМ</div><input class="iin" data-k="pp" type="number" value="${v("pp", 0)}"></div>
+            </div>
+            <textarea class="ita" data-k="treasureNote" style="min-height:2.2rem;font-size:0.74rem;color:var(--muted)">${escapeHtml(state.treasureNote || "")}</textarea>`;
+        case "kara":
+          return `<table class="kara-table">
+              <tr><th>Тип</th><td><input class="iin" data-k="karaType" value="${v("karaType")}"></td></tr>
+              <tr><th>Мировоззрение</th><td><input class="iin" data-k="karaAlign" value="${v("karaAlign")}"></td></tr>
+              <tr><th>Вид</th><td><input class="iin" data-k="karaLook" value="${v("karaLook")}"></td></tr>
+              <tr><th>Страх</th><td><input class="iin" data-k="karaFear" value="${v("karaFear")}"></td></tr>
+              <tr><th>Пакт</th><td><input class="iin" data-k="karaPact" value="${v("karaPact")}"></td></tr>
+            </table>
+            <p style="margin:0.4rem 0 0;font-size:0.74rem;color:var(--muted)">Подробный лор — <a class="inline" href="/scarlax/lore">страница лора</a>.</p>`;
+        case "spellHeader":
+          return `<div class="spell-header">
+              <div class="spell-class-box"><div class="field-label">Класс заклинателя</div><input class="iin" data-k="spellClass" value="${v("spellClass")}"></div>
+              <div class="spell-stat"><input class="iin" data-k="spellAbility" value="${v("spellAbility")}"><div class="lab">Способность</div></div>
+              <div class="spell-stat"><input class="iin" data-k="spellDC" id="spellDC" value="${v("spellDC")}"><div class="lab">Сл спасброска</div></div>
+              <div class="spell-stat"><input class="iin" data-k="spellAttack" id="spellAttack" value="${v("spellAttack")}"><div class="lab">Бонус атаки</div></div>
+            </div>`;
+        case "spellLevel":
+          return `<div data-spell-body="${escapeAttr(block.spellBlockId || block.id)}"></div>`;
+        case "exhaustion": {
+          const lvl = Math.max(0, Math.min(6, Number(state.exhaustion) || 0));
+          return `<div class="exhaustion-level">
+              <div class="field-label">Степень</div>
+              <select data-k="exhaustion">${[0,1,2,3,4,5,6].map((n) => `<option value="${n}" ${n === lvl ? "selected" : ""}>${n}</option>`).join("")}</select>
+            </div>
+            <div class="exhaustion-desc" data-exhaustion-desc>${exhaustionDescHtml(lvl)}</div>`;
+        }
+        case "rests":
+          return `<div class="rest-actions">
+              <button type="button" data-rest="short">Короткий отдых</button>
+              <button type="button" data-rest="long">Длинный отдых</button>
+            </div>
+            <div class="rest-note">Короткий: ячейки колдуна и умения с коротким сбросом. Длинный: хиты → макс., ячейки, спас. от смерти и все умения-счётчики.</div>`;
+        case "featureUses": {
+          const items = Array.isArray(block.items) ? block.items : [];
+          const rows = items.map((it, i) => {
+            const reset = it.reset === "long" ? "long" : "short";
+            const cur = Number(it.current) || 0;
+            const max = Number(it.max) || 0;
+            return `<div class="fu-row" data-fu-id="${escapeAttr(it.id || ("fu-" + i))}">
+              <input class="iin fu-name" type="text" placeholder="Умение" value="${escapeAttr(it.name || "")}">
+              <div class="fu-counter" title="Текущее / максимум">
+                <button type="button" class="fu-step" data-fu-delta="-1" title="−1">−</button>
+                <input class="iin fu-cur" type="number" min="0" value="${escapeAttr(cur)}">
+                <span class="fu-sep">/</span>
+                <input class="iin fu-max" type="number" min="0" value="${escapeAttr(max)}">
+                <button type="button" class="fu-step" data-fu-delta="1" title="+1">+</button>
+              </div>
+              <select class="fu-reset" title="Сброс при отдыхе">
+                <option value="short" ${reset === "short" ? "selected" : ""}>Кор. отдых</option>
+                <option value="long" ${reset === "long" ? "selected" : ""}>Длит. отдых</option>
+              </select>
+              <button type="button" class="fu-del" data-fu-del title="Удалить">×</button>
+            </div>`;
+          }).join("");
+          return `<div class="feature-uses" data-feature-uses>
+              ${rows || `<div class="rest-note" style="margin:0">Нет умений — добавь ниже</div>`}
+              <button type="button" class="fu-add" data-fu-add>+ умение</button>
+            </div>`;
+        }
+        case "image": {
+          const src = block.src || "";
+          const urlField = src.startsWith("data:") ? "" : src;
+          return `<div class="sheet-image">
+              <div class="sheet-image-view">
+                ${src
+                  ? `<img src="${escapeAttr(src)}" alt="${escapeAttr(block.alt || "")}">`
+                  : `<div class="sheet-image-empty">Нет картинки</div>`}
+                ${block.caption ? `<div class="sheet-image-caption">${escapeHtml(block.caption)}</div>` : ""}
+              </div>
+              <div class="sheet-media-tools">
+                <input type="file" accept="image/*" hidden data-img-file>
+                <button type="button" data-img-pick>Файл</button>
+                <select data-img-library title="Файлы из папки img/">
+                  <option value="">Из папки img…</option>
+                </select>
+                <input type="text" data-img-src placeholder="${src.startsWith("data:") ? "файл в блоке / или путь img/…" : "Путь или URL (img/…)"}" value="${escapeAttr(urlField)}">
+                <input type="text" data-img-caption placeholder="Подпись" value="${escapeAttr(block.caption || "")}">
+                <button type="button" data-img-clear title="Убрать картинку">Очистить</button>
+              </div>
+            </div>`;
+        }
+        case "drawing":
+          return `<div class="sheet-draw" data-draw-tool="${escapeAttr(block.tool || "pen")}">
+              <div class="sheet-media-tools sheet-draw-tools">
+                <button type="button" data-draw-tool="pen" class="${(block.tool || "pen") === "pen" ? "active" : ""}" title="Карандаш">✎</button>
+                <button type="button" data-draw-tool="erase" class="${block.tool === "erase" ? "active" : ""}" title="Ластик (только линии)">⌫</button>
+                <input type="color" data-draw-color value="${escapeAttr(block.penColor || "#1a1510")}" title="Цвет">
+                <input type="range" data-draw-size min="1" max="48" value="${escapeAttr(String(block.penSize || 3))}" title="Толщина">
+                <input type="file" accept="image/*" hidden data-draw-bg-file>
+                <button type="button" data-draw-bg title="Фон (картинка под линиями)">Фон</button>
+                <button type="button" data-draw-bg-clear title="Убрать фон">−фон</button>
+                <button type="button" data-draw-clear title="Стереть только линии">Стереть линии</button>
+              </div>
+              <div class="sheet-draw-stage">
+                ${block.bgSrc ? `<img class="sheet-draw-bg" src="${escapeAttr(block.bgSrc)}" alt="">` : `<div class="sheet-draw-bg-empty" aria-hidden="true"></div>`}
+                <canvas class="sheet-draw-ink"></canvas>
+              </div>
+            </div>`;
+        default:
+          return `<div style="color:var(--muted);font-size:0.8rem">Неизвестный тип блока</div>`;
+      }
+    }
+
+    function blockWrapperClass(block) {
+      if (block.type === "charName" || block.type === "header") return "p1-header sheet-block box";
+      if (block.type === "charMeta") return "sheet-block box";
+      if (block.type === "abilities") return "sheet-block box";
+      if (block.type === "inspireProf") return "sheet-block box";
+      if (block.type === "passive") return "sheet-block box";
+      if (block.type === "combatStats") return "sheet-block box";
+      if (block.type === "spellHeader") return "sheet-block box";
+      if (block.type === "spellLevel") return "sheet-block spell-level box";
+      if (block.type === "attacks") return "sheet-block box attacks";
+      return "sheet-block box";
+    }
+
+    function isConfigurable(block) {
+      return ["abilities", "saves", "skills", "combatStats", "text"].includes(block.type);
+    }
+
+    function syncSheetBlocksFromDom() {
+      document.querySelectorAll(".sheet-block[data-layout-id]").forEach((el) => {
+        const id = el.dataset.layoutId;
+        const block = state.sheetBlocks.find((b) => b.id === id);
+        if (!block) return;
+        const titleEl = el.querySelector("[data-block-title]");
+        if (titleEl) block.title = titleEl.value;
+        if (block.type === "spellLevel") {
+          const sb = state.spellBlocks.find((s) => s.id === (block.spellBlockId || block.id));
+          if (sb && titleEl) sb.title = titleEl.value;
+        }
+      });
+    }
+
+    function renderSheetBlocks() {
+      ensureSheetBlocks();
+      // Remove old sheet blocks but keep page labels
+      document.querySelectorAll(".page").forEach((page) => {
+        page.querySelectorAll(":scope > .sheet-block, :scope > .canvas-block").forEach((el) => el.remove());
+      });
+
+      state.sheetBlocks.forEach((block) => {
+        const page = document.getElementById(block.pageId) || document.getElementById("page-1");
+        if (!page) return;
+        const el = document.createElement("div");
+        el.className = blockWrapperClass(block);
+        el.dataset.blockId = block.id;
+        el.dataset.layoutId = block.id;
+        el.dataset.blockType = block.type;
+        if (block.type === "spellLevel") {
+          el.dataset.spellBlockId = block.spellBlockId || block.id;
+        }
+        const cfg = isConfigurable(block);
+        el.innerHTML = blockChrome(block, { configurable: cfg }) + renderBlockInner(block);
+        page.appendChild(el);
+      });
+
+      // Fill attacks tables
+      document.querySelectorAll("[data-attacks-body]").forEach((tbody) => {
+        // use shared render into first; duplicate handlers via delegation
+      });
+      renderAttacksIntoAll();
+      renderSpellLevelBlocksIntoHosts();
+      applyFieldHeights();
+      wireHpSteppers();
+    }
+
+    function renderAttacksIntoAll() {
+      const rows = (state.attacks || []).map((a, i) => `
+        <tr class="atk-row">
+          <td><input class="tog sq atk-on" type="checkbox" ${a.on !== false ? "checked" : ""}></td>
+          <td><input class="iin atk-name" value="${escapeAttr(a.name || "")}"></td>
+          <td><input class="iin num atk-bonus" value="${escapeAttr(a.atk || "")}"></td>
+          <td><input class="iin atk-dmg" value="${escapeAttr(a.dmg || "")}"></td>
+          <td><button type="button" class="atk-del" data-del-atk="${i}" title="Удалить">×</button></td>
+        </tr>`).join("") + `
+        <tr><td colspan="5" style="padding-top:0.4rem">
+          <button type="button" id="add-attack" style="border:1px solid var(--line);background:var(--paper);color:var(--muted);border-radius:4px;padding:0.35rem 0.55rem;cursor:pointer;width:100%">+ атака</button>
+        </td></tr>`;
+      document.querySelectorAll("[data-attacks-body]").forEach((tbody) => { tbody.innerHTML = rows; });
+    }
+
+    function renderSpellLevelBlocksIntoHosts() {
+      return (async () => {
+        try {
+          await ensureSpellIndex();
+        } catch (_) {
+          /* rows will show fallback until catalog loads */
+        }
+        ensureSheetBlocks();
+        state.sheetBlocks.filter((b) => b.type === "spellLevel").forEach((block) => {
+          const sid = block.spellBlockId || block.id;
+          let sb = state.spellBlocks.find((x) => x.id === sid);
+          if (!sb) {
+            sb = normalizeSpellBlock({ id: sid, title: block.title || "Блок", slots: [false], spells: [], notes: "" });
+            state.spellBlocks.push(sb);
+          }
+          const wrap = document.querySelector(`.sheet-block[data-spell-block-id="${String(sid).replace(/"/g, "")}"]`);
+          if (!wrap) return;
+
+          let body = wrap.querySelector("[data-spell-body]");
+          if (!body) {
+            // Recover after older renders that wiped data-spell-host via outerHTML
+            [...wrap.children].forEach((child) => {
+              if (child.classList.contains("box-title-row")) return;
+              if (child.classList.contains("canvas-handle")) return;
+              if (child.classList.contains("canvas-resize")) return;
+              child.remove();
+            });
+            body = document.createElement("div");
+            body.dataset.spellBody = sid;
+            const chrome = wrap.querySelector(":scope > .box-title-row");
+            if (chrome) chrome.insertAdjacentElement("afterend", body);
+            else wrap.appendChild(body);
+          }
+
+          const slotsHtml = sb.slots.map((on, i) =>
+            `<input class="tog lg" type="checkbox" data-slot-i="${i}" ${on ? "checked" : ""} title="Ячейка доступна">`
+          ).join("");
+          const spellsHtml = sb.spells.map((sp) => {
+            const info = spellById.get(sp.id);
+            const active = selectedSpellId === sp.id ? "active" : "";
+            return `<div class="bound-spell" data-spell-id="${escapeAttr(sp.id)}">
+                <input class="tog sq" type="checkbox" data-spell-prep="${escapeAttr(sp.id)}" ${sp.prepared !== false ? "checked" : ""} title="Подготовлено / известно">
+                <button type="button" class="spell-row ${active}" data-open-spell="${escapeAttr(sp.id)}">${spellRowHtml(info, active)}</button>
+                <button type="button" class="spell-unbind" data-unbind="${escapeAttr(sp.id)}" title="Отвязать">×</button>
+              </div>`;
+          }).join("");
+          const knownHint = sb.slots.length ? "" : `<span style="margin-right:0.25rem">известны: ${sb.spells.length}</span>`;
+          body.innerHTML = `
+            <div class="spell-level-head" style="display:flex;flex-wrap:wrap;gap:0.35rem;align-items:center;margin-bottom:0.35rem">
+              <div class="slots hit" title="Клик по кружку — потратить / вернуть ячейку" style="display:flex;flex-wrap:wrap;gap:0.25rem;align-items:center;margin-left:auto">
+                ${knownHint}${sb.slots.length ? `<span>ячейки:</span>${slotsHtml}` : ""}
+                <button type="button" class="slot-mini" data-add-slot title="Добавить ячейку">+</button>
+                <button type="button" class="slot-mini" data-rem-slot title="Убрать ячейку" ${sb.slots.length ? "" : "disabled"}>−</button>
+              </div>
+            </div>
+            <div class="bound-spells">${spellsHtml || `<div class="picker-empty" style="padding:0.6rem 0.2rem;font-size:0.75rem">Нет привязанных заклинаний</div>`}</div>
+            <div class="block-actions"><button type="button" data-bind-spell>+ заклинание</button></div>
+            <textarea class="ita notes block-notes" placeholder="Заметки к блоку…" style="min-height:2.5rem">${escapeHtml(sb.notes || "")}</textarea>`;
+        });
+      })();
+    }
+
+    function wireHpSteppers() {
+      // delegation handles clicks; nothing sticky needed
+    }
+
+    function findSheetBlock(id) {
+      return (state.sheetBlocks || []).find((b) => b.id === id);
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ""));
+        reader.onerror = () => reject(reader.error || new Error("read failed"));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function persistInkFromCanvas(block, canvas) {
+      if (!block || !canvas) return;
+      try {
+        block.inkData = canvas.toDataURL("image/png");
+      } catch (_) {
+        /* tainted canvas — ignore */
+      }
+    }
+
+    function fitDrawInkCanvas(wrap, { restore = true } = {}) {
+      const stage = wrap.querySelector(".sheet-draw-stage");
+      const canvas = wrap.querySelector(".sheet-draw-ink");
+      const block = findSheetBlock(wrap.dataset.layoutId);
+      if (!stage || !canvas || !block) return;
+      const w = Math.max(1, Math.floor(stage.clientWidth));
+      const h = Math.max(1, Math.floor(stage.clientHeight));
+      if (canvas.width === w && canvas.height === h) return;
+
+      const prev = document.createElement("canvas");
+      prev.width = canvas.width || 0;
+      prev.height = canvas.height || 0;
+      if (prev.width && prev.height) {
+        prev.getContext("2d").drawImage(canvas, 0, 0);
+      }
+
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, w, h);
+
+      const applyBitmap = (src) => {
+        if (!src) return;
+        if (typeof src !== "string") {
+          ctx.drawImage(src, 0, 0, w, h);
+          return;
+        }
+        const img = new Image();
+        img.onload = () => {
+          ctx.clearRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+        };
+        img.src = src;
+      };
+
+      if (restore && block.inkData) applyBitmap(block.inkData);
+      else if (prev.width && prev.height) applyBitmap(prev);
+    }
+
+    function wireMediaBlocks() {
+      document.querySelectorAll(".sheet-block[data-block-type='image']").forEach((wrap) => {
+        if (wrap.dataset.mediaWired === "1") return;
+        wrap.dataset.mediaWired = "1";
+        const blockId = wrap.dataset.layoutId;
+        const fileInput = wrap.querySelector("[data-img-file]");
+
+        wrap.querySelector("[data-img-pick]")?.addEventListener("click", () => fileInput?.click());
+        fileInput?.addEventListener("change", async () => {
+          const file = fileInput.files?.[0];
+          if (!file) return;
+          const block = findSheetBlock(blockId);
+          if (!block) return;
+          try {
+            block.src = await uploadImageFile(file);
+            collectFromDom();
+            persistSheetState();
+            applyToDom();
+          } catch (err) {
+            alert(err?.message || "Не удалось загрузить файл.");
+          }
+        });
+
+        const lib = wrap.querySelector("[data-img-library]");
+        if (lib) {
+          listLibraryImages().then((images) => {
+            const cur = findSheetBlock(blockId)?.src || "";
+            lib.innerHTML = `<option value="">Из папки img…</option>` + images.map((path) =>
+              `<option value="${escapeAttr(path)}" ${path === cur ? "selected" : ""}>${escapeHtml(path.replace(/^img\//, ""))}</option>`
+            ).join("");
+          });
+          lib.addEventListener("change", () => {
+            const block = findSheetBlock(blockId);
+            if (!block || !lib.value) return;
+            block.src = lib.value;
+            scheduleSave(false);
+            applyToDom();
+          });
+        }
+
+        wrap.querySelector("[data-img-src]")?.addEventListener("change", (e) => {
+          const block = findSheetBlock(blockId);
+          if (!block) return;
+          const typed = e.target.value.trim();
+          if (typed || !String(block.src || "").startsWith("data:")) block.src = typed;
+          scheduleSave(false);
+          applyToDom();
+        });
+
+        wrap.querySelector("[data-img-caption]")?.addEventListener("change", (e) => {
+          const block = findSheetBlock(blockId);
+          if (!block) return;
+          block.caption = e.target.value;
+          scheduleSave(false);
+          applyToDom();
+        });
+
+        wrap.querySelector("[data-img-clear]")?.addEventListener("click", () => {
+          const block = findSheetBlock(blockId);
+          if (!block) return;
+          block.src = "";
+          scheduleSave(false);
+          applyToDom();
+        });
+      });
+
+      document.querySelectorAll(".sheet-block[data-block-type='drawing']").forEach((wrap) => {
+        const blockId = wrap.dataset.layoutId;
+        const block = findSheetBlock(blockId);
+        const canvas = wrap.querySelector(".sheet-draw-ink");
+        if (!block || !canvas) return;
+
+        fitDrawInkCanvas(wrap, { restore: true });
+
+        if (wrap.dataset.mediaWired === "1") return;
+        wrap.dataset.mediaWired = "1";
+
+        const bgFile = wrap.querySelector("[data-draw-bg-file]");
+        let drawing = null;
+
+        const setTool = (tool) => {
+          block.tool = tool === "erase" ? "erase" : "pen";
+          wrap.dataset.drawTool = block.tool;
+          wrap.querySelectorAll("[data-draw-tool]").forEach((btn) => {
+            btn.classList.toggle("active", btn.dataset.drawTool === block.tool);
+          });
+          scheduleSave(false);
+        };
+
+        wrap.querySelectorAll("[data-draw-tool]").forEach((btn) => {
+          btn.addEventListener("click", () => setTool(btn.dataset.drawTool));
+        });
+
+        wrap.querySelector("[data-draw-color]")?.addEventListener("input", (e) => {
+          block.penColor = e.target.value || "#1a1510";
+          scheduleSave(false);
+        });
+        wrap.querySelector("[data-draw-size]")?.addEventListener("input", (e) => {
+          block.penSize = Math.max(1, Number(e.target.value) || 3);
+          scheduleSave(false);
+        });
+
+        wrap.querySelector("[data-draw-bg]")?.addEventListener("click", () => bgFile?.click());
+        bgFile?.addEventListener("change", async () => {
+          const file = bgFile.files?.[0];
+          if (!file) return;
+          try {
+            block.bgSrc = await uploadImageFile(file);
+            collectFromDom();
+            persistSheetState();
+            applyToDom();
+          } catch (err) {
+            alert(err?.message || "Не удалось загрузить фон.");
+          }
+        });
+
+        wrap.querySelector("[data-draw-bg-clear]")?.addEventListener("click", () => {
+          block.bgSrc = "";
+          scheduleSave(false);
+          applyToDom();
+        });
+
+        wrap.querySelector("[data-draw-clear]")?.addEventListener("click", () => {
+          if (!confirm("Стереть только линии? Фон останется.")) return;
+          const ctx = canvas.getContext("2d");
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          block.inkData = "";
+          scheduleSave();
+        });
+
+        const posFromEvent = (e) => {
+          const rect = canvas.getBoundingClientRect();
+          const sx = canvas.width / Math.max(1, rect.width);
+          const sy = canvas.height / Math.max(1, rect.height);
+          return {
+            x: (e.clientX - rect.left) * sx,
+            y: (e.clientY - rect.top) * sy,
+          };
+        };
+
+        const stroke = (from, to) => {
+          const ctx = canvas.getContext("2d");
+          const size = Math.max(1, Number(block.penSize) || 3);
+          ctx.save();
+          if (block.tool === "erase") {
+            ctx.globalCompositeOperation = "destination-out";
+            ctx.strokeStyle = "rgba(0,0,0,1)";
+            ctx.lineWidth = size * 2.2;
+          } else {
+            ctx.globalCompositeOperation = "source-over";
+            ctx.strokeStyle = block.penColor || "#1a1510";
+            ctx.lineWidth = size;
+          }
+          ctx.lineCap = "round";
+          ctx.lineJoin = "round";
+          ctx.beginPath();
+          ctx.moveTo(from.x, from.y);
+          ctx.lineTo(to.x, to.y);
+          ctx.stroke();
+          ctx.restore();
+        };
+
+        const onMove = (e) => {
+          if (!drawing) return;
+          const p = posFromEvent(e);
+          stroke(drawing.last, p);
+          drawing.last = p;
+        };
+        const onUp = () => {
+          if (!drawing) return;
+          drawing = null;
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          window.removeEventListener("pointercancel", onUp);
+          persistInkFromCanvas(block, canvas);
+          scheduleSave(false);
+        };
+
+        canvas.addEventListener("pointerdown", (e) => {
+          if (e.button !== 0) return;
+          e.preventDefault();
+          e.stopPropagation();
+          fitDrawInkCanvas(wrap, { restore: true });
+          const p = posFromEvent(e);
+          drawing = { last: p };
+          stroke(p, { x: p.x + 0.01, y: p.y + 0.01 });
+          try { canvas.setPointerCapture(e.pointerId); } catch (_) { /* */ }
+          window.addEventListener("pointermove", onMove);
+          window.addEventListener("pointerup", onUp);
+          window.addEventListener("pointercancel", onUp);
+        });
+      });
+    }
+
+    function refitMediaInBlock(el) {
+      if (!el?.matches?.(".sheet-block[data-block-type='drawing']")) return;
+      fitDrawInkCanvas(el, { restore: true });
+    }
+
+    function applyToDom() {
+      ensureSheetBlocks();
+      const nameEl = document.getElementById("page2-name");
+      if (nameEl) nameEl.textContent = state.name || "";
+      if (frontBlockEl) {
+        frontBlockEl = null;
+      }
+      canvasInitialized = false;
+      renderSheetBlocks();
+      setSheetMode(state.sheetMode || "view", { persist: false });
+      recalc();
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          initCanvasLayout();
+          wireMediaBlocks();
+          ensureSpellIndex().then(() => {
+            renderSpellLevelBlocksIntoHosts();
+            if (canvasInitialized) {
+              document.querySelectorAll(".sheet-block").forEach((el) => {
+                if (window.__canvasRo) window.__canvasRo.observe(el);
+              });
+            }
+          });
+        });
+      });
+    }
+
+    function renderAbilities() {
+      document.querySelectorAll("[data-abils-root]").forEach((root) => {
+        const blockEl = root.closest(".sheet-block");
+        const block = state.sheetBlocks.find((b) => b.id === blockEl?.dataset?.layoutId);
+        root.outerHTML = abilsHtml(block?.keys);
+      });
+    }
+
+    function renderSavesSkills() {
+      document.querySelectorAll("[data-saves-root]").forEach((root) => {
+        const blockEl = root.closest(".sheet-block");
+        const block = state.sheetBlocks.find((b) => b.id === blockEl?.dataset?.layoutId);
+        root.outerHTML = savesHtml(block?.keys);
+      });
+      document.querySelectorAll("[data-skills-root]").forEach((root) => {
+        const blockEl = root.closest(".sheet-block");
+        const block = state.sheetBlocks.find((b) => b.id === blockEl?.dataset?.layoutId);
+        root.outerHTML = skillsHtml(block?.keys);
+      });
+    }
+
+    let spellCatalog = null;
+    let spellById = new Map();
+    let selectedSpellId = null;
+    let pickerBlockId = null;
+    let pickerTimer = null;
+    let spellIndexPromise = null;
+
+    async function ensureSpellIndex() {
+      if (spellCatalog) return spellCatalog;
+      if (!spellIndexPromise) {
+        spellIndexPromise = (async () => {
+          const res = await fetch("data/spells-index.json", { cache: "no-store" });
+          if (!res.ok) throw new Error("Не удалось загрузить справочник заклинаний");
+          spellCatalog = await res.json();
+          spellById = new Map((spellCatalog.spells || []).map((s) => [s.id, s]));
+          return spellCatalog;
+        })().catch((err) => {
+          spellIndexPromise = null;
+          throw err;
+        });
+      }
+      return spellIndexPromise;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function componentLetters(s) {
+      if (!s) return "—";
+      const raw = String(s.components || "");
+      const has = (letter, flag, en) => {
+        if (typeof flag === "boolean") return flag;
+        return new RegExp(letter, "i").test(raw) || (en && new RegExp(en, "i").test(raw));
+      };
+      const parts = [];
+      if (has("В", s.hasV, "\\bV\\b")) parts.push("В");
+      if (has("С", s.hasS, "\\bS\\b")) parts.push("С");
+      if (has("М", s.hasM, "\\bM\\b")) parts.push("М");
+      let out = parts.join("");
+      if (s.concentration) out += '<span class="hot" title="Концентрация"> К</span>';
+      if (s.ritual) out += '<span class="hot" title="Ритуал"> Р</span>';
+      return out || "—";
+    }
+
+    function shortComponents(s) {
+      const raw = String(s.components || "");
+      const parts = [];
+      if (s.hasV || /В|\bV\b/i.test(raw)) parts.push("В");
+      if (s.hasS || /С|\bS\b/i.test(raw)) parts.push("С");
+      if (s.hasM || /М|\bM\b/i.test(raw)) parts.push("М");
+      return parts.join(", ") || "—";
+    }
+
+    function spellRowHtml(s, active) {
+      if (!s) {
+        return `<div class="name" style="color:var(--muted)">Заклинание не найдено</div><div class="meta">—</div>`;
+      }
+      return `
+        <div class="name" title="${escapeAttr(s.title)}${s.titleEn ? " [" + escapeAttr(s.titleEn) + "]" : ""}">
+          ${escapeHtml(s.title)}${s.titleEn ? `<span class="en">[${escapeHtml(s.titleEn)}]</span>` : ""}
+        </div>
+        <div class="meta"><span class="comp-letters">${componentLetters(s)}</span></div>
+      `;
+    }
+
+    function syncSpellBlocksFromDom() {
+      if (!state.spellBlocks) return;
+      syncSheetBlocksFromDom();
+      document.querySelectorAll(".sheet-block[data-block-type='spellLevel']").forEach((el) => {
+        const id = el.dataset.spellBlockId || el.dataset.blockId;
+        const block = state.spellBlocks.find((b) => b.id === id);
+        if (!block) return;
+        const titleEl = el.querySelector("[data-block-title]");
+        if (titleEl) block.title = titleEl.value;
+        const notesEl = el.querySelector("textarea.block-notes");
+        if (notesEl) {
+          block.notes = notesEl.value;
+          if (notesEl.style.height) {
+            if (!state.fieldHeights) state.fieldHeights = {};
+            state.fieldHeights["sbnotes:" + id] = notesEl.style.height;
+          }
+        }
+        const blockHeight = Math.round(el.getBoundingClientRect().height) + "px";
+        if (!state.fieldHeights) state.fieldHeights = {};
+        state.fieldHeights["sblevel:" + id] = blockHeight;
+        el.querySelectorAll("[data-slot-i]").forEach((cb) => {
+          const i = Number(cb.dataset.slotI);
+          if (Number.isFinite(i) && i >= 0 && i < block.slots.length) block.slots[i] = cb.checked;
+        });
+        el.querySelectorAll("[data-spell-prep]").forEach((cb) => {
+          const sid = cb.dataset.spellPrep;
+          const sp = block.spells.find((x) => x.id === sid);
+          if (sp) sp.prepared = cb.checked;
+        });
+      });
+    }
+
+    async function renderSpellBlocks() {
+      if (!Array.isArray(state.spellBlocks)) state.spellBlocks = resolveSpellBlocks(null);
+      if (document.querySelector(".sheet-block[data-block-type='spellLevel']")) {
+        await renderSpellLevelBlocksIntoHosts();
+        return;
+      }
+      renderSheetBlocks();
+    }
+
+    function getBlock(blockId) {
+      return state.spellBlocks.find((b) => b.id === blockId);
+    }
+
+    async function openSpellDetail(id) {
+      selectedSpellId = id;
+      await renderSpellBlocks();
+      document.querySelectorAll(".sheet-block[data-block-type='spellLevel']").forEach((el) => {
+        const lid = el.dataset.layoutId || el.dataset.blockId;
+        const pos = state.canvas[lid];
+        const page = el.closest(".page");
+        if (pos && page) mountCanvasBlock(el, page, pos);
+      });
+      const title = document.getElementById("spell-d-title");
+      const en = document.getElementById("spell-d-en");
+      const body = document.getElementById("spell-d-body");
+      const detail = document.getElementById("spell-detail");
+      const backdrop = document.getElementById("spell-backdrop");
+      title.textContent = "Загрузка…";
+      en.textContent = "";
+      body.innerHTML = "<p style='color:var(--muted)'>Читаю карточку…</p>";
+      detail.classList.add("open");
+      backdrop.classList.add("open");
+
+      try {
+        const res = await fetch("data/spell-details/" + encodeURIComponent(id) + ".json", { cache: "no-store" });
+        if (!res.ok) throw new Error("Карточка не найдена");
+        const s = await res.json();
+        if (selectedSpellId !== id) return;
+        title.textContent = s.title;
+        en.textContent = s.titleEn || "";
+        const classes = (s.classes || []).join(", ") || "—";
+        body.innerHTML = `
+          <div class="level-school">${escapeHtml(s.levelSchool || ((s.levelLabel || "") + ", " + (s.school || "")))}</div>
+          <ul class="params">
+            <li><strong>Время накладывания:</strong> ${escapeHtml(s.castingTime || "—")}</li>
+            <li><strong>Дистанция:</strong> ${escapeHtml(s.range || "—")}</li>
+            <li><strong>Компоненты:</strong> ${escapeHtml(shortComponents(s))}</li>
+            <li><strong>Длительность:</strong> ${escapeHtml(s.duration || "—")}</li>
+            <li><strong>Классы:</strong> ${escapeHtml(classes)}</li>
+            ${s.subclasses ? `<li><strong>Подклассы:</strong> ${escapeHtml(s.subclasses)}</li>` : ""}
+            <li><strong>Источник:</strong> ${escapeHtml((s.sources || [s.source]).filter(Boolean).join(" · ") || "—")}</li>
+          </ul>
+          <div class="desc">${s.descriptionHtml || "<p>Описание отсутствует.</p>"}</div>
+          <a class="detail-link" href="${escapeAttr(s.link)}" target="_blank" rel="noopener">Открыть на dnd.su ↗</a>
+        `;
+      } catch (e) {
+        body.innerHTML = `<p style="color:#e07a7a">${escapeHtml(e.message || e)}</p>`;
+      }
+    }
+
+    async function closeSpellDetail() {
+      document.getElementById("spell-detail").classList.remove("open");
+      document.getElementById("spell-backdrop").classList.remove("open");
+      selectedSpellId = null;
+      await renderSpellBlocks();
+      document.querySelectorAll(".sheet-block[data-block-type='spellLevel']").forEach((el) => {
+        const lid = el.dataset.layoutId || el.dataset.blockId;
+        const pos = state.canvas[lid];
+        const page = el.closest(".page");
+        if (pos && page) mountCanvasBlock(el, page, pos);
+      });
+    }
+
+    async function openSpellPicker(blockId) {
+      pickerBlockId = blockId;
+      document.getElementById("picker-q").value = "";
+      document.getElementById("picker-level").value = "";
+      document.getElementById("spell-picker").classList.add("open");
+      try {
+        await ensureSpellIndex();
+        renderPickerList();
+        document.getElementById("picker-q").focus();
+      } catch (e) {
+        document.getElementById("picker-list").innerHTML =
+          `<div class="picker-empty" style="color:#e07a7a">${escapeHtml(e.message || e)}</div>`;
+      }
+    }
+
+    function closeSpellPicker() {
+      document.getElementById("spell-picker").classList.remove("open");
+      pickerBlockId = null;
+    }
+
+    function renderPickerList() {
+      const list = document.getElementById("picker-list");
+      if (!spellCatalog) {
+        list.innerHTML = `<div class="picker-empty">Загрузка…</div>`;
+        return;
+      }
+      const q = document.getElementById("picker-q").value.trim().toLowerCase();
+      const lvlRaw = document.getElementById("picker-level").value;
+      const lvl = lvlRaw === "" ? null : Number(lvlRaw);
+      const block = getBlock(pickerBlockId);
+      const bound = new Set(block?.spells?.map((s) => s.id) || []);
+
+      let spells = spellCatalog.spells || [];
+      if (lvl != null && Number.isFinite(lvl)) spells = spells.filter((s) => s.level === lvl);
+      if (q) {
+        spells = spells.filter((s) =>
+          (s.search || `${s.title} ${s.titleEn || ""}`).toLowerCase().includes(q)
+        );
+      }
+      spells = spells.slice(0, 120);
+
+      if (!spells.length) {
+        list.innerHTML = `<div class="picker-empty">Ничего не найдено</div>`;
+        return;
+      }
+
+      list.innerHTML = spells.map((s) => {
+        const already = bound.has(s.id);
+        const lvl = s.level === 0 ? "З" : String(s.level);
+        return `
+          <button type="button" class="spell-row" data-pick-id="${escapeAttr(s.id)}" ${already ? "disabled" : ""} style="${already ? "opacity:0.45" : ""}">
+            <div class="name" title="${escapeAttr(s.title)}">
+              ${escapeHtml(s.title)}${s.titleEn ? `<span class="en">[${escapeHtml(s.titleEn)}]</span>` : ""}
+            </div>
+            <div class="meta">${lvl} · <span class="comp-letters">${componentLetters(s)}</span>${already ? " · в блоке" : ""}</div>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function bindSpellToBlock(spellId) {
+      const block = getBlock(pickerBlockId);
+      if (!block || !spellId) return;
+      if (block.spells.some((s) => s.id === spellId)) return;
+      block.spells.push({ id: spellId, prepared: true });
+      closeSpellPicker();
+      refreshSheetAfterSpellChange();
+    }
+
+    function syncSpellBlockOrderFromDom() {
+      // Canvas layout owns placement; spellBlocks array order is independent.
+    }
+
+    let canvasInitialized = false;
+    let canvasZ = 10;
+    const CANVAS_Z_MAX = 40;
+    const CANVAS_Z_FRONT = 80;
+
+    function nextCanvasZ() {
+      canvasZ = Math.min(CANVAS_Z_MAX, canvasZ + 1);
+      if (canvasZ >= CANVAS_Z_MAX) canvasZ = 10;
+      return canvasZ;
+    }
+
+    function blockStableZ(el) {
+      const id = el?.dataset?.layoutId || el?.dataset?.blockId;
+      if (el?.dataset?.zRest != null) return Number(el.dataset.zRest) || 1;
+      if (id && state.canvas[id] && Number.isFinite(state.canvas[id].z)) {
+        return Math.min(CANVAS_Z_MAX, Number(state.canvas[id].z) || 1);
+      }
+      return Math.min(CANVAS_Z_MAX, Number(el?.style?.zIndex) || 1);
+    }
+
+    function restoreBlockZ(el) {
+      if (!el) return;
+      const z = blockStableZ(el);
+      el.style.zIndex = String(z);
+      el.classList.remove("is-front");
+      delete el.dataset.zRest;
+      const id = el.dataset.layoutId || el.dataset.blockId;
+      if (id && state.canvas[id]) state.canvas[id].z = z;
+    }
+
+    function bringBlockToFront(el) {
+      if (!el?.classList?.contains("canvas-block")) return;
+      if (frontBlockEl === el) return;
+
+      if (frontBlockEl && frontBlockEl !== el) {
+        restoreBlockZ(frontBlockEl);
+      }
+
+      if (el.dataset.zRest == null) {
+        el.dataset.zRest = String(blockStableZ(el));
+      }
+      el.style.zIndex = String(CANVAS_Z_FRONT);
+      el.classList.add("is-front");
+      frontBlockEl = el;
+      // Do not persist temporary front z into canvas layout
+    }
+
+    function clampCanvasPos(page, x, y, w, h) {
+      const maxW = Math.max(CANVAS_GRID * 12, page.clientWidth);
+      const maxH = Math.max(CANVAS_GRID * 6, page.clientHeight);
+      const bw = Math.min(Math.max(CANVAS_GRID * 12, snapGrid(w)), maxW);
+      const bh = Math.max(CANVAS_GRID * 6, snapGrid(h));
+      const maxX = Math.max(0, snapGrid(maxW - bw));
+      const maxY = Math.max(0, snapGrid(Math.max(maxH, y + bh) - bh));
+      return {
+        x: Math.max(0, Math.min(maxX, snapGrid(x))),
+        y: Math.max(0, snapGrid(y)),
+        w: bw,
+        h: bh,
+      };
+    }
+
+    function slugLayoutId(text) {
+      return String(text || "")
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, "-")
+        .replace(/[^\w\u0400-\u04ff-]+/gi, "")
+        .slice(0, 40) || "block";
+    }
+
+    function ensurePagesState() {
+      if (!Array.isArray(state.pages) || !state.pages.length) {
+        state.pages = structuredClone(DEFAULT_PAGES);
+      }
+      if (!state.canvas || typeof state.canvas !== "object") state.canvas = {};
+    }
+
+    function isTopLevelBox(el) {
+      let p = el.parentElement;
+      while (p && !p.classList.contains("page")) {
+        if (p.classList.contains("box") || p.classList.contains("spell-level")) return false;
+        p = p.parentElement;
+      }
+      return true;
+    }
+
+    function ensureLayoutId(el) {
+      if (el.dataset.layoutId) return el.dataset.layoutId;
+      if (el.dataset.blockId) {
+        el.dataset.layoutId = el.dataset.blockId;
+        return el.dataset.layoutId;
+      }
+      if (el.id === "abilities") {
+        el.dataset.layoutId = "abilities";
+        return "abilities";
+      }
+      if (el.querySelector?.("#saves")) { el.dataset.layoutId = "saves-box"; return "saves-box"; }
+      if (el.querySelector?.("#skills")) { el.dataset.layoutId = "skills-box"; return "skills-box"; }
+      if (el.querySelector?.("#attacks-body")) { el.dataset.layoutId = "attacks-box"; return "attacks-box"; }
+      if (el.classList.contains("p1-header")) {
+        el.dataset.layoutId = el.dataset.layoutId || "p1-name";
+        return el.dataset.layoutId;
+      }
+      if (el.classList.contains("spell-header")) { el.dataset.layoutId = "spell-header"; return "spell-header"; }
+      if (el.classList.contains("combat-top")) { el.dataset.layoutId = "combat-top"; return "combat-top"; }
+      if (el.classList.contains("tiny-row")) { el.dataset.layoutId = "tiny-row"; return "tiny-row"; }
+      if (el.classList.contains("passive")) { el.dataset.layoutId = "passive"; return "passive"; }
+      if (el.classList.contains("add-block-wrap")) { el.dataset.layoutId = "add-spell-block-wrap"; return "add-spell-block-wrap"; }
+
+      const fieldKey = el.querySelector?.("textarea[data-k], input[data-k]")?.dataset?.k;
+      if (fieldKey) {
+        el.dataset.layoutId = "blk-" + fieldKey;
+        return el.dataset.layoutId;
+      }
+      const title = el.querySelector(".box-title")?.textContent
+        || el.querySelector(".field-label")?.textContent
+        || "block";
+      el.dataset.layoutId = "blk-" + slugLayoutId(title);
+      return el.dataset.layoutId;
+    }
+
+    function ensureDragHandle(el) {
+      if (!el.querySelector(":scope > .canvas-handle")) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "canvas-handle";
+        btn.title = "Перетащить блок";
+        btn.textContent = "⋮⋮";
+        el.prepend(btn);
+      }
+      if (!el.classList.contains("add-block-wrap") && !el.querySelector(":scope > .canvas-resize")) {
+        const grip = document.createElement("div");
+        grip.className = "canvas-resize";
+        grip.title = "Изменить размер";
+        el.appendChild(grip);
+      }
+    }
+
+    function collectCanvasCandidates(page) {
+      return [...page.querySelectorAll(":scope > .sheet-block")];
+    }
+
+    function measureInPage(el, page) {
+      const er = el.getBoundingClientRect();
+      const pr = page.getBoundingClientRect();
+      const cs = getComputedStyle(page);
+      const borderL = parseFloat(cs.borderLeftWidth) || 0;
+      const borderT = parseFloat(cs.borderTopWidth) || 0;
+      const raw = {
+        x: er.left - pr.left - borderL + page.scrollLeft,
+        y: er.top - pr.top - borderT + page.scrollTop,
+        w: er.width,
+        h: er.height,
+      };
+      return { ...clampCanvasPos(page, raw.x, raw.y, raw.w, raw.h), z: nextCanvasZ() };
+    }
+
+    function mountCanvasBlock(el, page, pos) {
+      const id = ensureLayoutId(el);
+      const clamped = clampCanvasPos(page, pos.x, pos.y, pos.w, pos.h);
+      const snapped = {
+        pageId: page.id,
+        ...clamped,
+        z: Math.min(CANVAS_Z_MAX, pos.z || nextCanvasZ()),
+      };
+      el.classList.add("canvas-block", "movable-block");
+      ensureDragHandle(el);
+      el.style.position = "absolute";
+      el.style.left = snapped.x + "px";
+      el.style.top = snapped.y + "px";
+      el.style.width = snapped.w + "px";
+      if (snapped.h) el.style.height = snapped.h + "px";
+      el.style.zIndex = String(snapped.z || 1);
+      if (el.parentElement !== page) page.appendChild(el);
+      state.canvas[id] = snapped;
+    }
+
+    function hideLayoutShells(page) {
+      page.querySelectorAll(
+        ".p1-body, .p1-footer, .col-stack, .persona-stack, .p2-grid, .p2-left, .p2-right, .spell-levels"
+      ).forEach((el) => {
+        if (el.classList.contains("canvas-block")) return;
+        el.classList.add("page-shell");
+      });
+      const spellHost = page.querySelector("#spell-blocks");
+      if (spellHost && !spellHost.classList.contains("canvas-block")) {
+        spellHost.hidden = true;
+      }
+    }
+
+    function updateCanvasHeight(page) {
+      if (!page) return;
+      let maxBottom = 900;
+      page.querySelectorAll(":scope > .canvas-block").forEach((el) => {
+        const top = parseFloat(el.style.top) || 0;
+        const h = el.offsetHeight || parseFloat(el.style.height) || 0;
+        maxBottom = Math.max(maxBottom, top + h + 48);
+      });
+      const label = page.querySelector(".page-label");
+      const labelH = label ? label.getBoundingClientRect().height + 16 : 40;
+      page.style.minHeight = Math.round(maxBottom + labelH) + "px";
+    }
+
+    function updateAllCanvasHeights() {
+      document.querySelectorAll(".page").forEach(updateCanvasHeight);
+    }
+
+    function saveCanvasFromElement(el) {
+      const page = el.closest(".page");
+      if (!page || !el.classList.contains("canvas-block")) return;
+      const id = ensureLayoutId(el);
+      const clamped = clampCanvasPos(
+        page,
+        parseFloat(el.style.left) || 0,
+        parseFloat(el.style.top) || 0,
+        el.offsetWidth,
+        el.offsetHeight
+      );
+      const z = blockStableZ(el);
+      const snapped = {
+        pageId: page.id,
+        ...clamped,
+        z,
+      };
+      el.style.left = snapped.x + "px";
+      el.style.top = snapped.y + "px";
+      el.style.width = snapped.w + "px";
+      el.style.height = snapped.h + "px";
+      if (!el.classList.contains("is-front")) {
+        el.style.zIndex = String(snapped.z);
+      } else {
+        el.dataset.zRest = String(snapped.z);
+        el.style.zIndex = String(CANVAS_Z_FRONT);
+      }
+      state.canvas[id] = snapped;
+      updateCanvasHeight(page);
+    }
+
+    function saveAllCanvasPositions() {
+      document.querySelectorAll(".page > .canvas-block").forEach(saveCanvasFromElement);
+    }
+
+    function findEmptySpot(page, w = 280, h = 160) {
+      const used = [...page.querySelectorAll(":scope > .canvas-block")].map((el) => ({
+        x: parseFloat(el.style.left) || 0,
+        y: parseFloat(el.style.top) || 0,
+        w: el.offsetWidth || 200,
+        h: el.offsetHeight || 100,
+      }));
+      let y = 48;
+      const gap = 12;
+      const pageW = Math.max(320, page.clientWidth - 24);
+      for (let guard = 0; guard < 40; guard++) {
+        let x = 8;
+        while (x + w < pageW) {
+          const hit = used.some((u) =>
+            x < u.x + u.w + gap && x + w + gap > u.x && y < u.y + u.h + gap && y + h + gap > u.y
+          );
+          if (!hit) {
+            const snapped = snapCanvasPos({ x, y, w, h, z: nextCanvasZ(), pageId: page.id });
+            return snapped;
+          }
+          x += w + gap;
+        }
+        y += h + gap;
+      }
+      return snapCanvasPos({ x: 8, y, w, h, z: nextCanvasZ(), pageId: page.id });
+    }
+
+    function remountSpellBlocksIntoCanvas() {
+      const fallback = document.getElementById("page-3");
+      document.querySelectorAll(".spell-level[data-block-id], .add-block-wrap").forEach((el) => {
+        const id = ensureLayoutId(el);
+        let pos = state.canvas[id];
+        if (!pos || !(pos.w >= 80) || !(pos.h >= 40)) {
+          pos = DEFAULT_CANVAS[id] ? { ...DEFAULT_CANVAS[id] } : null;
+        }
+        let page = pos?.pageId ? document.getElementById(pos.pageId) : null;
+        if (!page) page = fallback;
+        if (!page) return;
+        if (!pos) {
+          const m = {
+            w: el.classList.contains("add-block-wrap") ? 200 : 320,
+            h: el.classList.contains("add-block-wrap") ? 56 : 220,
+          };
+          pos = findEmptySpot(page, m.w, m.h);
+        }
+        mountCanvasBlock(el, page, pos);
+        if (window.__canvasRo) window.__canvasRo.observe(el);
+      });
+      updateAllCanvasHeights();
+    }
+
+    function ensureExtraPagesInDom() {
+      ensurePagesState();
+      const root = document.querySelector(".pages");
+      state.pages.forEach((p, idx) => {
+        let section = document.getElementById(p.id);
+        if (section) {
+          const strong = section.querySelector(".page-label strong");
+          if (strong && p.label) strong.textContent = p.label;
+          return;
+        }
+        section = document.createElement("section");
+        section.className = "page";
+        section.id = p.id;
+        section.dataset.page = String(idx + 1);
+        section.innerHTML = `
+          <div class="page-label">
+            <strong>${escapeHtml(p.label || p.title)}</strong>
+            <span>Свободная страница</span>
+          </div>`;
+        root.appendChild(section);
+      });
+      // remove DOM pages not in state (except keep if has fixed content — only remove extras)
+      [...root.querySelectorAll(".page")].forEach((section) => {
+        if (!state.pages.some((p) => p.id === section.id)) {
+          if (["page-1", "page-2", "page-3"].includes(section.id)) return;
+          section.remove();
+        }
+      });
+    }
+
+    function renderPageTabs() {
+      ensurePagesState();
+      const nav = document.getElementById("page-tabs");
+      if (!nav) return;
+      const active = state.activePageId || "page-1";
+      nav.innerHTML = state.pages.map((p) =>
+        `<button type="button" data-page-id="${escapeAttr(p.id)}" class="${p.id === active ? "active" : ""}">${escapeHtml(p.title)}</button>`
+      ).join("") + `
+        <button type="button" class="tab-add" id="btn-add-page" title="Добавить страницу">+ Страница</button>
+        ${state.pages.length > 3 ? `<button type="button" class="tab-del" id="btn-del-page" title="Удалить текущую доп. страницу">× стр.</button>` : ""}
+      `;
+    }
+
+    function showPage(pageId, { scroll = true } = {}) {
+      ensurePagesState();
+      if (!state.pages.some((p) => p.id === pageId)) pageId = state.pages[0]?.id || "page-1";
+      state.activePageId = pageId;
+      const mobile = window.matchMedia("(max-width: 860px)").matches;
+      document.querySelectorAll(".page").forEach((p) => {
+        if (mobile) p.classList.toggle("active-mobile", p.id === pageId);
+        else p.classList.add("active-mobile");
+      });
+      renderPageTabs();
+      applyFieldHeights();
+      if (scroll) {
+        const target = document.getElementById(pageId);
+        if (mobile) {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        } else if (target) {
+          const headerH = document.querySelector("header.top")?.offsetHeight || 0;
+          const tabsH = document.getElementById("page-tabs")?.offsetHeight || 0;
+          const offset = headerH + tabsH + 10;
+          const top = target.getBoundingClientRect().top + window.scrollY - offset;
+          window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+        }
+      }
+      scheduleSave(false);
+    }
+
+    function addSheetPage() {
+      ensurePagesState();
+      saveAllCanvasPositions();
+      const n = state.pages.length + 1;
+      const id = "page-" + n + "-" + Date.now().toString(36);
+      state.pages.push({
+        id,
+        title: n + " · Доп.",
+        label: "Страница " + n,
+      });
+      ensureExtraPagesInDom();
+      showPage(id);
+      updateCanvasHeight(document.getElementById(id));
+      scheduleSave();
+    }
+
+    function deleteCurrentExtraPage() {
+      ensurePagesState();
+      const id = state.activePageId;
+      if (["page-1", "page-2", "page-3"].includes(id)) {
+        alert("Базовые три страницы удалять нельзя. Можно удалять только добавленные.");
+        return;
+      }
+      const page = document.getElementById(id);
+      if (!page) return;
+      if (!confirm("Удалить эту страницу? Блоки на ней переедут на страницу 1.")) return;
+      const target = document.getElementById("page-1");
+      page.querySelectorAll(":scope > .canvas-block").forEach((el) => {
+        const pos = findEmptySpot(target, el.offsetWidth || 280, el.offsetHeight || 160);
+        mountCanvasBlock(el, target, pos);
+      });
+      state.pages = state.pages.filter((p) => p.id !== id);
+      page.remove();
+      Object.keys(state.canvas).forEach((key) => {
+        if (state.canvas[key]?.pageId === id) state.canvas[key].pageId = "page-1";
+      });
+      showPage("page-1");
+      scheduleSave();
+    }
+
+    function resetCanvasLayout() {
+      if (!confirm("Сбросить только расположение блоков к стандартной сетке?")) return;
+      state.canvas = {};
+      state.canvasVersion = CANVAS_VERSION;
+      persistSheetState();
+      location.reload();
+    }
+
+    function loadLayoutPresetsStore() {
+      try {
+        const raw = localStorage.getItem(LAYOUT_PRESETS_KEY);
+        if (!raw) return { presets: {} };
+        const parsed = JSON.parse(raw);
+        const presets = parsed?.presets && typeof parsed.presets === "object" ? parsed.presets : {};
+        return { presets };
+      } catch {
+        return { presets: {} };
+      }
+    }
+
+    function saveLayoutPresetsStore(store) {
+      localStorage.setItem(LAYOUT_PRESETS_KEY, JSON.stringify({
+        presets: store?.presets && typeof store.presets === "object" ? store.presets : {},
+      }));
+    }
+
+    function refreshLayoutPresetSelect(selectedName = "") {
+      const sel = document.getElementById("layout-preset-select");
+      if (!sel) return;
+      const { presets } = loadLayoutPresetsStore();
+      const names = Object.keys(presets).sort((a, b) => a.localeCompare(b, "ru"));
+      const keep = selectedName || sel.value;
+      sel.innerHTML = `<option value="">Пресет…</option>` + names.map((name) =>
+        `<option value="${escapeAttr(name)}">${escapeHtml(name)}</option>`
+      ).join("");
+      if (keep && presets[keep]) sel.value = keep;
+    }
+
+    function cloneCanvasMap(canvas) {
+      const out = {};
+      if (!canvas || typeof canvas !== "object") return out;
+      Object.entries(canvas).forEach(([id, pos]) => {
+        if (!pos || typeof pos !== "object") return;
+        out[id] = {
+          pageId: pos.pageId || "page-1",
+          x: Number(pos.x) || 0,
+          y: Number(pos.y) || 0,
+          w: Number(pos.w) || 200,
+          h: Number(pos.h) || 100,
+          z: Number(pos.z) || 1,
+        };
+      });
+      return out;
+    }
+
+    function clonePagesList(pages) {
+      if (!Array.isArray(pages) || !pages.length) return structuredClone(DEFAULT_PAGES);
+      return pages.map((p, i) => ({
+        id: p.id || ("page-" + (i + 1)),
+        title: p.title || ("Стр. " + (i + 1)),
+        label: p.label || p.title || ("Страница " + (i + 1)),
+      }));
+    }
+
+    function saveCurrentLayoutPreset() {
+      const name = (prompt("Имя пресета раскладки:", document.getElementById("layout-preset-select")?.value || "") || "").trim();
+      if (!name) return;
+      const store = loadLayoutPresetsStore();
+      if (store.presets[name]) {
+        if (!confirm(`Пресет «${name}» уже есть. Перезаписать?`)) return;
+      }
+      if (typeof saveAllCanvasPositions === "function") saveAllCanvasPositions();
+      ensurePagesState();
+      store.presets[name] = {
+        name,
+        canvas: cloneCanvasMap(state.canvas),
+        pages: clonePagesList(state.pages),
+        savedAt: new Date().toISOString(),
+      };
+      saveLayoutPresetsStore(store);
+      refreshLayoutPresetSelect(name);
+      const toast = document.getElementById("toast");
+      if (toast) {
+        const prev = toast.textContent;
+        toast.textContent = "Пресет «" + name + "» сохранён";
+        toast.classList.add("show");
+        setTimeout(() => {
+          toast.classList.remove("show");
+          toast.textContent = prev || "Сохранено";
+        }, 1200);
+      }
+    }
+
+    function applyLayoutPreset(name) {
+      const key = (name || document.getElementById("layout-preset-select")?.value || "").trim();
+      if (!key) {
+        alert("Выберите пресет раскладки.");
+        return;
+      }
+      const store = loadLayoutPresetsStore();
+      const preset = store.presets[key];
+      if (!preset) {
+        alert("Пресет не найден.");
+        return;
+      }
+      if (!confirm(`Загрузить раскладку «${key}»? Значения полей не изменятся.`)) return;
+      state.canvas = cloneCanvasMap(preset.canvas);
+      state.pages = clonePagesList(preset.pages);
+      state.canvasVersion = CANVAS_VERSION;
+      if (state.activePageId && !state.pages.some((p) => p.id === state.activePageId)) {
+        state.activePageId = state.pages[0]?.id || "page-1";
+      }
+      persistSheetState();
+      location.reload();
+    }
+
+    function deleteLayoutPreset() {
+      const key = (document.getElementById("layout-preset-select")?.value || "").trim();
+      if (!key) {
+        alert("Выберите пресет для удаления.");
+        return;
+      }
+      if (!confirm(`Удалить пресет «${key}»?`)) return;
+      const store = loadLayoutPresetsStore();
+      delete store.presets[key];
+      saveLayoutPresetsStore(store);
+      refreshLayoutPresetSelect("");
+    }
+
+    function resolveBlockPos(el, page) {
+      const id = ensureLayoutId(el);
+      const saved = state.canvas?.[id];
+      if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y) && saved.w >= 80 && saved.h >= 40) {
+        return { ...saved, fromSave: true };
+      }
+      const def = DEFAULT_CANVAS[id];
+      if (def) return { ...def, fromSave: false };
+      const spot = findEmptySpot(page, 280, 160);
+      return { ...spot, fromSave: false };
+    }
+
+    function initCanvasLayout() {
+      ensurePagesState();
+      ensureExtraPagesInDom();
+      document.querySelectorAll(".page").forEach((p) => p.classList.add("active-mobile"));
+      const pages = [...document.querySelectorAll(".page")];
+      const measured = [];
+      pages.forEach((page) => {
+        collectCanvasCandidates(page).forEach((el) => {
+          measured.push({ el, page, pos: resolveBlockPos(el, page) });
+        });
+      });
+      measured.forEach(({ el, pos }) => {
+        let target = document.getElementById(pos.pageId) || el.closest(".page");
+        if (!target) target = pages[0];
+        mountCanvasBlock(el, target, {
+          x: pos.x, y: pos.y, w: pos.w, h: pos.h, z: pos.z || nextCanvasZ(),
+        });
+      });
+      pages.forEach(hideLayoutShells);
+      canvasInitialized = true;
+      state.canvasVersion = CANVAS_VERSION;
+      updateAllCanvasHeights();
+      renderPageTabs();
+      showPage(state.activePageId || "page-1", { scroll: false });
+      window.scrollTo(0, 0);
+      initCanvasResize();
+
+      if (window.ResizeObserver && !window.__canvasRo) {
+        window.__canvasRo = new ResizeObserver((entries) => {
+          if (!canvasInitialized || window.__canvasIgnoreRo) return;
+          for (const entry of entries) {
+            const el = entry.target;
+            if (!el.classList?.contains("canvas-block")) continue;
+            saveCanvasFromElement(el);
+            refitMediaInBlock(el);
+            scheduleSave(false);
+          }
+        });
+      }
+      if (window.__canvasRo) {
+        document.querySelectorAll(".page > .canvas-block").forEach((el) => window.__canvasRo.observe(el));
+      }
+    }
+
+    function pageAtPoint(x, y) {
+      const stack = document.elementsFromPoint(x, y);
+      for (const node of stack) {
+        const page = node.closest?.(".page");
+        if (page) return page;
+      }
+      return null;
+    }
+
+    function isInteractiveDragTarget(el) {
+      return !!el.closest?.(
+        "input, textarea, select, button, a, label, .tog, .spell-row, .spell-unbind, .slot-mini, .block-del, .stepper, .canvas-resize, .sheet-draw-ink, .sheet-media-tools, .sheet-image-view, .sheet-draw-stage"
+      );
+    }
+
+    function findCanvasDragTarget(target) {
+      if (target.closest?.(".canvas-resize")) return null;
+      if (target.closest?.(".canvas-handle")) {
+        return target.closest(".canvas-block");
+      }
+      if (target.closest?.(".box-title-input, .box-title-row")) {
+        // title editing — drag only via handle
+        return null;
+      }
+      const boxTitle = target.closest?.(".box-title");
+      if (boxTitle) return boxTitle.closest(".canvas-block, .box");
+      const spellHead = target.closest?.(".spell-level-head");
+      if (spellHead) {
+        if (target.matches?.(".lvl-input, input, button, .tog, .slot-mini, .block-del")) return null;
+        return spellHead.closest(".canvas-block, .spell-level");
+      }
+      // Only the dedicated handle / titles start a drag — never the resize corner or whole block body
+      return null;
+    }
+
+    function initCanvasResize() {
+      if (window.__canvasResizeBound) return;
+      window.__canvasResizeBound = true;
+      let resize = null;
+
+      const onMove = (e) => {
+        if (!resize) return;
+        const page = resize.el.closest(".page");
+        const dx = e.clientX - resize.startX;
+        const dy = e.clientY - resize.startY;
+        let w = resize.startW + dx;
+        let h = resize.startH + dy;
+        if (page) {
+          const left = parseFloat(resize.el.style.left) || 0;
+          const maxW = Math.max(CANVAS_GRID * 12, page.clientWidth - left);
+          w = Math.min(w, maxW);
+        }
+        w = Math.max(CANVAS_GRID * 12, snapGrid(w));
+        h = Math.max(CANVAS_GRID * 6, snapGrid(h));
+        resize.el.style.width = w + "px";
+        resize.el.style.height = h + "px";
+      };
+
+      const onUp = () => {
+        if (!resize) return;
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onUp);
+        resize.el.classList.remove("is-resizing");
+        document.body.classList.remove("is-block-dragging");
+        saveCanvasFromElement(resize.el);
+        scheduleSave();
+        resize = null;
+      };
+
+      document.body.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 || !canvasInitialized) return;
+        if (state.sheetMode !== "edit") return;
+        const grip = e.target.closest?.(".canvas-resize");
+        if (!grip) return;
+        const el = grip.closest(".canvas-block");
+        if (!el) return;
+        e.preventDefault();
+        e.stopPropagation();
+        resize = {
+          el,
+          startX: e.clientX,
+          startY: e.clientY,
+          startW: el.offsetWidth,
+          startH: el.offsetHeight,
+        };
+        el.classList.add("is-resizing");
+        bringBlockToFront(el);
+        document.body.classList.add("is-block-dragging");
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onUp);
+      }, true);
+    }
+
+    function initBlockPointerDrag() {
+      let drag = null;
+
+      // Click / press on a block in edit mode → bring to front
+      document.querySelector(".pages")?.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0 || state.sheetMode !== "edit" || !canvasInitialized) return;
+        const block = e.target.closest?.(".canvas-block");
+        if (!block || !block.closest(".page")) return;
+        bringBlockToFront(block);
+      }, true);
+
+      const onMove = (e) => {
+        if (!drag) return;
+        const x = e.clientX;
+        const y = e.clientY;
+        if (!drag.active) {
+          if (Math.hypot(x - drag.startX, y - drag.startY) < 5) return;
+          drag.active = true;
+          document.body.classList.add("is-block-dragging");
+          drag.el.classList.add("is-dragging");
+          bringBlockToFront(drag.el);
+          const rect = drag.el.getBoundingClientRect();
+          drag.offsetX = drag.startX - rect.left;
+          drag.offsetY = drag.startY - rect.top;
+        }
+
+        const page = pageAtPoint(x, y) || drag.page;
+        document.querySelectorAll(".page.is-drop-target").forEach((p) => p.classList.remove("is-drop-target"));
+        if (page) page.classList.add("is-drop-target");
+        drag.hoverPage = page;
+
+        if (!page) return;
+        const pr = page.getBoundingClientRect();
+        const cs = getComputedStyle(page);
+        const borderL = parseFloat(cs.borderLeftWidth) || 0;
+        const borderT = parseFloat(cs.borderTopWidth) || 0;
+        let left = x - pr.left - borderL - drag.offsetX + page.scrollLeft;
+        let top = y - pr.top - borderT - drag.offsetY + page.scrollTop;
+        const clamped = clampCanvasPos(page, left, top, drag.el.offsetWidth, drag.el.offsetHeight);
+        left = clamped.x;
+        top = clamped.y;
+
+        if (page !== drag.el.closest(".page")) {
+          page.appendChild(drag.el);
+          drag.page = page;
+        }
+        drag.el.style.left = left + "px";
+        drag.el.style.top = top + "px";
+      };
+
+      const onUp = () => {
+        if (!drag) return;
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onUp);
+        document.querySelectorAll(".page.is-drop-target").forEach((p) => p.classList.remove("is-drop-target"));
+        drag.el.classList.remove("is-dragging");
+        document.body.classList.remove("is-block-dragging");
+        if (drag.active) {
+          saveCanvasFromElement(drag.el);
+          if (drag.el.matches(".spell-level") || drag.el.classList.contains("add-block-wrap")) {
+            syncSpellBlockOrderFromDom();
+          }
+          scheduleSave();
+        }
+        drag = null;
+      };
+
+      document.body.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0) return;
+        if (!canvasInitialized) return;
+        if (state.sheetMode !== "edit") return;
+        const handle = e.target.closest?.(".canvas-handle");
+        if (!handle && isInteractiveDragTarget(e.target) && !e.target.closest?.(".box-title, .spell-level-head")) return;
+        if (e.target.closest?.(".spell-level-head") && isInteractiveDragTarget(e.target) && !handle) return;
+
+        const el = findCanvasDragTarget(e.target);
+        if (!el || !el.classList.contains("canvas-block")) return;
+        const page = el.closest(".page");
+        if (!page) return;
+
+        e.preventDefault();
+        drag = {
+          el,
+          page,
+          hoverPage: page,
+          startX: e.clientX,
+          startY: e.clientY,
+          active: false,
+          offsetX: 0,
+          offsetY: 0,
+        };
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onUp);
+      });
+    }
+
+    async function refreshSheetAfterSpellChange() {
+      syncSpellBlocksFromDom();
+      await renderSpellLevelBlocksIntoHosts();
+      document.querySelectorAll(".sheet-block[data-block-type='spellLevel']").forEach((el) => {
+        const id = el.dataset.layoutId || el.dataset.blockId;
+        const pos = state.canvas[id];
+        const page = el.closest(".page");
+        if (pos && page) mountCanvasBlock(el, page, pos);
+        else {
+          el.classList.add("canvas-block", "movable-block");
+          ensureDragHandle(el);
+        }
+      });
+      scheduleSave();
+    }
+
+    function onSpellBlocksClick(e) {
+      const t = e.target;
+      const blockEl = t.closest?.(".sheet-block[data-block-type='spellLevel']");
+      const blockId = blockEl?.dataset?.spellBlockId || blockEl?.dataset?.blockId;
+
+      if (t.matches("[data-open-spell]") || t.closest("[data-open-spell]")) {
+        openSpellDetail(t.closest("[data-open-spell]").dataset.openSpell);
+        return;
+      }
+      if (!blockId) return;
+      const block = getBlock(blockId);
+      if (!block) return;
+
+      if (t.matches("[data-unbind]")) {
+        syncSpellBlocksFromDom();
+        block.spells = block.spells.filter((s) => s.id !== t.dataset.unbind);
+        refreshSheetAfterSpellChange();
+        return;
+      }
+      if (t.matches("[data-bind-spell]")) {
+        syncSpellBlocksFromDom();
+        openSpellPicker(blockId);
+        return;
+      }
+      if (t.matches("[data-add-slot]")) {
+        syncSpellBlocksFromDom();
+        block.slots.push(false);
+        refreshSheetAfterSpellChange();
+        return;
+      }
+      if (t.matches("[data-rem-slot]")) {
+        syncSpellBlocksFromDom();
+        if (block.slots.length) block.slots.pop();
+        refreshSheetAfterSpellChange();
+      }
+    }
+
+    function onSpellBlocksInput(e) {
+      const t = e.target;
+      if (!t.closest?.(".sheet-block[data-block-type='spellLevel']")) return;
+      if (t.matches(".block-notes, [data-slot-i], [data-spell-prep], [data-block-title]")) {
+        syncSpellBlocksFromDom();
+        scheduleSave();
+      }
+    }
+
+    function renderAttacks() {
+      renderAttacksIntoAll();
+    }
+
+    function escapeAttr(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;");
+    }
+
+    function recalc() {
+      if (state.autoCalc === false) return;
+
+      ABILS.forEach(({ key }) => {
+        const el = document.querySelector(`[data-abil-mod="${key}"]`);
+        if (el) el.value = fmtMod(mod(state[key]));
+      });
+
+      const pb = parseProf(state.profBonus);
+
+      SAVES.forEach(({ key }) => {
+        const m = mod(state[key]) + (state.saveProf[key] ? pb : 0);
+        const el = document.querySelector(`[data-save-mod="${key}"]`);
+        if (el) el.textContent = fmtMod(m);
+      });
+
+      SKILLS.forEach(({ key, abil }) => {
+        const m = mod(state[abil]) + (state.skillProf[key] ? pb : 0);
+        const el = document.querySelector(`[data-skill-mod="${key}"]`);
+        if (el) el.textContent = fmtMod(m);
+      });
+
+      const perc = mod(state.wis) + (state.skillProf.perception ? pb : 0);
+      document.getElementById("passivePerception").textContent = 10 + perc;
+
+      // derived if user hasn't heavily customized — still update init / spell numbers
+      const initEl = document.querySelector('[data-k="initiative"]');
+      if (initEl && !initEl.dataset.touched) {
+        initEl.value = fmtMod(mod(state.dex));
+        state.initiative = initEl.value;
+      }
+
+      const dcEl = document.querySelector('[data-k="spellDC"]');
+      if (dcEl && !dcEl.dataset.touched) {
+        dcEl.value = String(8 + pb + mod(state.cha));
+        state.spellDC = dcEl.value;
+      }
+
+      const atkEl = document.querySelector('[data-k="spellAttack"]');
+      if (atkEl && !atkEl.dataset.touched) {
+        atkEl.value = fmtMod(pb + mod(state.cha));
+        state.spellAttack = atkEl.value;
+      }
+    }
+
+
+    let configBlockId = null;
+
+    function openBlockPicker() {
+      const list = document.getElementById("block-tpl-list");
+      if (!list) return;
+      list.innerHTML = BLOCK_TEMPLATES.map((tpl) => `
+        <button type="button" data-add-type="${escapeAttr(tpl.type)}">
+          ${escapeHtml(tpl.label)}
+          <small>${escapeHtml(tpl.desc || "")}</small>
+        </button>`).join("");
+      document.getElementById("block-picker").classList.add("open");
+    }
+
+    function closeBlockPicker() {
+      document.getElementById("block-picker")?.classList.remove("open");
+    }
+
+    function openBlockConfig(blockId) {
+      const block = state.sheetBlocks.find((b) => b.id === blockId);
+      if (!block || !isConfigurable(block)) return;
+      configBlockId = blockId;
+      const title = document.getElementById("block-config-title");
+      const box = document.getElementById("block-config-checks");
+      let opts = [];
+      if (block.type === "abilities") opts = ABILS.map((a) => ({ key: a.key, label: a.label }));
+      if (block.type === "saves") opts = SAVES.map((a) => ({ key: a.key, label: a.label }));
+      if (block.type === "skills") opts = SKILLS.map((a) => ({ key: a.key, label: a.label }));
+      if (block.type === "combatStats") opts = COMBAT_STAT_OPTS;
+      if (block.type === "text") {
+        title.textContent = "Поле текстового блока";
+        const cur = block.field || uniqueTextFieldKey(block.id);
+        const isUnique = String(cur).startsWith("text:");
+        const opts = TEXT_FIELD_OPTS.map((x) => ({ key: x.key, label: x.label }));
+        box.innerHTML = `
+          <label><input type="radio" name="text-field" value="${escapeAttr(uniqueTextFieldKey(block.id))}" ${isUnique ? "checked" : ""}> Своё поле (отдельный текст)</label>
+          ${opts.map((o) => `
+          <label><input type="radio" name="text-field" value="${escapeAttr(o.key)}" ${!isUnique && o.key === cur ? "checked" : ""}> ${escapeHtml(o.label)}</label>`).join("")}`;
+      } else {
+        title.textContent = "Состав: " + (block.title || block.type);
+        const selected = new Set(block.keys || opts.map((o) => o.key));
+        box.innerHTML = opts.map((o) => `
+          <label><input type="checkbox" data-cfg-key="${escapeAttr(o.key)}" ${selected.has(o.key) ? "checked" : ""}> ${escapeHtml(o.label)}</label>`).join("");
+      }
+      document.getElementById("block-config").classList.add("open");
+    }
+
+    function closeBlockConfig() {
+      document.getElementById("block-config")?.classList.remove("open");
+      configBlockId = null;
+    }
+
+    function saveBlockConfig() {
+      const block = state.sheetBlocks.find((b) => b.id === configBlockId);
+      if (!block) return closeBlockConfig();
+      if (block.type === "text") {
+        const picked = document.querySelector('#block-config-checks input[name="text-field"]:checked');
+        if (picked) {
+          block.field = picked.value;
+          const meta = textFieldMeta(block.field);
+          if (!block.title || TEXT_FIELD_OPTS.some((x) => x.label === block.title)) block.title = meta.label;
+        }
+      } else {
+        const keys = [...document.querySelectorAll("#block-config-checks input[data-cfg-key]:checked")].map((el) => el.dataset.cfgKey);
+        if (!keys.length) { alert("Выбери хотя бы один элемент"); return; }
+        block.keys = keys;
+      }
+      const canvas = { ...state.canvas };
+      closeBlockConfig();
+      applyToDom();
+      state.canvas = canvas;
+      scheduleSave();
+    }
+
+    function addSheetBlockOfType(type) {
+      syncSheetBlocksFromDom();
+      if (canvasInitialized) saveAllCanvasPositions();
+      const pageId = state.activePageId || "page-1";
+      const id = "blk-" + Date.now().toString(36) + "-" + Math.random().toString(16).slice(2, 6);
+      const tpl = BLOCK_TEMPLATES.find((x) => x.type === type);
+      const block = { id, type, title: tpl?.label || type, pageId };
+      if (type === "abilities") block.keys = ABILS.map((a) => a.key);
+      if (type === "saves") block.keys = SAVES.map((s) => s.key);
+      if (type === "skills") block.keys = SKILLS.map((s) => s.key);
+      if (type === "combatStats") block.keys = ["ac", "initiative", "speed"];
+      if (type === "text") {
+        block.field = uniqueTextFieldKey(id);
+        block.title = "Текст";
+      }
+      if (type === "spellLevel") {
+        const sid = uid();
+        block.spellBlockId = sid;
+        block.title = "Новый блок заклинаний";
+        state.spellBlocks.push(normalizeSpellBlock({ id: sid, title: block.title, slots: [false], spells: [], notes: "" }));
+      }
+      if (type === "image") {
+        block.src = "";
+        block.alt = "";
+        block.caption = "";
+      }
+      if (type === "drawing") {
+        block.bgSrc = "";
+        block.inkData = "";
+        block.tool = "pen";
+        block.penColor = "#1a1510";
+        block.penSize = 3;
+      }
+      if (type === "featureUses") {
+        block.title = "Умения (счётчик)";
+        block.items = [
+          { id: uid("fu"), name: "Hex Blade's Curse", current: 1, max: 1, reset: "short" },
+        ];
+      }
+      state.sheetBlocks.push(block);
+      const page = document.getElementById(pageId) || document.getElementById("page-1");
+      const spotSize = type === "drawing" ? { w: 360, h: 320 } : type === "image" ? { w: 280, h: 300 } : type === "featureUses" ? { w: 340, h: 180 } : { w: 320, h: 180 };
+      state.canvas[id] = { ...findEmptySpot(page, spotSize.w, spotSize.h), pageId: page.id };
+      closeBlockPicker();
+      applyToDom();
+      if (isConfigurable(block)) setTimeout(() => openBlockConfig(id), 80);
+      scheduleSave();
+    }
+
+    function deleteSheetBlock(blockId) {
+      if (!confirm("Удалить этот блок с листа?")) return;
+      syncSheetBlocksFromDom();
+      if (canvasInitialized) saveAllCanvasPositions();
+      const block = state.sheetBlocks.find((b) => b.id === blockId);
+      if (block?.type === "spellLevel") {
+        const sid = block.spellBlockId || block.id;
+        state.spellBlocks = (state.spellBlocks || []).filter((s) => s.id !== sid);
+      }
+      state.sheetBlocks = state.sheetBlocks.filter((b) => b.id !== blockId);
+      delete state.canvas[blockId];
+      applyToDom();
+      scheduleSave();
+    }
+
+    function normalizeFeatureUse(it = {}) {
+      const max = Math.max(0, Number(it.max) || 0);
+      let current = Number(it.current);
+      if (!Number.isFinite(current)) current = max;
+      current = Math.max(0, current);
+      if (max > 0) current = Math.min(current, max);
+      return {
+        id: it.id || uid("fu"),
+        name: String(it.name || ""),
+        current,
+        max,
+        reset: it.reset === "long" ? "long" : "short",
+      };
+    }
+
+    function ensureFeatureUsesBlocks() {
+      (state.sheetBlocks || []).forEach((block) => {
+        if (block.type !== "featureUses") return;
+        block.items = Array.isArray(block.items) ? block.items.map(normalizeFeatureUse) : [];
+      });
+      // One-time: put default Hex Curse block on existing sheets (can be deleted after)
+      if (!state.featureUsesBlockSeeded) {
+        state.featureUsesBlockSeeded = true;
+        if (!(state.sheetBlocks || []).some((b) => b.type === "featureUses")) {
+          const id = "blk-featureUses";
+          state.sheetBlocks.push({
+            id,
+            type: "featureUses",
+            title: "Умения (счётчик)",
+            pageId: "page-1",
+            items: [
+              { id: "fu-hex", name: "Hex Blade's Curse", current: 1, max: 1, reset: "short" },
+            ],
+          });
+          if (!state.canvas) state.canvas = {};
+          if (!state.canvas[id]) {
+            state.canvas[id] = { pageId: "page-1", x: 760, y: 848, w: 332, h: 160, z: 1 };
+          }
+        }
+      }
+    }
+
+    function syncFeatureUsesFromDom() {
+      document.querySelectorAll('.sheet-block[data-block-type="featureUses"]').forEach((el) => {
+        const block = findSheetBlock(el.dataset.layoutId);
+        if (!block) return;
+        block.items = [...el.querySelectorAll(".fu-row")].map((row) => normalizeFeatureUse({
+          id: row.dataset.fuId,
+          name: row.querySelector(".fu-name")?.value ?? "",
+          current: row.querySelector(".fu-cur")?.value,
+          max: row.querySelector(".fu-max")?.value,
+          reset: row.querySelector(".fu-reset")?.value,
+        }));
+      });
+    }
+
+    function resetFeatureUsesOnRest(kind) {
+      (state.sheetBlocks || []).forEach((block) => {
+        if (block.type !== "featureUses" || !Array.isArray(block.items)) return;
+        block.items = block.items.map((it) => {
+          const item = normalizeFeatureUse(it);
+          const recharge = kind === "long" || item.reset === "short";
+          if (recharge) item.current = item.max;
+          return item;
+        });
+      });
+    }
+
+    function doRest(kind) {
+      collectFromDom();
+      (state.spellBlocks || []).forEach((b) => { b.slots = b.slots.map(() => true); });
+      resetFeatureUsesOnRest(kind);
+      if (kind === "long") {
+        state.hp = state.hpMax;
+        state.hpTemp = 0;
+        state.deathS1 = state.deathS2 = state.deathS3 = false;
+        state.deathF1 = state.deathF2 = state.deathF3 = false;
+      }
+      applyToDom();
+      const toast = document.getElementById("toast");
+      if (toast) {
+        toast.textContent = kind === "long" ? "Длинный отдых" : "Короткий отдых";
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 1200);
+      }
+      scheduleSave();
+    }
+
+    function bind() {
+      initBlockPointerDrag();
+      setSheetMode(state.sheetMode || "view", { persist: false });
+
+      document.getElementById("btn-mode-view")?.addEventListener("click", () => setSheetMode("view"));
+      document.getElementById("btn-mode-edit")?.addEventListener("click", () => setSheetMode("edit"));
+      document.getElementById("btn-add-sheet-block")?.addEventListener("click", openBlockPicker);
+      document.getElementById("block-picker-cancel")?.addEventListener("click", closeBlockPicker);
+      document.getElementById("block-picker")?.addEventListener("click", (e) => {
+        if (e.target.id === "block-picker") closeBlockPicker();
+        const btn = e.target.closest("[data-add-type]");
+        if (btn) addSheetBlockOfType(btn.dataset.addType);
+      });
+      document.getElementById("block-config-cancel")?.addEventListener("click", closeBlockConfig);
+      document.getElementById("block-config-save")?.addEventListener("click", saveBlockConfig);
+      document.getElementById("block-config")?.addEventListener("click", (e) => {
+        if (e.target.id === "block-config") closeBlockConfig();
+      });
+
+      document.getElementById("page-tabs").addEventListener("click", (e) => {
+        if (e.target.id === "btn-add-page" || e.target.closest?.("#btn-add-page")) {
+          addSheetPage();
+          return;
+        }
+        if (e.target.id === "btn-del-page" || e.target.closest?.("#btn-del-page")) {
+          deleteCurrentExtraPage();
+          return;
+        }
+        const btn = e.target.closest("[data-page-id]");
+        if (!btn) return;
+        showPage(btn.dataset.pageId);
+      });
+
+      document.getElementById("btn-reset-layout")?.addEventListener("click", resetCanvasLayout);
+      refreshLayoutPresetSelect();
+      document.getElementById("btn-layout-load")?.addEventListener("click", () => applyLayoutPreset());
+      document.getElementById("btn-layout-save")?.addEventListener("click", saveCurrentLayoutPreset);
+      document.getElementById("btn-layout-del")?.addEventListener("click", deleteLayoutPreset);
+
+      document.body.addEventListener("input", (e) => {
+        const t = e.target;
+        if (t.matches("[data-abil]")) {
+          state[t.dataset.abil] = Number(t.value) || 0;
+          collectFromDom();
+          recalc();
+        } else if (t.matches("[data-k='initiative'], [data-k='spellDC'], [data-k='spellAttack']")) {
+          t.dataset.touched = "1";
+        } else if (t.matches("[data-k='name']")) {
+          document.getElementById("page2-name").textContent = t.value;
+        }
+        if (t.matches("[data-k], [data-abil], [data-save-prof], [data-skill-prof], .atk-name, .atk-bonus, .atk-dmg, .atk-on")) {
+          if (t.matches("[data-save-prof], [data-skill-prof], [data-k='profBonus']")) {
+            collectFromDom();
+            recalc();
+          }
+          scheduleSave();
+        }
+      });
+
+      document.body.addEventListener("change", (e) => {
+        const t = e.target;
+        if (t.matches("[data-k], [data-save-prof], [data-skill-prof], .atk-on")) {
+          collectFromDom();
+          if (t.matches("[data-save-prof], [data-skill-prof]")) recalc();
+          scheduleSave();
+        }
+        if (t.matches?.(".fu-name, .fu-cur, .fu-max, .fu-reset")) {
+          syncFeatureUsesFromDom();
+          scheduleSave();
+        }
+      });
+
+      document.getElementById("btn-reset").addEventListener("click", async () => {
+        const msg = IS_SEED
+          ? "Сбросить лист к исходным значениям Скарлакса?"
+          : "Очистить лист этого персонажа?";
+        if (!confirm(msg)) return;
+        await window.DND?.putDoc?.("sheet", freshState());
+        try { localStorage.removeItem(STORAGE_KEY); } catch (_) { /* */ }
+        location.reload();
+      });
+
+      document.querySelector(".pages").addEventListener("click", (e) => {
+        const t = e.target;
+        if (t.closest?.("[data-hp]")) {
+          const btn = t.closest("[data-hp]");
+          const el = document.querySelector('[data-k="hp"]');
+          if (el) { el.value = Number(el.value || 0) + Number(btn.dataset.hp); scheduleSave(); }
+          return;
+        }
+        if (t.closest?.("[data-temp]")) {
+          const btn = t.closest("[data-temp]");
+          const el = document.querySelector('[data-k="hpTemp"]');
+          if (el) { el.value = Math.max(0, Number(el.value || 0) + Number(btn.dataset.temp)); scheduleSave(); }
+          return;
+        }
+        if (t.matches?.("[data-rest]")) { doRest(t.dataset.rest); return; }
+        if (t.matches?.("[data-del-sheet-block]")) { deleteSheetBlock(t.dataset.delSheetBlock); return; }
+        if (t.matches?.("[data-cfg-block]")) { openBlockConfig(t.dataset.cfgBlock); return; }
+        if (t.id === "add-attack" || t.closest?.("#add-attack")) {
+          collectFromDom();
+          state.attacks = state.attacks || [];
+          state.attacks.push({ name: "", atk: "", dmg: "", on: true });
+          renderAttacksIntoAll();
+          scheduleSave();
+          return;
+        }
+        if (t.matches?.("[data-del-atk]")) {
+          collectFromDom();
+          state.attacks.splice(Number(t.dataset.delAtk), 1);
+          renderAttacksIntoAll();
+          scheduleSave();
+          return;
+        }
+        if (t.closest?.("[data-fu-add]")) {
+          const blockEl = t.closest(".sheet-block[data-layout-id]");
+          const block = findSheetBlock(blockEl?.dataset.layoutId);
+          if (!block || block.type !== "featureUses") return;
+          syncFeatureUsesFromDom();
+          if (!Array.isArray(block.items)) block.items = [];
+          block.items.push(normalizeFeatureUse({ name: "", current: 1, max: 1, reset: "short" }));
+          applyToDom();
+          scheduleSave();
+          return;
+        }
+        if (t.closest?.("[data-fu-del]")) {
+          const row = t.closest(".fu-row");
+          const blockEl = t.closest(".sheet-block[data-layout-id]");
+          const block = findSheetBlock(blockEl?.dataset.layoutId);
+          if (!block || block.type !== "featureUses" || !row) return;
+          syncFeatureUsesFromDom();
+          const id = row.dataset.fuId;
+          block.items = (block.items || []).filter((it) => it.id !== id);
+          applyToDom();
+          scheduleSave();
+          return;
+        }
+        if (t.closest?.("[data-fu-delta]")) {
+          const btn = t.closest("[data-fu-delta]");
+          const row = btn.closest(".fu-row");
+          const cur = row?.querySelector(".fu-cur");
+          const maxEl = row?.querySelector(".fu-max");
+          if (!cur) return;
+          const max = Math.max(0, Number(maxEl?.value) || 0);
+          const next = Math.max(0, Math.min(max || Infinity, (Number(cur.value) || 0) + Number(btn.dataset.fuDelta)));
+          cur.value = String(next);
+          syncFeatureUsesFromDom();
+          scheduleSave();
+          return;
+        }
+        onSpellBlocksClick(e);
+      });
+      document.querySelector(".pages").addEventListener("input", (e) => {
+        onSpellBlocksInput(e);
+        if (e.target.matches?.("[data-block-title]")) { syncSheetBlocksFromDom(); scheduleSave(false); }
+        if (e.target.matches?.(".fu-name, .fu-cur, .fu-max")) {
+          syncFeatureUsesFromDom();
+          scheduleSave(false);
+        }
+        if (e.target.matches?.('[data-k="exhaustion"]')) {
+          state.exhaustion = Number(e.target.value) || 0;
+          const desc = e.target.closest(".sheet-block")?.querySelector("[data-exhaustion-desc]");
+          if (desc) desc.innerHTML = exhaustionDescHtml(state.exhaustion);
+          scheduleSave();
+        }
+      });
+      document.querySelector(".pages").addEventListener("change", (e) => {
+        onSpellBlocksInput(e);
+        if (e.target.matches?.('[data-k="exhaustion"]')) {
+          state.exhaustion = Number(e.target.value) || 0;
+          const desc = e.target.closest(".sheet-block")?.querySelector("[data-exhaustion-desc]");
+          if (desc) desc.innerHTML = exhaustionDescHtml(state.exhaustion);
+          scheduleSave();
+        }
+      });
+
+      document.getElementById("spell-close").addEventListener("click", closeSpellDetail);
+      document.getElementById("spell-backdrop").addEventListener("click", closeSpellDetail);
+
+      document.getElementById("picker-cancel").addEventListener("click", closeSpellPicker);
+      document.getElementById("spell-picker").addEventListener("click", (e) => {
+        if (e.target.id === "spell-picker") closeSpellPicker();
+        const btn = e.target.closest("[data-pick-id]");
+        if (btn && !btn.disabled) bindSpellToBlock(btn.dataset.pickId);
+      });
+      document.getElementById("picker-q").addEventListener("input", () => {
+        clearTimeout(pickerTimer);
+        pickerTimer = setTimeout(renderPickerList, 80);
+      });
+      document.getElementById("picker-level").addEventListener("change", renderPickerList);
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key !== "Escape") return;
+        if (document.getElementById("spell-picker").classList.contains("open")) {
+          closeSpellPicker();
+          return;
+        }
+        if (document.getElementById("spell-detail").classList.contains("open")) {
+          closeSpellDetail();
+        }
+      });
+
+      if (window.ResizeObserver) {
+        const ro = new ResizeObserver((entries) => {
+          for (const entry of entries) rememberHeight(entry.target);
+        });
+        document.querySelectorAll("textarea.ita[data-k]").forEach((el) => ro.observe(el));
+      }
+
+      document.body.addEventListener("pointerup", (e) => {
+        if (e.target.matches?.("textarea.ita[data-k]")) rememberHeight(e.target);
+      });
+    }
+
+    applyToDom();
+    bind();
+
+    // Reconcile with the server: server data wins; otherwise migrate the local copy up.
+    (async function syncWithServer() {
+      try {
+        const server = await window.DND?.getDoc?.("sheet");
+        if (server) {
+          state = normalizeParsedState(server);
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) { /* */ }
+          applyToDom();
+        } else {
+          persistSheetState();
+        }
+      } catch (e) {
+        console.error("sheet server sync failed", e);
+      }
+    })();
+  </script>
+</body>
+</html>

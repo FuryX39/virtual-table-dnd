@@ -60,6 +60,25 @@ def ensure_schema() -> None:
     with connect() as conn:
         for stmt in statements:
             conn.execute(stmt)
+        # Existing DBs keep the old CHECK; widen it for sheet_dnd without wiping rows.
+        conn.execute(
+            "ALTER TABLE character_docs DROP CONSTRAINT IF EXISTS character_docs_doc_type_check"
+        )
+        conn.execute(
+            """
+            DO $$
+            BEGIN
+              IF NOT EXISTS (
+                SELECT 1 FROM pg_constraint
+                WHERE conname = 'character_docs_doc_type_check'
+              ) THEN
+                ALTER TABLE character_docs
+                  ADD CONSTRAINT character_docs_doc_type_check
+                  CHECK (doc_type IN ('lore', 'sheet', 'sheet_dnd'));
+              END IF;
+            END $$;
+            """
+        )
         conn.commit()
 
 

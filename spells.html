@@ -483,21 +483,21 @@
     <h1>Заклинания · D&amp;D 5e</h1>
     <div class="nav" id="top-nav">
       <a href="/knowledge">← База знаний</a>
-      <a href="/knowledge/spells" class="current">Заклинания</a>
+      <a href="/knowledge/spells">Заклинания</a>
       <a href="/knowledge/bestiary">Бестиарий</a>
+      <a href="/knowledge/lore">Лор</a>
     </div>
   </header>
 
   <script>
-    // Character tab keeps the old nav; knowledge hub uses the links in HTML.
+    // Character-scoped /<slug>/spells: sheet + spells only (лор — в Базе знаний).
     if (!location.pathname.startsWith("/knowledge/")) {
       const nav = document.getElementById("top-nav");
       if (nav) {
         nav.innerHTML =
           '<a data-home-link href="/characters">← Персонажи</a>' +
-          '<a data-tab="lore">Лор</a>' +
           '<a data-tab="sheet">Лист</a>' +
-          '<a data-tab="spells">Заклинания</a>';
+          '<a data-tab="spells" class="current">Заклинания</a>';
       }
     }
   </script>

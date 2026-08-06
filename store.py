@@ -8,7 +8,7 @@ from typing import Optional
 
 import db_pg
 
-CHAR_DOCS = {"lore", "sheet"}
+CHAR_DOCS = {"lore", "sheet", "sheet_dnd"}
 
 _TRANSLIT = {
     "а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "е": "e", "ё": "e", "ж": "zh",
@@ -114,6 +114,29 @@ def delete_character(user_id: str, slug: str) -> bool:
         )
         conn.commit()
         return cur.rowcount > 0
+
+
+def rename_character(user_id: str, slug: str, name: str) -> Optional[dict]:
+    """Update display name only; slug stays the same."""
+    name = (name or "").strip()
+    if not name:
+        raise ValueError("Нужно имя персонажа")
+    if len(name) > 80:
+        raise ValueError("Слишком длинное имя")
+    if not is_safe_slug(slug):
+        raise ValueError("bad slug")
+    with db_pg.connect() as conn:
+        row = conn.execute(
+            """
+            UPDATE characters
+            SET name = %s
+            WHERE user_id = %s AND slug = %s
+            RETURNING slug, name, md_file, created_at
+            """,
+            (name, user_id, slug),
+        ).fetchone()
+        conn.commit()
+    return _meta_from_row(row) if row else None
 
 
 def get_doc(user_id: str, slug: str, doc_type: str):

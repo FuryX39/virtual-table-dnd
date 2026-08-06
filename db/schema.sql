@@ -33,7 +33,7 @@ CREATE INDEX IF NOT EXISTS characters_user_id_idx ON characters(user_id);
 
 CREATE TABLE IF NOT EXISTS character_docs (
   character_id UUID NOT NULL REFERENCES characters(id) ON DELETE CASCADE,
-  doc_type     TEXT NOT NULL CHECK (doc_type IN ('lore', 'sheet')),
+  doc_type     TEXT NOT NULL CHECK (doc_type IN ('lore', 'sheet', 'sheet_dnd')),
   data         JSONB NOT NULL DEFAULT '{}'::jsonb,
   updated_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
   PRIMARY KEY (character_id, doc_type)

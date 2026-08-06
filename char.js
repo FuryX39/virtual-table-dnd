@@ -19,6 +19,8 @@
       getDoc: async function () { return null; },
       putDoc: async function () { return null; },
       getMeta: async function () { return null; },
+      renameCharacter: async function () { return null; },
+      setDisplayName: function () {},
     };
     return;
   }
@@ -56,10 +58,32 @@
   async function putDoc(name, data) {
     try {
       var res = await api("PUT", charPath(name), data);
-      return res.ok;
+      if (!res.ok) {
+        var errBody = null;
+        try { errBody = await res.json(); } catch (_) { /* */ }
+        console.error("putDoc failed", res.status, errBody);
+        return false;
+      }
+      return true;
     } catch (e) {
       console.error("putDoc failed", e);
       return false;
+    }
+  }
+
+  async function renameCharacter(name) {
+    try {
+      var res = await api("PUT", "characters/" + encodeURIComponent(slug), { name: name });
+      if (!res.ok) {
+        var errBody = null;
+        try { errBody = await res.json(); } catch (_) { /* */ }
+        console.error("renameCharacter failed", res.status, errBody);
+        return null;
+      }
+      return await res.json();
+    } catch (e) {
+      console.error("renameCharacter failed", e);
+      return null;
     }
   }
 
@@ -71,6 +95,20 @@
     } catch (e) {
       return null;
     }
+  }
+
+  function setDisplayName(name) {
+    var n = (name || "").trim() || slug;
+    document.querySelectorAll("[data-char-name]").forEach(function (el) {
+      el.textContent = n;
+    });
+    var t = document.title;
+    var i = t.indexOf("—");
+    if (i > -1) document.title = n + " " + t.slice(i);
+    else if (t.indexOf("·") > -1) {
+      /* keep as-is for pages that set title themselves */
+    }
+    return n;
   }
 
   function wireNav() {
@@ -86,12 +124,7 @@
   async function applyName() {
     var meta = await getMeta();
     var name = (meta && meta.name) || slug;
-    document.querySelectorAll("[data-char-name]").forEach(function (el) {
-      el.textContent = name;
-    });
-    var t = document.title;
-    var i = t.indexOf("—");
-    if (i > -1) document.title = name + " " + t.slice(i);
+    setDisplayName(name);
     return meta;
   }
 
@@ -102,6 +135,8 @@
     getDoc: getDoc,
     putDoc: putDoc,
     getMeta: getMeta,
+    renameCharacter: renameCharacter,
+    setDisplayName: setDisplayName,
   };
 
   document.addEventListener("DOMContentLoaded", function () {
