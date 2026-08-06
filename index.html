@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <base href="/">
+  <title>D&D</title>
+  <style>
+    :root {
+      --bg: #141210;
+      --paper: #1c1916;
+      --surface: #201c18;
+      --text: #e8e2d9;
+      --muted: #9a9187;
+      --accent: #c45c3e;
+      --accent-2: #d98a4e;
+      --border: #3a332c;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(1200px 600px at 50% -10%, rgba(196, 92, 62, 0.12), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font-family: system-ui, "Segoe UI", sans-serif;
+    }
+
+    header {
+      text-align: center;
+      padding: 4rem 1.5rem 1.5rem;
+    }
+
+    header h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: normal;
+      letter-spacing: 0.12em;
+      font-size: 2.6rem;
+      color: #f3ece2;
+    }
+
+    header p {
+      margin: 0.5rem 0 0;
+      color: var(--muted);
+      letter-spacing: 0.04em;
+    }
+
+    main {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 1rem 1.5rem 4rem;
+    }
+
+    .cards {
+      width: 100%;
+      max-width: 76rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1.5rem;
+    }
+
+    .tile {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      flex: 0 1 18rem;
+      width: 18rem;
+      max-width: 100%;
+      text-decoration: none;
+      color: var(--text);
+      padding: 2rem 1.75rem;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .tile:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+      background: var(--surface);
+    }
+
+    .tile .icon {
+      font-size: 2.4rem;
+      line-height: 1;
+    }
+
+    .tile h2 {
+      margin: 0.4rem 0 0;
+      font-family: Georgia, serif;
+      font-weight: normal;
+      font-size: 1.5rem;
+      color: #f3ece2;
+    }
+
+    .tile p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+
+    .tile .count {
+      margin-top: 0.6rem;
+      font-size: 0.82rem;
+      color: var(--accent-2);
+    }
+
+    footer {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.8rem;
+      padding: 0 1.5rem 2rem;
+    }
+
+    .account {
+      position: absolute;
+      top: 1.25rem;
+      right: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .account a { color: var(--accent-2); text-decoration: none; }
+    .account button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      padding: 0.35rem 0.65rem;
+    }
+    .account button:hover { border-color: var(--accent); color: var(--text); }
+
+    body { position: relative; }
+  </style>
+</head>
+<body>
+  <div class="account" id="account"></div>
+  <header>
+    <h1>D&amp;D</h1>
+    <p>Настольная игра — персонажи и виртуальные комнаты</p>
+  </header>
+
+  <main>
+    <div class="cards">
+      <a class="tile" href="/characters">
+        <span class="icon">🗡️</span>
+        <h2>Персонажи</h2>
+        <p>Листы, лор и заклинания. Создавай и редактируй героев.</p>
+        <span class="count" id="char-count"></span>
+      </a>
+      <a class="tile" href="/rooms">
+        <span class="icon">🏰</span>
+        <h2>Комнаты</h2>
+        <p>Виртуальные столы для игры: собери партию и веди сессию.</p>
+        <span class="count" id="room-count"></span>
+      </a>
+      <a class="tile" href="/knowledge">
+        <span class="icon">📚</span>
+        <h2>База знаний</h2>
+        <p>Справочники: заклинания, бестиарий и другие материалы.</p>
+      </a>
+    </div>
+  </main>
+
+  <footer>Docker Compose · <code>docker compose up</code> · или <code>serve.bat</code></footer>
+
+  <script src="/auth.js"></script>
+  <script>
+    async function count(url, el, one, few, many) {
+      try {
+        const res = await fetch(url, { cache: "no-store", credentials: "same-origin" });
+        if (!res.ok) return;
+        const data = await res.json();
+        const list = data.characters || data.rooms || [];
+        const n = list.length;
+        const plural = n % 10 === 1 && n % 100 !== 11 ? one
+          : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? few
+          : many;
+        el.textContent = `${n} ${plural}`;
+      } catch (_) { /* offline */ }
+    }
+
+    (async function boot() {
+      const user = await window.DNDAuth.me();
+      const acct = document.getElementById("account");
+      if (user) {
+        window.DNDAuth.mountAccountBar(user, acct);
+        count("/api/characters", document.getElementById("char-count"), "персонаж", "персонажа", "персонажей");
+        count("/api/rooms", document.getElementById("room-count"), "комната", "комнаты", "комнат");
+      } else {
+        acct.innerHTML = '<a href="/login">Войти</a>';
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,2286 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <base href="/">
+  <title>Комната — D&D</title>
+  <style>
+    :root {
+      --bg: #141210;
+      --paper: #1c1916;
+      --surface: #201c18;
+      --text: #e8e2d9;
+      --muted: #9a9187;
+      --accent: #c45c3e;
+      --accent-2: #d98a4e;
+      --border: #3a332c;
+      --rail: 3.1rem;
+      --panel: 17.5rem;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, "Segoe UI", sans-serif;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ——— Top bar ——— */
+    header {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 0.65rem 1rem;
+      border-bottom: 1px solid var(--border);
+      background: rgba(20, 18, 16, 0.96);
+      z-index: 3;
+    }
+
+    .back {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      white-space: nowrap;
+    }
+    .back:hover { color: var(--accent); }
+
+    .title-block { min-width: 0; flex: 1; }
+
+    header h1 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: normal;
+      font-size: 1.2rem;
+      color: #f3ece2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    header .slug {
+      color: var(--muted);
+      font-family: Consolas, monospace;
+      font-size: 0.72rem;
+    }
+
+    .status {
+      margin-left: auto;
+      font-size: 0.85rem;
+      color: var(--muted);
+      max-width: 40%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .status.error { color: #e07a7a; }
+    .status:empty { display: none; }
+
+    /* ——— Workspace ——— */
+    .workspace {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: flex;
+      position: relative;
+    }
+
+    /* ——— Left settings ——— */
+    .side {
+      flex: 0 0 auto;
+      display: flex;
+      width: var(--rail);
+      border-right: 1px solid var(--border);
+      background: #171411;
+      z-index: 2;
+      transition: width 0.18s ease;
+      overflow: hidden;
+    }
+
+    body.side-open .side {
+      width: calc(var(--rail) + var(--panel));
+    }
+
+    .side-rail {
+      flex: 0 0 var(--rail);
+      width: var(--rail);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.55rem 0.35rem;
+      border-right: 1px solid transparent;
+    }
+
+    body.side-open .side-rail {
+      border-right-color: var(--border);
+    }
+
+    .side-rail button {
+      width: 2.25rem;
+      height: 2.25rem;
+      padding: 0;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 1.05rem;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+    }
+
+    .side-rail button:hover {
+      color: var(--text);
+      border-color: var(--border);
+      background: var(--surface);
+    }
+
+    .side-rail button.active,
+    body.side-open #btn-side-toggle {
+      color: #f3ece2;
+      border-color: var(--accent);
+      background: #2a221c;
+    }
+
+    .side-rail .rail-spacer { flex: 1; }
+
+    .side-panel {
+      flex: 0 0 var(--panel);
+      width: var(--panel);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+
+    body.side-open .side-panel {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .side-panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.75rem 0.9rem 0.55rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .side-panel-head h2 {
+      margin: 0;
+      font-family: Georgia, serif;
+      font-weight: normal;
+      font-size: 1.05rem;
+      color: #f3ece2;
+    }
+
+    .side-panel-head .close {
+      width: 1.8rem;
+      height: 1.8rem;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 1.1rem;
+    }
+    .side-panel-head .close:hover {
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .side-scroll {
+      flex: 1;
+      overflow: auto;
+      padding: 0.5rem 0.65rem 1.25rem;
+    }
+
+    /* Accordion sections */
+    .sect {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--paper);
+      margin-bottom: 0.55rem;
+      overflow: hidden;
+    }
+
+    .sect > summary {
+      list-style: none;
+      cursor: pointer;
+      user-select: none;
+      padding: 0.65rem 0.75rem;
+      font-size: 0.92rem;
+      color: #f0e8dc;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .sect > summary::-webkit-details-marker { display: none; }
+    .sect > summary::before {
+      content: "▸";
+      color: var(--muted);
+      font-size: 0.75rem;
+      width: 0.8rem;
+    }
+    .sect[open] > summary::before { content: "▾"; }
+    .sect > summary:hover { background: rgba(255, 255, 255, 0.03); }
+
+    .sect-body {
+      padding: 0 0.75rem 0.85rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .field-label {
+      display: block;
+      margin-bottom: 0.35rem;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .seg {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.35rem;
+    }
+
+    .seg button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      padding: 0.45rem 0.4rem;
+      font-size: 0.85rem;
+    }
+    .seg button:hover { border-color: var(--accent); }
+    .seg button.active {
+      border-color: var(--accent);
+      background: #2a231e;
+      color: #f3ece2;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .row input[type="range"] {
+      flex: 1;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .row .val {
+      min-width: 2rem;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+      font-size: 0.85rem;
+      color: var(--text);
+    }
+
+    .zoom-row {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .zoom-row button {
+      font: inherit;
+      cursor: pointer;
+      min-width: 2.1rem;
+      height: 2.1rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+    .zoom-row button:hover { border-color: var(--accent); }
+    .zoom-row .zoom-label {
+      flex: 1;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .check {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.88rem;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .check input { accent-color: var(--accent); }
+
+    /* ——— Board ——— */
+    .board-wrap {
+      flex: 1 1 auto;
+      min-width: 0;
+      min-height: 0;
+      position: relative;
+      background: radial-gradient(ellipse at center, #1a1714 0%, #0e0c0a 100%);
+    }
+
+    .board-viewport {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      cursor: grab;
+      touch-action: none;
+    }
+    .board-viewport.dragging { cursor: grabbing; }
+
+    .board-stage {
+      position: absolute;
+      left: 0;
+      top: 0;
+      transform-origin: 0 0;
+      will-change: transform;
+    }
+
+    .board-stage .map {
+      display: block;
+      max-width: none;
+      user-select: none;
+      -webkit-user-drag: none;
+      user-drag: none;
+      pointer-events: none;
+    }
+
+    .board-grid {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      overflow: hidden;
+      filter: drop-shadow(0 0 0.6px rgba(255, 236, 200, 0.35));
+    }
+
+    .board-grid.hidden { display: none; }
+
+    .board-grid line,
+    .board-grid polygon {
+      fill: none;
+      stroke: rgba(10, 8, 6, 0.78);
+      stroke-width: var(--grid-stroke, 3.5);
+      stroke-linejoin: miter;
+    }
+
+    .dice-3d {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 4;
+      opacity: 0;
+    }
+
+    .hint {
+      position: absolute;
+      right: 1rem;
+      bottom: 4.5rem;
+      z-index: 1;
+      padding: 0.45rem 0.7rem;
+      border-radius: 6px;
+      background: rgba(20, 18, 16, 0.75);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 0.78rem;
+      pointer-events: none;
+    }
+
+    /* Bottom game tray: trapezoid, top shorter, bottom corners 45°, top 135°. */
+    .tray-wrap {
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      transform: translateX(-50%);
+      z-index: 5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .tray-wrap > * { pointer-events: auto; }
+
+    .dice-pop {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 0.45rem);
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.3rem;
+      padding: 0.4rem;
+      background: rgba(28, 25, 22, 0.96);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      width: auto;
+      min-width: 4.8rem;
+      transform-origin: bottom center;
+      opacity: 0;
+      transform: translateX(-50%) translateY(0.55rem) scaleY(0.92);
+      visibility: hidden;
+      pointer-events: none;
+      transition:
+        opacity 0.16s ease-out,
+        transform 0.16s ease-out,
+        visibility 0.16s;
+    }
+
+    .tray-wrap.dice-open .dice-pop {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scaleY(1);
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .dice-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.25rem;
+      margin-bottom: 0.1rem;
+    }
+
+    .dice-roll-btn,
+    .dice-clear-btn {
+      font: inherit;
+      cursor: pointer;
+      width: 1.55rem;
+      height: 1.55rem;
+      padding: 0;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-size: 0.85rem;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+    }
+
+    .dice-roll-btn {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .dice-roll-btn:hover { background: var(--accent-2); border-color: var(--accent-2); }
+    .dice-roll-btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--muted);
+    }
+
+    .dice-clear-btn {
+      background: var(--surface);
+      color: var(--muted);
+    }
+
+    .dice-clear-btn:hover {
+      border-color: #6b3a3a;
+      color: #f0a0a0;
+    }
+
+    .dice-clear-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+    }
+
+    .dice-row {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .dice-row button.die {
+      font: inherit;
+      cursor: pointer;
+      flex: 0 0 3.4rem;
+      width: 3.4rem;
+      height: 3.4rem;
+      padding: 0.25rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+    }
+
+    .dice-row button.die img {
+      width: 2.55rem;
+      height: 2.55rem;
+      display: block;
+      object-fit: contain;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+      user-drag: none;
+    }
+
+    .dice-row button.die:hover {
+      border-color: var(--accent);
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .dice-count {
+      min-width: 1.35rem;
+      height: 1.35rem;
+      padding: 0 0.3rem;
+      border-radius: 999px;
+      border: 1px solid var(--accent);
+      background: rgba(196, 92, 62, 0.2);
+      color: #f3ece2;
+      font-size: 0.72rem;
+      font-variant-numeric: tabular-nums;
+      display: grid;
+      place-items: center;
+      opacity: 0;
+      transform: scale(0.7);
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+
+    .dice-count.on {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    .tray {
+      --tray-h: 2.85rem;
+      /* Bottom angles 60° → inset = h / tan(60°) = h / √3; top angles 120°. */
+      --tray-inset: calc(var(--tray-h) / 1.7320508);
+      --tray-r: 0.42rem;
+      height: var(--tray-h);
+      min-width: 14.5rem;
+      padding: 0 calc(var(--tray-inset) + 0.85rem);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      background: linear-gradient(180deg, #24201c 0%, #1a1714 100%);
+      border: 1px solid var(--border);
+      border-bottom: none;
+      /* Soft top corners via short chamfer along the 60° slant. */
+      clip-path: polygon(
+        calc(var(--tray-inset) + var(--tray-r)) 0,
+        calc(100% - var(--tray-inset) - var(--tray-r)) 0,
+        calc(100% - var(--tray-inset) - 0.12rem) calc(var(--tray-r) * 0.45),
+        calc(100% - var(--tray-inset)) var(--tray-r),
+        100% 100%,
+        0 100%,
+        var(--tray-inset) var(--tray-r),
+        calc(var(--tray-inset) + 0.12rem) calc(var(--tray-r) * 0.45)
+      );
+      box-shadow: 0 -2px 16px rgba(0, 0, 0, 0.35);
+    }
+
+    .tray-btn {
+      font: inherit;
+      cursor: pointer;
+      width: 2.35rem;
+      height: 2.35rem;
+      padding: 0;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      font-size: 1.15rem;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+    }
+
+    .tray-btn img {
+      width: 1.75rem;
+      height: 1.75rem;
+      display: block;
+      object-fit: contain;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+      user-drag: none;
+    }
+
+    .tray-token-icon {
+      width: 1.35rem;
+      height: 1.35rem;
+      border-radius: 50%;
+      background: linear-gradient(145deg, #e08a6a, #c45c3e 55%, #8a3a28);
+      border: 1.5px solid rgba(255, 255, 255, 0.45);
+      box-shadow: inset 0 -2px 4px rgba(0, 0, 0, 0.35);
+      display: block;
+    }
+
+    .tray-fit-icon {
+      display: block;
+      width: 1.2rem;
+      height: 1.2rem;
+      border: 1.5px solid currentColor;
+      border-radius: 2px;
+      position: relative;
+      opacity: 0.9;
+    }
+
+    .tray-fit-icon::before,
+    .tray-fit-icon::after {
+      content: "";
+      position: absolute;
+      background: currentColor;
+    }
+
+    .tray-fit-icon::before {
+      left: 2px;
+      right: 2px;
+      top: 50%;
+      height: 1.5px;
+      transform: translateY(-50%);
+    }
+
+    .tray-fit-icon::after {
+      top: 2px;
+      bottom: 2px;
+      left: 50%;
+      width: 1.5px;
+      transform: translateX(-50%);
+    }
+
+    .tray-btn:hover,
+    .tray-wrap.dice-open .tray-btn-dice,
+    .tray-wrap.token-open .tray-btn-token {
+      border-color: var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: #f3ece2;
+    }
+
+    .token-pop {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 0.45rem);
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.5rem 0.55rem;
+      max-width: min(72vw, 20rem);
+      overflow-x: auto;
+      overflow-y: hidden;
+      overscroll-behavior-x: contain;
+      scrollbar-width: thin;
+      background: rgba(28, 25, 22, 0.96);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      transform-origin: bottom center;
+      opacity: 0;
+      transform: translateX(-50%) translateY(0.55rem) scaleY(0.92);
+      visibility: hidden;
+      pointer-events: none;
+      transition:
+        opacity 0.16s ease-out,
+        transform 0.16s ease-out,
+        visibility 0.16s;
+    }
+
+    .tray-wrap.token-open .token-pop {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scaleY(1);
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .token-swatch {
+      flex: 0 0 2.35rem;
+      width: 2.35rem;
+      height: 2.35rem;
+      padding: 0;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      cursor: grab;
+      touch-action: none;
+      box-shadow: inset 0 -3px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    .token-swatch:hover {
+      border-color: rgba(255, 255, 255, 0.75);
+      transform: scale(1.06);
+    }
+
+    .token-swatch:active {
+      cursor: grabbing;
+    }
+
+    .map-tokens {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .map-token {
+      position: absolute;
+      box-sizing: border-box;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.75);
+      box-shadow:
+        inset 0 0 0 1px rgba(0, 0, 0, 0.22),
+        0 2px 6px rgba(0, 0, 0, 0.35);
+      pointer-events: auto;
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+    }
+
+    .map-token:active,
+    .map-token.dragging {
+      cursor: grabbing;
+    }
+
+    .map-token.selected {
+      z-index: 4;
+    }
+
+    .map-token.resizing {
+      cursor: inherit;
+    }
+
+    .token-frame {
+      position: absolute;
+      inset: 0;
+      box-sizing: border-box;
+      border: 1.5px dashed #3b82f6;
+      border-radius: 0;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 2;
+    }
+
+    .map-token.selected .token-frame {
+      opacity: 1;
+    }
+
+    .token-handle {
+      position: absolute;
+      box-sizing: border-box;
+      width: 12px;
+      height: 12px;
+      background: #3b82f6;
+      border: 1.5px solid #fff;
+      border-radius: 2px;
+      box-shadow: 0 0 0 1px rgba(30, 64, 175, 0.35);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 3;
+      touch-action: none;
+    }
+
+    .map-token.selected .token-handle {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .token-handle[data-edge="ne"] { top: 0; right: 0; transform: translate(50%, -50%); cursor: nesw-resize; }
+    .token-handle[data-edge="nw"] { top: 0; left: 0; transform: translate(-50%, -50%); cursor: nwse-resize; }
+    .token-handle[data-edge="se"] { bottom: 0; right: 0; transform: translate(50%, 50%); cursor: nwse-resize; }
+    .token-handle[data-edge="sw"] { bottom: 0; left: 0; transform: translate(-50%, 50%); cursor: nesw-resize; }
+
+    .token-spawn-ghost {
+      position: fixed;
+      z-index: 40;
+      box-sizing: border-box;
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.9);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      opacity: 0.8;
+    }
+
+    .token-spawn-ghost.over-map {
+      opacity: 1;
+      outline: 1.5px dashed #3b82f6;
+      outline-offset: 2px;
+    }
+
+    .token-menu {
+      position: absolute;
+      z-index: 8;
+      display: flex;
+      flex-direction: row;
+      gap: 0.3rem;
+      padding: 0.3rem;
+      background: rgba(28, 25, 22, 0.96);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+      pointer-events: auto;
+    }
+
+    .token-menu[hidden] {
+      display: none !important;
+    }
+
+    .token-menu button {
+      font: inherit;
+      font-size: 0.72rem;
+      line-height: 1.1;
+      white-space: nowrap;
+      padding: 0.35rem 0.45rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .token-menu button:hover {
+      border-color: var(--accent);
+      color: #f3ece2;
+    }
+
+    .token-menu button.danger:hover {
+      border-color: #c45c3e;
+      color: #f0b4a4;
+    }
+
+    .dice-toast {
+      position: absolute;
+      left: 50%;
+      bottom: calc(var(--tray-h, 2.85rem) + 3.2rem);
+      transform: translateX(-50%);
+      z-index: 6;
+      padding: 0.45rem 0.85rem;
+      border-radius: 8px;
+      background: rgba(28, 25, 22, 0.95);
+      border: 1px solid var(--accent);
+      color: #f3ece2;
+      font-size: 0.95rem;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      max-width: min(90vw, 36rem);
+      text-align: center;
+      word-break: break-word;
+    }
+
+    .dice-toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="back" href="/rooms">← Комнаты</a>
+    <div class="title-block">
+      <h1 id="room-name">Комната</h1>
+      <div class="slug" id="room-slug"></div>
+    </div>
+    <div id="status" class="status"></div>
+  </header>
+
+  <div class="workspace">
+    <aside class="side" id="side" aria-label="Настройки">
+      <div class="side-rail">
+        <button type="button" id="btn-side-toggle" title="Настройки" aria-expanded="false">☰</button>
+        <button type="button" id="rail-grid" title="Сетка" aria-label="Сетка">▦</button>
+        <button type="button" id="rail-people" title="Участники" aria-label="Участники">👥</button>
+        <button type="button" id="rail-view" title="Вид" aria-label="Вид">🔍</button>
+        <div class="rail-spacer"></div>
+      </div>
+      <div class="side-panel">
+        <div class="side-panel-head">
+          <h2>Настройки</h2>
+          <button type="button" class="close" id="btn-side-close" title="Свернуть">✕</button>
+        </div>
+        <div class="side-scroll">
+          <details class="sect" id="sect-grid" open>
+            <summary>Сетка</summary>
+            <div class="sect-body">
+              <p class="field-label" id="grid-master-only" hidden style="color:var(--muted);margin:0">Настройки сетки доступны только мастеру.</p>
+              <label class="check">
+                <input type="checkbox" id="grid-visible" checked>
+                Показывать сетку
+              </label>
+              <div>
+                <span class="field-label">Тип</span>
+                <div class="seg" role="group" aria-label="Тип сетки">
+                  <button type="button" id="btn-grid-square" class="active">□ Квадраты</button>
+                  <button type="button" id="btn-grid-hex">⬡ Гексы</button>
+                </div>
+              </div>
+              <div>
+                <span class="field-label">Толщина линий</span>
+                <div class="row">
+                  <input type="range" id="grid-stroke" min="1" max="10" step="0.5" value="3.5">
+                  <span class="val" id="grid-stroke-val">3.5</span>
+                </div>
+              </div>
+            </div>
+          </details>
+
+          <details class="sect" id="sect-people">
+            <summary>Участники</summary>
+            <div class="sect-body">
+              <div>
+                <span class="field-label">Твоя роль</span>
+                <div id="my-role" style="font-size:0.9rem;color:var(--accent-2)">—</div>
+              </div>
+              <div>
+                <span class="field-label">В комнате</span>
+                <ul id="members-list" style="margin:0;padding-left:1.1rem;color:var(--muted);font-size:0.88rem"></ul>
+              </div>
+              <div id="invite-block" hidden>
+                <span class="field-label">Ссылка-приглашение</span>
+                <button type="button" id="btn-invite" style="font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:0.5rem 0.65rem;width:100%">Создать ссылку</button>
+                <div id="invite-url-wrap" hidden style="margin-top:0.5rem">
+                  <input id="invite-url" readonly style="width:100%;padding:0.45rem 0.5rem;background:var(--surface);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:0.78rem">
+                  <button type="button" id="btn-copy-invite" style="font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:0.4rem 0.55rem;margin-top:0.35rem;width:100%">Скопировать</button>
+                </div>
+                <ul id="invites-list" style="margin:0.6rem 0 0;padding-left:0;list-style:none;font-size:0.78rem;color:var(--muted)"></ul>
+              </div>
+            </div>
+          </details>
+
+          <details class="sect" id="sect-view">
+            <summary>Вид</summary>
+            <div class="sect-body">
+              <div>
+                <span class="field-label">Масштаб</span>
+                <div class="zoom-row">
+                  <button type="button" id="btn-zoom-out" title="Отдалить">−</button>
+                  <span class="zoom-label" id="zoom-label">100%</span>
+                  <button type="button" id="btn-zoom-in" title="Приблизить">+</button>
+                </div>
+              </div>
+              <button type="button" id="btn-zoom-reset" style="font:inherit;cursor:pointer;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);padding:0.5rem 0.65rem;">Сбросить вид</button>
+            </div>
+          </details>
+        </div>
+      </div>
+    </aside>
+
+    <div class="board-wrap">
+      <div class="board-viewport" id="viewport">
+        <div class="board-stage" id="stage">
+          <img class="map" id="map" src="/img/Map.png" alt="Карта" draggable="false">
+          <svg class="board-grid" id="grid" aria-hidden="true"></svg>
+          <div class="map-tokens" id="map-tokens"></div>
+        </div>
+      </div>
+      <div class="token-menu" id="token-menu" hidden>
+        <button type="button" class="danger" data-act="delete">Удалить</button>
+      </div>
+      <canvas class="dice-3d" id="dice-3d" aria-hidden="true"></canvas>
+      <div class="hint">Колёсико — масштаб · ЛКМ — карта · жетоны — вытяни из панели</div>
+      <div class="dice-toast" id="dice-toast" aria-live="polite"></div>
+      <div class="tray-wrap" id="tray-wrap">
+        <div class="dice-pop" id="dice-pop" role="menu" aria-label="Выбор дайса">
+          <div class="dice-actions">
+            <button type="button" class="dice-roll-btn" id="btn-dice-roll" title="Бросить" disabled aria-label="Бросить">↑</button>
+            <button type="button" class="dice-clear-btn" id="btn-dice-clear" title="Сбросить" disabled aria-label="Сбросить">✕</button>
+          </div>
+          <div class="dice-row">
+            <button type="button" class="die" data-sides="4" role="menuitem" title="d4" aria-label="d4">
+              <img src="/img/icons/d4.svg" alt="" draggable="false">
+            </button>
+            <span class="dice-count" data-count-for="4" aria-hidden="true">0</span>
+          </div>
+          <div class="dice-row">
+            <button type="button" class="die" data-sides="6" role="menuitem" title="d6" aria-label="d6">
+              <img src="/img/icons/d6.svg" alt="" draggable="false">
+            </button>
+            <span class="dice-count" data-count-for="6" aria-hidden="true">0</span>
+          </div>
+          <div class="dice-row">
+            <button type="button" class="die" data-sides="8" role="menuitem" title="d8" aria-label="d8">
+              <img src="/img/icons/d8.svg" alt="" draggable="false">
+            </button>
+            <span class="dice-count" data-count-for="8" aria-hidden="true">0</span>
+          </div>
+          <div class="dice-row">
+            <button type="button" class="die" data-sides="10" role="menuitem" title="d10" aria-label="d10">
+              <img src="/img/icons/d10.svg" alt="" draggable="false">
+            </button>
+            <span class="dice-count" data-count-for="10" aria-hidden="true">0</span>
+          </div>
+          <div class="dice-row">
+            <button type="button" class="die" data-sides="12" role="menuitem" title="d12" aria-label="d12">
+              <img src="/img/icons/d12.svg" alt="" draggable="false">
+            </button>
+            <span class="dice-count" data-count-for="12" aria-hidden="true">0</span>
+          </div>
+          <div class="dice-row">
+            <button type="button" class="die" data-sides="20" role="menuitem" title="d20" aria-label="d20">
+              <img src="/img/icons/d20.svg" alt="" draggable="false">
+            </button>
+            <span class="dice-count" data-count-for="20" aria-hidden="true">0</span>
+          </div>
+          <div class="dice-row">
+            <button type="button" class="die" data-sides="100" role="menuitem" title="d100" aria-label="d100">
+              <img src="/img/icons/d100.svg" alt="" draggable="false">
+            </button>
+            <span class="dice-count" data-count-for="100" aria-hidden="true">0</span>
+          </div>
+        </div>
+        <div class="token-pop" id="token-pop" role="menu" aria-label="Жетоны">
+          <button type="button" class="token-swatch" data-color="#c45c3e" title="Перетащи на карту" aria-label="Красный жетон" style="background:#c45c3e"></button>
+          <button type="button" class="token-swatch" data-color="#3f6d8c" title="Перетащи на карту" aria-label="Синий жетон" style="background:#3f6d8c"></button>
+          <button type="button" class="token-swatch" data-color="#4a7c59" title="Перетащи на карту" aria-label="Зелёный жетон" style="background:#4a7c59"></button>
+          <button type="button" class="token-swatch" data-color="#b07a2e" title="Перетащи на карту" aria-label="Золотой жетон" style="background:#b07a2e"></button>
+          <button type="button" class="token-swatch" data-color="#7a5aa3" title="Перетащи на карту" aria-label="Фиолетовый жетон" style="background:#7a5aa3"></button>
+        </div>
+        <div class="tray" aria-label="Игровая панель">
+          <button type="button" class="tray-btn tray-btn-dice" id="btn-dice" title="Бросок дайса" aria-haspopup="menu" aria-expanded="false">
+            <img src="/img/icons/d20.svg" alt="d20" width="28" height="28" draggable="false">
+          </button>
+          <button type="button" class="tray-btn tray-btn-token" id="btn-token" title="Жетон на карту" aria-haspopup="menu" aria-expanded="false">
+            <span class="tray-token-icon" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="tray-btn tray-btn-fit" id="btn-fit-map" title="Вписать карту в окно" aria-label="Вписать карту в окно">
+            <span class="tray-fit-icon" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "/js/three.module.min.js",
+      "cannon-es": "/js/cannon-es.js"
+    }
+  }
+  </script>
+  <script type="module">
+    import { Dice3D } from "/js/dice-3d.js";
+    window.Dice3D = Dice3D;
+    window.dispatchEvent(new Event("dice3d-ready"));
+  </script>
+  <script>
+    const parts = location.pathname.split("/").filter(Boolean);
+    const slug = decodeURIComponent(parts[1] || "");
+    const nameEl = document.getElementById("room-name");
+    const slugEl = document.getElementById("room-slug");
+    const statusEl = document.getElementById("status");
+    const viewport = document.getElementById("viewport");
+    const stage = document.getElementById("stage");
+    const mapEl = document.getElementById("map");
+    const gridEl = document.getElementById("grid");
+    const zoomLabel = document.getElementById("zoom-label");
+    const btnSquare = document.getElementById("btn-grid-square");
+    const btnHex = document.getElementById("btn-grid-hex");
+    const strokeInput = document.getElementById("grid-stroke");
+    const strokeVal = document.getElementById("grid-stroke-val");
+    const gridVisible = document.getElementById("grid-visible");
+    const btnSideToggle = document.getElementById("btn-side-toggle");
+    const btnSideClose = document.getElementById("btn-side-close");
+    const sectGrid = document.getElementById("sect-grid");
+    const sectView = document.getElementById("sect-view");
+    const sectPeople = document.getElementById("sect-people");
+    const myRoleEl = document.getElementById("my-role");
+    const membersList = document.getElementById("members-list");
+    const inviteBlock = document.getElementById("invite-block");
+    const btnInvite = document.getElementById("btn-invite");
+    const inviteUrlWrap = document.getElementById("invite-url-wrap");
+    const inviteUrlInput = document.getElementById("invite-url");
+    const btnCopyInvite = document.getElementById("btn-copy-invite");
+    const invitesList = document.getElementById("invites-list");
+    const gridMasterOnly = document.getElementById("grid-master-only");
+
+    const MIN_ZOOM = 0.25;
+    const MAX_ZOOM = 4;
+    const ZOOM_STEP = 1.15;
+    const CELL = 64;
+    const NS = "http://www.w3.org/2000/svg";
+    const SIDE_KEY = "dnd-room-side-open";
+
+    slugEl.textContent = "/rooms/" + slug;
+
+    const view = { x: 0, y: 0, zoom: 1 };
+    let gridMode = "square";
+    let strokeWidth = 3.5;
+    let showGrid = true;
+    let boardReady = false;
+    let roomMeta = null;
+    let gridSaveTimer = null;
+    let viewSaveTimer = null;
+
+    function apiPut(path, body) {
+      return fetch("/api/rooms/" + encodeURIComponent(slug) + "/" + path, {
+        method: "PUT",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+    }
+
+    /** Grid is shared for the room (server). */
+    let roomRole = "player";
+    const isMaster = () => roomRole === "master";
+
+    function setGridControlsEnabled(on) {
+      gridVisible.disabled = !on;
+      strokeInput.disabled = !on;
+      btnSquare.disabled = !on;
+      btnHex.disabled = !on;
+      gridMasterOnly.hidden = on;
+    }
+
+    function renderMembers(members) {
+      const ROLE_LABEL = { master: "Мастер", player: "Игрок" };
+      membersList.innerHTML = (members || []).map((m) =>
+        `<li><b style="color:var(--text);font-weight:600">${escHtml(m.login)}</b> — ${ROLE_LABEL[m.role] || m.role}</li>`
+      ).join("") || "<li>Никого нет</li>";
+    }
+
+    function escHtml(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      }[c]));
+    }
+
+    async function loadInvites() {
+      if (!isMaster()) return;
+      try {
+        const res = await fetch("/api/rooms/" + encodeURIComponent(slug) + "/invites", {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const list = data.invites || [];
+        invitesList.innerHTML = list.map((inv) => {
+          const full = location.origin + inv.url;
+          return `<li style="margin:0.35rem 0;display:flex;gap:0.4rem;align-items:center;flex-wrap:wrap">
+            <code style="font-size:0.72rem;word-break:break-all">${escHtml(full)}</code>
+            <button type="button" data-revoke="${escHtml(inv.token)}" style="font:inherit;font-size:0.72rem;cursor:pointer;border:1px solid var(--border);background:transparent;color:var(--muted);border-radius:4px;padding:0.15rem 0.35rem">Отозвать</button>
+          </li>`;
+        }).join("");
+      } catch (_) { /* */ }
+    }
+
+    btnInvite.addEventListener("click", async () => {
+      try {
+        const res = await fetch("/api/rooms/" + encodeURIComponent(slug) + "/invites", {
+          method: "POST",
+          credentials: "same-origin",
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+        const full = location.origin + data.url;
+        inviteUrlInput.value = full;
+        inviteUrlWrap.hidden = false;
+        loadInvites();
+      } catch (e) {
+        alert(e.message || String(e));
+      }
+    });
+
+    btnCopyInvite.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(inviteUrlInput.value);
+        btnCopyInvite.textContent = "Скопировано";
+        setTimeout(() => { btnCopyInvite.textContent = "Скопировать"; }, 1200);
+      } catch (_) {
+        inviteUrlInput.select();
+      }
+    });
+
+    invitesList.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-revoke]");
+      if (!btn) return;
+      const token = btn.dataset.revoke;
+      if (!confirm("Отозвать эту ссылку?")) return;
+      try {
+        const res = await fetch(
+          "/api/rooms/" + encodeURIComponent(slug) + "/invites/" + encodeURIComponent(token),
+          { method: "DELETE", credentials: "same-origin" }
+        );
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        loadInvites();
+      } catch (err) {
+        alert(err.message || String(err));
+      }
+    });
+
+    function saveGrid() {
+      if (!isMaster()) return;
+      clearTimeout(gridSaveTimer);
+      gridSaveTimer = setTimeout(() => {
+        apiPut("grid", {
+          mode: gridMode,
+          stroke: strokeWidth,
+          show: showGrid,
+        }).catch((e) => console.error("save grid failed", e));
+      }, 120);
+    }
+
+    /** Zoom/pan belongs to the account (server, per user). */
+    function saveView() {
+      clearTimeout(viewSaveTimer);
+      viewSaveTimer = setTimeout(() => {
+        apiPut("view", {
+          x: view.x,
+          y: view.y,
+          zoom: view.zoom,
+        }).catch((e) => console.error("save view failed", e));
+      }, 150);
+    }
+
+    function setSideOpen(open, { keepCenter = true } = {}) {
+      let wx, wy;
+      if (keepCenter && boardReady) {
+        const r = viewport.getBoundingClientRect();
+        wx = (r.width / 2 - view.x) / view.zoom;
+        wy = (r.height / 2 - view.y) / view.zoom;
+      }
+      document.body.classList.toggle("side-open", open);
+      btnSideToggle.setAttribute("aria-expanded", open ? "true" : "false");
+      try { localStorage.setItem(SIDE_KEY, open ? "1" : "0"); } catch (_) { /* */ }
+      if (keepCenter && boardReady && wx != null) {
+        requestAnimationFrame(() => {
+          const r = viewport.getBoundingClientRect();
+          view.x = r.width / 2 - wx * view.zoom;
+          view.y = r.height / 2 - wy * view.zoom;
+          applyTransform({ persist: true });
+        });
+      }
+    }
+
+    function openSideTo(sectionEl) {
+      setSideOpen(true);
+      if (sectionEl) {
+        sectionEl.open = true;
+        sectionEl.scrollIntoView({ block: "nearest" });
+      }
+    }
+
+    btnSideToggle.addEventListener("click", () => {
+      setSideOpen(!document.body.classList.contains("side-open"));
+    });
+    btnSideClose.addEventListener("click", () => setSideOpen(false));
+    document.getElementById("rail-grid").addEventListener("click", () => openSideTo(sectGrid));
+    document.getElementById("rail-people").addEventListener("click", () => openSideTo(sectPeople));
+    document.getElementById("rail-view").addEventListener("click", () => openSideTo(sectView));
+
+    try {
+      if (localStorage.getItem(SIDE_KEY) === "1") {
+        document.body.classList.add("side-open");
+        btnSideToggle.setAttribute("aria-expanded", "true");
+      }
+    } catch (_) { /* */ }
+
+    function applyStrokeUi() {
+      gridEl.style.setProperty("--grid-stroke", String(strokeWidth));
+      strokeInput.value = String(strokeWidth);
+      strokeVal.textContent = String(strokeWidth);
+    }
+
+    function setStroke(width, { persist = true } = {}) {
+      strokeWidth = Math.min(10, Math.max(1, Number(width) || 3.5));
+      applyStrokeUi();
+      if (persist) saveGrid();
+    }
+
+    strokeInput.addEventListener("input", () => setStroke(strokeInput.value));
+
+    function setShowGrid(on, { persist = true } = {}) {
+      showGrid = !!on;
+      gridVisible.checked = showGrid;
+      gridEl.classList.toggle("hidden", !showGrid);
+      if (persist) saveGrid();
+    }
+
+    gridVisible.addEventListener("change", () => setShowGrid(gridVisible.checked));
+
+    function clampZoom(z) {
+      return Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
+    }
+
+    function applyTransform({ persist = true } = {}) {
+      stage.style.transform =
+        "translate(" + view.x + "px, " + view.y + "px) scale(" + view.zoom + ")";
+      zoomLabel.textContent = Math.round(view.zoom * 100) + "%";
+      if (persist && boardReady) saveView();
+    }
+
+    function zoomAt(clientX, clientY, nextZoom) {
+      const rect = viewport.getBoundingClientRect();
+      const vx = clientX - rect.left;
+      const vy = clientY - rect.top;
+      const prev = view.zoom;
+      const z = clampZoom(nextZoom);
+      if (z === prev) return;
+      const wx = (vx - view.x) / prev;
+      const wy = (vy - view.y) / prev;
+      view.zoom = z;
+      view.x = vx - wx * z;
+      view.y = vy - wy * z;
+      applyTransform();
+    }
+
+    function fitMap({ persist = true, pad = 1 } = {}) {
+      const mw = mapEl.naturalWidth || mapEl.width;
+      const mh = mapEl.naturalHeight || mapEl.height;
+      if (!mw || !mh) return;
+      const vw = viewport.clientWidth;
+      const vh = viewport.clientHeight;
+      if (!vw || !vh) return;
+      // Contain: scale by the limiting side so the whole map fits, nothing clipped.
+      const z = Math.min(vw / mw, vh / mh) * pad;
+      view.zoom = Math.max(0.05, Math.min(MAX_ZOOM, z));
+      view.x = (vw - mw * view.zoom) / 2;
+      view.y = (vh - mh * view.zoom) / 2;
+      applyTransform({ persist });
+      drawGrid();
+    }
+
+    function clearGrid() {
+      while (gridEl.firstChild) gridEl.removeChild(gridEl.firstChild);
+    }
+
+    function el(name, attrs) {
+      const node = document.createElementNS(NS, name);
+      for (const [k, v] of Object.entries(attrs || {})) {
+        node.setAttribute(k, String(v));
+      }
+      return node;
+    }
+
+    function drawSquareGrid(w, h) {
+      const g = el("g");
+      for (let x = 0; x <= w + 0.5; x += CELL) {
+        g.appendChild(el("line", { x1: x, y1: 0, x2: x, y2: h }));
+      }
+      for (let y = 0; y <= h + 0.5; y += CELL) {
+        g.appendChild(el("line", { x1: 0, y1: y, x2: w, y2: y }));
+      }
+      gridEl.appendChild(g);
+    }
+
+    /** Flat-top odd-q hex metrics shared by grid draw + token snap. */
+    function getHexMetrics() {
+      const w = mapEl.naturalWidth || mapEl.width || 0;
+      const h = mapEl.naturalHeight || mapEl.height || 0;
+      const targetSize = CELL * 0.58;
+      const nCols = Math.max(1, Math.round((w / targetSize - 0.5) / 1.5));
+      const size = w / (2 + 1.5 * Math.max(0, nCols - 1));
+      const flatH = Math.sqrt(3) * size;
+      const nRows = Math.max(1, Math.ceil(h / flatH) + 1);
+      return { w, h, size, flatH, nCols, nRows };
+    }
+
+    function hexCenter(col, row, m) {
+      const metrics = m || getHexMetrics();
+      return {
+        cx: metrics.size + col * metrics.size * 1.5,
+        cy: metrics.flatH * (row + 0.5) + (col & 1) * (metrics.flatH * 0.5),
+      };
+    }
+
+    function isValidHexCell(col, row, m) {
+      const metrics = m || getHexMetrics();
+      if (col < 0 || row < 0 || col >= metrics.nCols || row >= metrics.nRows) return false;
+      const { cy } = hexCenter(col, row, metrics);
+      return cy - metrics.flatH * 0.5 <= metrics.h;
+    }
+
+    function drawHexGrid(w, h) {
+      const m = getHexMetrics();
+      const g = el("g");
+      g.setAttribute("clip-path", "url(#grid-clip)");
+
+      function hexPoints(cx, cy) {
+        const pts = [];
+        for (let i = 0; i < 6; i++) {
+          const a = (Math.PI / 180) * (60 * i);
+          pts.push(
+            (cx + m.size * Math.cos(a)).toFixed(2) + "," +
+            (cy + m.size * Math.sin(a)).toFixed(2)
+          );
+        }
+        return pts.join(" ");
+      }
+
+      for (let col = 0; col < m.nCols; col++) {
+        for (let row = 0; row < m.nRows; row++) {
+          if (!isValidHexCell(col, row, m)) continue;
+          const { cx, cy } = hexCenter(col, row, m);
+          g.appendChild(el("polygon", { points: hexPoints(cx, cy) }));
+        }
+      }
+      gridEl.appendChild(g);
+    }
+
+    function drawGrid() {
+      const w = mapEl.naturalWidth || mapEl.width;
+      const h = mapEl.naturalHeight || mapEl.height;
+      if (!w || !h) return;
+      gridEl.setAttribute("width", w);
+      gridEl.setAttribute("height", h);
+      gridEl.setAttribute("viewBox", "0 0 " + w + " " + h);
+      gridEl.setAttribute("overflow", "hidden");
+      clearGrid();
+      const defs = el("defs");
+      const clip = el("clipPath", { id: "grid-clip" });
+      clip.appendChild(el("rect", { x: 0, y: 0, width: w, height: h }));
+      defs.appendChild(clip);
+      gridEl.appendChild(defs);
+      if (gridMode === "hex") drawHexGrid(w, h);
+      else drawSquareGrid(w, h);
+      applyStrokeUi();
+    }
+
+    function setGridMode(mode, { persist = true } = {}) {
+      const next = mode === "hex" ? "hex" : "square";
+      const centers = [];
+      if (next !== gridMode) {
+        tokensById.forEach((t) => {
+          centers.push({ t, c: tokenWorldCenter(t), gw: t.gw, gh: t.gh });
+        });
+      }
+      gridMode = next;
+      btnSquare.classList.toggle("active", gridMode === "square");
+      btnHex.classList.toggle("active", gridMode === "hex");
+      drawGrid();
+      if (centers.length) {
+        centers.forEach(({ t, c, gw, gh }) => {
+          const cell = worldToCell(c.x, c.y);
+          const pos = clampTokenPos(cell.col, cell.row, gw, gh);
+          t.col = pos.col;
+          t.row = pos.row;
+          t.gw = pos.gw;
+          t.gh = pos.gh;
+          applyTokenEl(t);
+        });
+        if (selectedTokenId) {
+          const sel = tokensById.get(selectedTokenId);
+          if (sel) positionDeleteMenu(sel);
+        }
+      }
+      if (persist) saveGrid();
+    }
+
+    btnSquare.addEventListener("click", () => setGridMode("square"));
+    btnHex.addEventListener("click", () => setGridMode("hex"));
+
+    let mapDragging = false;
+    let mapDragMoved = false;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let lastX = 0;
+    let lastY = 0;
+    let tokenDrag = null;
+    let tokenResize = null;
+    let traySpawn = null;
+    let selectedTokenId = null;
+    let tokenSeq = 0;
+    const tokensById = new Map();
+    const mapTokens = document.getElementById("map-tokens");
+    const tokenMenu = document.getElementById("token-menu");
+    const boardWrap = document.querySelector(".board-wrap");
+    const PLACE_MOVE_PX = 6;
+    const TOKEN_CORNERS = ["nw", "ne", "se", "sw"];
+
+    function clientToWorld(clientX, clientY) {
+      const r = viewport.getBoundingClientRect();
+      return {
+        x: (clientX - r.left - view.x) / view.zoom,
+        y: (clientY - r.top - view.y) / view.zoom,
+      };
+    }
+
+    function mapSizeCells() {
+      if (gridMode === "hex") {
+        const m = getHexMetrics();
+        return { cols: m.nCols, rows: m.nRows };
+      }
+      const w = mapEl.naturalWidth || mapEl.width || 0;
+      const h = mapEl.naturalHeight || mapEl.height || 0;
+      return {
+        cols: Math.max(1, Math.floor(w / CELL)),
+        rows: Math.max(1, Math.floor(h / CELL)),
+      };
+    }
+
+    function worldToCell(wx, wy) {
+      if (gridMode === "hex") {
+        const m = getHexMetrics();
+        let bestCol = 0;
+        let bestRow = 0;
+        let bestD = Infinity;
+        for (let col = 0; col < m.nCols; col++) {
+          for (let row = 0; row < m.nRows; row++) {
+            if (!isValidHexCell(col, row, m)) continue;
+            const { cx, cy } = hexCenter(col, row, m);
+            const d = (wx - cx) * (wx - cx) + (wy - cy) * (wy - cy);
+            if (d < bestD) {
+              bestD = d;
+              bestCol = col;
+              bestRow = row;
+            }
+          }
+        }
+        return { col: bestCol, row: bestRow };
+      }
+      return {
+        col: Math.floor(wx / CELL),
+        row: Math.floor(wy / CELL),
+      };
+    }
+
+    function clampTokenPos(col, row, gw, gh) {
+      const { cols, rows } = mapSizeCells();
+      gw = Math.max(1, Math.min(gw, cols));
+      gh = Math.max(1, Math.min(gh, rows));
+      let c = Math.max(0, Math.min(cols - gw, col));
+      let r = Math.max(0, Math.min(rows - gh, row));
+      if (gridMode === "hex") {
+        const m = getHexMetrics();
+        // Keep the origin on a hex that exists; shrink footprint if needed.
+        while (gw > 1 && c + gw > m.nCols) gw -= 1;
+        while (gh > 1 && r + gh > m.nRows) gh -= 1;
+        c = Math.max(0, Math.min(m.nCols - gw, c));
+        r = Math.max(0, Math.min(m.nRows - gh, r));
+        if (!isValidHexCell(c, r, m)) {
+          const near = worldToCell(
+            hexCenter(Math.max(0, c), Math.max(0, r), m).cx,
+            hexCenter(Math.max(0, c), Math.max(0, r), m).cy
+          );
+          c = near.col;
+          r = near.row;
+          gw = 1;
+          gh = 1;
+        }
+      }
+      return { col: c, row: r, gw, gh };
+    }
+
+    function tokenPixelBox(token) {
+      if (gridMode === "hex") {
+        const m = getHexMetrics();
+        let sx = 0;
+        let sy = 0;
+        let n = 0;
+        for (let c = token.col; c < token.col + token.gw; c++) {
+          for (let r = token.row; r < token.row + token.gh; r++) {
+            if (!isValidHexCell(c, r, m)) continue;
+            const { cx, cy } = hexCenter(c, r, m);
+            sx += cx;
+            sy += cy;
+            n += 1;
+          }
+        }
+        if (!n) {
+          const { cx, cy } = hexCenter(token.col, token.row, m);
+          sx = cx;
+          sy = cy;
+          n = 1;
+        }
+        const cx = sx / n;
+        const cy = sy / n;
+        // Flat-top hex is wider than tall — use height so the token stays a circle inside the cell.
+        const side = m.flatH * Math.max(token.gw, token.gh);
+        return {
+          left: cx - side / 2,
+          top: cy - side / 2,
+          width: side,
+          height: side,
+        };
+      }
+      return {
+        left: token.col * CELL,
+        top: token.row * CELL,
+        width: token.gw * CELL,
+        height: token.gh * CELL,
+      };
+    }
+
+    function tokenWorldCenter(token) {
+      const box = tokenPixelBox(token);
+      return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+    }
+
+    function applyTokenEl(token) {
+      const box = tokenPixelBox(token);
+      token.el.style.left = box.left + "px";
+      token.el.style.top = box.top + "px";
+      token.el.style.width = box.width + "px";
+      token.el.style.height = box.height + "px";
+      token.el.style.background = token.color;
+      token.el.classList.toggle("selected", token.id === selectedTokenId);
+    }
+
+    function hideDeleteMenu() {
+      tokenMenu.hidden = true;
+    }
+
+    function deselectToken() {
+      selectedTokenId = null;
+      hideDeleteMenu();
+      tokensById.forEach((t) => t.el.classList.remove("selected"));
+    }
+
+    function positionDeleteMenu(token) {
+      const wrap = boardWrap.getBoundingClientRect();
+      const tr = token.el.getBoundingClientRect();
+      let left = tr.right - wrap.left + 8;
+      let top = tr.top - wrap.top;
+      tokenMenu.style.left = "0px";
+      tokenMenu.style.top = "0px";
+      tokenMenu.hidden = false;
+      const mw = tokenMenu.offsetWidth || 90;
+      const mh = tokenMenu.offsetHeight || 36;
+      if (left + mw > wrap.width - 8) left = tr.left - wrap.left - mw - 8;
+      if (left < 8) left = 8;
+      if (top + mh > wrap.height - 8) top = wrap.height - mh - 8;
+      if (top < 8) top = 8;
+      tokenMenu.style.left = left + "px";
+      tokenMenu.style.top = top + "px";
+    }
+
+    function selectToken(token, { showMenu = true } = {}) {
+      selectedTokenId = token.id;
+      tokensById.forEach((t) => t.el.classList.toggle("selected", t.id === token.id));
+      if (showMenu) positionDeleteMenu(token);
+      else hideDeleteMenu();
+    }
+
+    function createToken({ color, col, row, gw = 1, gh = 1 }) {
+      const id = "t" + (++tokenSeq);
+      const el = document.createElement("div");
+      el.className = "map-token";
+      el.dataset.tokenId = id;
+      el.title = "Перетащить · клик — меню · углы — размер";
+      const frame = document.createElement("div");
+      frame.className = "token-frame";
+      el.appendChild(frame);
+      TOKEN_CORNERS.forEach((edge) => {
+        const h = document.createElement("span");
+        h.className = "token-handle";
+        h.dataset.edge = edge;
+        el.appendChild(h);
+      });
+      const pos = clampTokenPos(col, row, gw, gh);
+      const token = {
+        id,
+        color,
+        col: pos.col,
+        row: pos.row,
+        gw: pos.gw,
+        gh: pos.gh,
+        el,
+      };
+      tokensById.set(id, token);
+      mapTokens.appendChild(el);
+      applyTokenEl(token);
+      return token;
+    }
+
+    function deleteToken(id) {
+      const token = tokensById.get(id);
+      if (!token) return;
+      token.el.remove();
+      tokensById.delete(id);
+      if (selectedTokenId === id) deselectToken();
+    }
+
+    function resizeTokenFromPointer(resize, clientX, clientY) {
+      const w = clientToWorld(clientX, clientY);
+      const edge = resize.edge;
+      const cell = worldToCell(w.x, w.y);
+      const right0 = resize.startCol + resize.startGw;
+      const bottom0 = resize.startRow + resize.startGh;
+
+      let col = resize.startCol;
+      let row = resize.startRow;
+      let gw = resize.startGw;
+      let gh = resize.startGh;
+
+      if (edge.includes("e")) gw = Math.max(1, cell.col - resize.startCol + 1);
+      if (edge.includes("w")) {
+        const left = Math.min(cell.col, right0 - 1);
+        col = left;
+        gw = right0 - left;
+      }
+      if (edge.includes("s")) gh = Math.max(1, cell.row - resize.startRow + 1);
+      if (edge.includes("n")) {
+        const top = Math.min(cell.row, bottom0 - 1);
+        row = top;
+        gh = bottom0 - top;
+      }
+
+      const pos = clampTokenPos(col, row, gw, gh);
+      const t = resize.token;
+      if (t.col === pos.col && t.row === pos.row && t.gw === pos.gw && t.gh === pos.gh) return;
+      t.col = pos.col;
+      t.row = pos.row;
+      t.gw = pos.gw;
+      t.gh = pos.gh;
+      applyTokenEl(t);
+    }
+
+    function isOverViewport(clientX, clientY) {
+      const r = viewport.getBoundingClientRect();
+      return clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
+    }
+
+    function updateTraySpawnGhost(clientX, clientY) {
+      if (!traySpawn) return;
+      const ghost = traySpawn.ghost;
+      const over = isOverViewport(clientX, clientY);
+      traySpawn.overMap = over;
+      ghost.classList.toggle("over-map", over);
+      if (over) {
+        const w = clientToWorld(clientX, clientY);
+        const cell = worldToCell(w.x, w.y);
+        const pos = clampTokenPos(cell.col, cell.row, 1, 1);
+        traySpawn.col = pos.col;
+        traySpawn.row = pos.row;
+        const box = tokenPixelBox({ col: pos.col, row: pos.row, gw: 1, gh: 1 });
+        const r = viewport.getBoundingClientRect();
+        ghost.style.width = box.width * view.zoom + "px";
+        ghost.style.height = box.height * view.zoom + "px";
+        ghost.style.left = r.left + view.x + box.left * view.zoom + "px";
+        ghost.style.top = r.top + view.y + box.top * view.zoom + "px";
+      } else {
+        const s = Math.max(28, Math.min(44, CELL * view.zoom));
+        ghost.style.width = s + "px";
+        ghost.style.height = s + "px";
+        ghost.style.left = clientX - s / 2 + "px";
+        ghost.style.top = clientY - s / 2 + "px";
+      }
+    }
+
+    function startTraySpawn(color, e, captureEl) {
+      deselectToken();
+      if (traySpawn) endTraySpawn(null, { cancel: true });
+      const ghost = document.createElement("div");
+      ghost.className = "token-spawn-ghost";
+      ghost.style.background = color;
+      document.body.appendChild(ghost);
+      const target = captureEl || e.target;
+      traySpawn = {
+        color,
+        pointerId: e.pointerId,
+        ghost,
+        overMap: false,
+        col: 0,
+        row: 0,
+        target,
+      };
+      try {
+        target.setPointerCapture(e.pointerId);
+      } catch (_) { /* */ }
+      updateTraySpawnGhost(e.clientX, e.clientY);
+    }
+
+    function endTraySpawn(e, { cancel = false } = {}) {
+      if (!traySpawn) return;
+      if (e && traySpawn.pointerId != null && e.pointerId !== traySpawn.pointerId) return;
+      const spawn = traySpawn;
+      traySpawn = null;
+      try {
+        if (spawn.target) spawn.target.releasePointerCapture(spawn.pointerId);
+      } catch (_) { /* */ }
+      if (spawn.ghost) spawn.ghost.remove();
+      if (!cancel && spawn.overMap && e && e.type === "pointerup") {
+        const token = createToken({
+          color: spawn.color,
+          col: spawn.col,
+          row: spawn.row,
+          gw: 1,
+          gh: 1,
+        });
+        selectToken(token, { showMenu: true });
+      }
+    }
+
+    function getTokenFromEvent(e) {
+      const el = e.target && e.target.closest ? e.target.closest(".map-token") : null;
+      if (!el || !mapTokens.contains(el)) return null;
+      return tokensById.get(el.dataset.tokenId) || null;
+    }
+
+    function getHandleFromEvent(e) {
+      const h = e.target && e.target.closest ? e.target.closest(".token-handle") : null;
+      if (!h || !mapTokens.contains(h)) return null;
+      return h;
+    }
+
+    viewport.addEventListener("pointerdown", (e) => {
+      if (e.button !== 0) return;
+      if (traySpawn) return;
+      if (e.target.closest && e.target.closest(".token-menu")) return;
+
+      const handle = getHandleFromEvent(e);
+      const token = getTokenFromEvent(e);
+      if (handle && token) {
+        e.preventDefault();
+        e.stopPropagation();
+        selectToken(token, { showMenu: false });
+        tokenResize = {
+          token,
+          edge: handle.dataset.edge,
+          pointerId: e.pointerId,
+          startCol: token.col,
+          startRow: token.row,
+          startGw: token.gw,
+          startGh: token.gh,
+        };
+        token.el.classList.add("resizing");
+        viewport.setPointerCapture(e.pointerId);
+        return;
+      }
+
+      if (token) {
+        e.preventDefault();
+        e.stopPropagation();
+        const w = clientToWorld(e.clientX, e.clientY);
+        const center = tokenWorldCenter(token);
+        tokenDrag = {
+          token,
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          moved: false,
+          grabOffX: w.x - center.x,
+          grabOffY: w.y - center.y,
+          gw: token.gw,
+          gh: token.gh,
+        };
+        token.el.classList.add("dragging");
+        viewport.setPointerCapture(e.pointerId);
+        return;
+      }
+
+      e.preventDefault();
+      mapDragging = true;
+      mapDragMoved = false;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      viewport.classList.add("dragging");
+      viewport.setPointerCapture(e.pointerId);
+      deselectToken();
+    });
+
+    viewport.addEventListener("dragstart", (e) => e.preventDefault());
+    mapEl.addEventListener("dragstart", (e) => e.preventDefault());
+    document.addEventListener("dragstart", (e) => {
+      if (e.target && e.target.closest && e.target.closest(".board-wrap, .tray-wrap")) {
+        e.preventDefault();
+      }
+    });
+
+    function onTokenPointerMove(e) {
+      if (!tokenDrag || e.pointerId !== tokenDrag.pointerId) return;
+      const dx = e.clientX - tokenDrag.startX;
+      const dy = e.clientY - tokenDrag.startY;
+      if (!tokenDrag.moved && dx * dx + dy * dy >= PLACE_MOVE_PX * PLACE_MOVE_PX) {
+        tokenDrag.moved = true;
+        hideDeleteMenu();
+        selectToken(tokenDrag.token, { showMenu: false });
+      }
+      if (!tokenDrag.moved) return;
+      const w = clientToWorld(e.clientX, e.clientY);
+      const cx = w.x - tokenDrag.grabOffX;
+      const cy = w.y - tokenDrag.grabOffY;
+      const cell = worldToCell(cx, cy);
+      const t = tokenDrag.token;
+      const pos = clampTokenPos(cell.col, cell.row, tokenDrag.gw, tokenDrag.gh);
+      if (pos.col === t.col && pos.row === t.row && pos.gw === t.gw && pos.gh === t.gh) return;
+      t.col = pos.col;
+      t.row = pos.row;
+      t.gw = pos.gw;
+      t.gh = pos.gh;
+      applyTokenEl(t);
+    }
+
+    function endTokenDrag(e) {
+      if (!tokenDrag || (e && e.pointerId !== tokenDrag.pointerId)) return;
+      const { token } = tokenDrag;
+      try { viewport.releasePointerCapture(tokenDrag.pointerId); } catch (_) { /* */ }
+      token.el.classList.remove("dragging");
+      tokenDrag = null;
+      selectToken(token, { showMenu: true });
+    }
+
+    function onTokenResizeMove(e) {
+      if (!tokenResize || e.pointerId !== tokenResize.pointerId) return;
+      resizeTokenFromPointer(tokenResize, e.clientX, e.clientY);
+    }
+
+    function endTokenResize(e) {
+      if (!tokenResize || (e && e.pointerId !== tokenResize.pointerId)) return;
+      const { token } = tokenResize;
+      try { viewport.releasePointerCapture(tokenResize.pointerId); } catch (_) { /* */ }
+      token.el.classList.remove("resizing");
+      tokenResize = null;
+      selectToken(token, { showMenu: true });
+    }
+
+    viewport.addEventListener("pointermove", (e) => {
+      if (traySpawn && e.pointerId === traySpawn.pointerId) {
+        updateTraySpawnGhost(e.clientX, e.clientY);
+        return;
+      }
+      if (tokenResize) {
+        onTokenResizeMove(e);
+        return;
+      }
+      if (tokenDrag) {
+        onTokenPointerMove(e);
+        return;
+      }
+      if (!mapDragging) return;
+      mapDragMoved = true;
+      view.x += e.clientX - lastX;
+      view.y += e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      applyTransform({ persist: false });
+    });
+
+    function endMapDrag(e) {
+      if (!mapDragging) return;
+      mapDragging = false;
+      viewport.classList.remove("dragging");
+      try { viewport.releasePointerCapture(e.pointerId); } catch (_) { /* */ }
+      if (mapDragMoved) saveView();
+    }
+
+    function onPointerUp(e) {
+      if (traySpawn) {
+        endTraySpawn(e);
+        return;
+      }
+      if (tokenResize) endTokenResize(e);
+      else if (tokenDrag) endTokenDrag(e);
+      else endMapDrag(e);
+    }
+
+    viewport.addEventListener("pointerup", onPointerUp);
+    viewport.addEventListener("pointercancel", (e) => {
+      if (traySpawn) endTraySpawn(e, { cancel: true });
+      else onPointerUp(e);
+    });
+
+    document.addEventListener("pointermove", (e) => {
+      if (!traySpawn || e.pointerId !== traySpawn.pointerId) return;
+      updateTraySpawnGhost(e.clientX, e.clientY);
+    });
+    document.addEventListener("pointerup", (e) => {
+      if (!traySpawn || e.pointerId !== traySpawn.pointerId) return;
+      endTraySpawn(e);
+    });
+    document.addEventListener("pointercancel", (e) => {
+      if (!traySpawn || e.pointerId !== traySpawn.pointerId) return;
+      endTraySpawn(e, { cancel: true });
+    });
+
+    tokenMenu.addEventListener("pointerdown", (e) => e.stopPropagation());
+    tokenMenu.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const btn = e.target.closest("[data-act]");
+      if (!btn || selectedTokenId == null) return;
+      if (btn.dataset.act === "delete") deleteToken(selectedTokenId);
+    });
+
+    viewport.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      deselectToken();
+      const factor = e.deltaY < 0 ? ZOOM_STEP : 1 / ZOOM_STEP;
+      zoomAt(e.clientX, e.clientY, view.zoom * factor);
+    }, { passive: false });
+
+    document.getElementById("btn-zoom-in").addEventListener("click", () => {
+      const r = viewport.getBoundingClientRect();
+      deselectToken();
+      zoomAt(r.left + r.width / 2, r.top + r.height / 2, view.zoom * ZOOM_STEP);
+    });
+    document.getElementById("btn-zoom-out").addEventListener("click", () => {
+      const r = viewport.getBoundingClientRect();
+      deselectToken();
+      zoomAt(r.left + r.width / 2, r.top + r.height / 2, view.zoom / ZOOM_STEP);
+    });
+    document.getElementById("btn-zoom-reset").addEventListener("click", () => {
+      deselectToken();
+      fitMap({ persist: true });
+    });
+    document.getElementById("btn-fit-map").addEventListener("click", (e) => {
+      e.stopPropagation();
+      deselectToken();
+      setDiceOpen(false);
+      setTokenOpen(false);
+      fitMap({ persist: true, pad: 1 });
+    });
+
+    function applyRoomState(meta) {
+      roomMeta = meta || {};
+      roomRole = roomMeta.role === "master" ? "master" : "player";
+      myRoleEl.textContent = roomRole === "master" ? "Мастер" : "Игрок";
+      renderMembers(roomMeta.members || []);
+      inviteBlock.hidden = !isMaster();
+      setGridControlsEnabled(isMaster());
+      if (isMaster()) loadInvites();
+
+      const g = roomMeta.grid || {};
+      if (g.mode === "hex" || g.mode === "square") gridMode = g.mode;
+      if (g.stroke != null) strokeWidth = Number(g.stroke) || strokeWidth;
+      if (typeof g.show === "boolean") showGrid = g.show;
+
+      setShowGrid(showGrid, { persist: false });
+      setStroke(strokeWidth, { persist: false });
+      setGridMode(gridMode, { persist: false });
+
+      const v = roomMeta.view;
+      const hasView = v && Number.isFinite(v.zoom) && Number.isFinite(v.x) && Number.isFinite(v.y);
+      if (hasView) {
+        view.zoom = clampZoom(v.zoom);
+        view.x = v.x;
+        view.y = v.y;
+        applyTransform({ persist: false });
+        drawGrid();
+      } else {
+        fitMap({ persist: false });
+      }
+      boardReady = true;
+    }
+
+    let mapLoaded = false;
+    let metaLoaded = false;
+
+    function tryInitBoard() {
+      if (!mapLoaded || !metaLoaded || boardReady) return;
+      applyRoomState(roomMeta);
+    }
+
+    mapEl.addEventListener("load", () => {
+      mapLoaded = true;
+      tryInitBoard();
+    });
+    if (mapEl.complete && mapEl.naturalWidth) {
+      mapLoaded = true;
+    }
+
+    mapEl.addEventListener("error", () => {
+      statusEl.textContent = "Не удалось загрузить карту /img/Map.png";
+      statusEl.className = "status error";
+    });
+
+    // --- Bottom tray: dice (3D) + tokens ---
+    const trayWrap = document.getElementById("tray-wrap");
+    const btnDice = document.getElementById("btn-dice");
+    const btnToken = document.getElementById("btn-token");
+    const dicePop = document.getElementById("dice-pop");
+    const tokenPop = document.getElementById("token-pop");
+    const diceToast = document.getElementById("dice-toast");
+    const btnDiceRoll = document.getElementById("btn-dice-roll");
+    const btnDiceClear = document.getElementById("btn-dice-clear");
+    const diceCanvas = document.getElementById("dice-3d");
+    let diceToastTimer = null;
+    let dice3d = null;
+    const diceStack = { 4: 0, 6: 0, 8: 0, 10: 0, 12: 0, 20: 0, 100: 0 };
+    const DICE_ORDER = [4, 6, 8, 10, 12, 20, 100];
+
+    function ensureDice3D() {
+      if (dice3d) return dice3d;
+      if (!window.Dice3D || !diceCanvas) return null;
+      dice3d = new window.Dice3D({
+        canvas: diceCanvas,
+        onSettled: (text) => {
+          if (text) showDiceResult(text);
+          btnDiceRoll.disabled = totalStacked() === 0;
+        },
+        onCleared: () => {
+          btnDiceRoll.disabled = totalStacked() === 0 || (dice3d && dice3d.isBusy());
+        },
+      });
+      return dice3d;
+    }
+
+    window.addEventListener("dice3d-ready", () => { ensureDice3D(); });
+    if (window.Dice3D) ensureDice3D();
+
+    function setTokenOpen(open) {
+      trayWrap.classList.toggle("token-open", open);
+      btnToken.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) setDiceOpen(false);
+    }
+
+    function setDiceOpen(open) {
+      trayWrap.classList.toggle("dice-open", open);
+      btnDice.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) setTokenOpen(false);
+    }
+
+    function totalStacked() {
+      return DICE_ORDER.reduce((s, n) => s + diceStack[n], 0);
+    }
+
+    function diceBusy() {
+      return !!(dice3d && dice3d.isBusy());
+    }
+
+    function renderDiceCounts() {
+      DICE_ORDER.forEach((sides) => {
+        const el = dicePop.querySelector('[data-count-for="' + sides + '"]');
+        if (!el) return;
+        const n = diceStack[sides];
+        el.textContent = String(n);
+        el.classList.toggle("on", n > 0);
+      });
+      const empty = totalStacked() === 0;
+      btnDiceRoll.disabled = empty || diceBusy();
+      btnDiceClear.disabled = empty;
+    }
+
+    function addDie(sides) {
+      if (!diceStack.hasOwnProperty(sides)) return;
+      diceStack[sides] += 1;
+      renderDiceCounts();
+    }
+
+    function clearDiceStack() {
+      DICE_ORDER.forEach((s) => { diceStack[s] = 0; });
+      renderDiceCounts();
+    }
+
+    function showDiceResult(text) {
+      diceToast.textContent = text;
+      diceToast.classList.add("show");
+      clearTimeout(diceToastTimer);
+      diceToastTimer = setTimeout(() => diceToast.classList.remove("show"), 4500);
+    }
+
+    function rollStacked() {
+      if (diceBusy()) return;
+      const entries = [];
+      DICE_ORDER.forEach((sides) => {
+        for (let i = 0; i < diceStack[sides]; i++) {
+          entries.push({ sides: sides });
+        }
+      });
+      if (!entries.length) return;
+      clearDiceStack();
+      setDiceOpen(false);
+      btnDiceRoll.disabled = true;
+      const engine = ensureDice3D();
+      const started = engine && engine.roll(entries);
+      if (!started) {
+        btnDiceRoll.disabled = totalStacked() === 0;
+      }
+    }
+
+    btnDice.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setDiceOpen(!trayWrap.classList.contains("dice-open"));
+    });
+
+    btnToken.addEventListener("click", (e) => {
+      e.stopPropagation();
+      setTokenOpen(!trayWrap.classList.contains("token-open"));
+    });
+
+    dicePop.addEventListener("click", (e) => {
+      const die = e.target.closest("button.die[data-sides]");
+      if (die) {
+        addDie(Number(die.dataset.sides));
+        return;
+      }
+    });
+
+    tokenPop.addEventListener("pointerdown", (e) => {
+      const swatch = e.target.closest(".token-swatch[data-color]");
+      if (!swatch || e.button !== 0) return;
+      e.preventDefault();
+      e.stopPropagation();
+      startTraySpawn(swatch.dataset.color, e, swatch);
+    });
+
+    btnDiceRoll.addEventListener("click", (e) => {
+      e.stopPropagation();
+      rollStacked();
+    });
+
+    btnDiceClear.addEventListener("click", (e) => {
+      e.stopPropagation();
+      clearDiceStack();
+    });
+
+    document.addEventListener("pointerdown", (e) => {
+      if (traySpawn) return;
+      const diceOpen = trayWrap.classList.contains("dice-open");
+      const tokenOpen = trayWrap.classList.contains("token-open");
+      if (!diceOpen && !tokenOpen) return;
+      if (trayWrap.contains(e.target)) return;
+      if (diceOpen) setDiceOpen(false);
+      if (tokenOpen) setTokenOpen(false);
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      if (traySpawn) endTraySpawn(null, { cancel: true });
+      deselectToken();
+      setDiceOpen(false);
+      setTokenOpen(false);
+    });
+
+    renderDiceCounts();
+    (async function loadRoom() {
+      try {
+        const res = await fetch("/api/rooms/" + encodeURIComponent(slug), {
+          cache: "no-store",
+          credentials: "same-origin",
+        });
+        if (res.status === 401) { location.href = "/login"; return; }
+        if (res.status === 404) {
+          statusEl.textContent = "Комната не найдена.";
+          statusEl.className = "status error";
+          return;
+        }
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const meta = await res.json();
+        const name = (meta && meta.name) || slug;
+        nameEl.textContent = name;
+        document.title = name + " — комната";
+        roomMeta = meta;
+        metaLoaded = true;
+        tryInitBoard();
+      } catch (e) {
+        statusEl.textContent = "Не удалось загрузить комнату.";
+        statusEl.className = "status error";
+      }
+    })();
+  </script>
+</body>
+</html>

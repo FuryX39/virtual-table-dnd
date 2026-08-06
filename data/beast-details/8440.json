@@ -1,0 +1,33 @@
+{
+  "id": "8440",
+  "title": "Медоносная пчела Полленелла",
+  "titleEn": "Pollenella the Honeybee",
+  "cr": "0",
+  "crValue": 0.0,
+  "size": "Крошечный",
+  "type": "Зверь",
+  "alignment": "без мировоззрения, именной НИП",
+  "sizeTypeAlignment": "Крошечный? Зверь, без мировоззрения, именной НИП",
+  "npc": true,
+  "sources": [
+    "The Wild Beyond The Witchlight: A Feywild Adventure"
+  ],
+  "source": "The Wild Beyond The Witchlight: A Feywild Adventure",
+  "params": {
+    "Класс Доспеха": "13",
+    "Хиты": "1 (1к4 - 1)",
+    "Скорость": "5 футов, летая 30 футов",
+    "-5": ")Лов16 (+3)Тел8 (-1)Инт1 (-5)Мдр10 (+0)Хар1 (-5)",
+    "Чувства": "пассивное Восприятие 10",
+    "Опасность": "0 (0 или 10 опыта)",
+    "Бонус мастерства +2": ""
+  },
+  "sections": [
+    {
+      "title": "Действия",
+      "html": "<div><p><em><strong>Жало</strong>. Рукопашная атака оружием</em>: +5 к попаданию, досягаемость 5 футов, одна цель. <em>Попадание</em>: 3 колющего урона.</p></div>"
+    }
+  ],
+  "image": null,
+  "link": "https://dnd.su/bestiary/8440-pollenella-the-honeybee/"
+}

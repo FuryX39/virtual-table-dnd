@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Скарлакс Клеттиншиаллор — лор</title>
+  <style>
+    :root {
+      --bg: #141210;
+      --surface: #1e1a17;
+      --text: #e8e2d9;
+      --muted: #9a9187;
+      --accent: #c45c3e;
+      --border: #3a332c;
+      --fill: #26211c;
+      --white: #f5efe6;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Georgia, "Times New Roman", serif;
+      line-height: 1.65;
+    }
+
+    button, input, select { font: inherit; color: inherit; }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      padding: 0.75rem 1.5rem;
+      background: rgba(20, 18, 16, 0.94);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: normal;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.55rem 0.85rem;
+      font-family: system-ui, sans-serif;
+      font-size: 0.85rem;
+    }
+
+    .nav a { color: var(--accent); text-decoration: none; }
+    .nav a:hover { text-decoration: underline; }
+    .nav a.current { color: var(--text); pointer-events: none; }
+
+    .nav button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--fill);
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 0.35rem 0.55rem;
+      cursor: pointer;
+    }
+
+    .nav button:hover { color: var(--white); border-color: var(--accent); }
+
+    .nav button.active {
+      color: var(--white);
+      border-color: var(--accent);
+      background: rgba(196, 92, 62, 0.22);
+    }
+
+    .mode-toggle {
+      display: inline-flex;
+      gap: 0.25rem;
+      margin-left: 0.25rem;
+    }
+
+    body.mode-read .edit-only { display: none !important; }
+
+    body.mode-read .block {
+      padding-left: 0;
+      border-color: transparent;
+      background: transparent;
+    }
+
+    body.mode-read .block:hover,
+    body.mode-read .block:focus-within {
+      border-color: transparent;
+      background: transparent;
+    }
+
+    body.mode-read .status { display: none; }
+
+    main {
+      max-width: 52rem;
+      margin: 0 auto;
+      padding: 1.5rem 1.5rem 5rem;
+    }
+
+    .status {
+      font-family: system-ui, sans-serif;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+
+    .status.ok { color: #9bbb7a; }
+
+    .format-bar {
+      position: sticky;
+      top: 3.4rem;
+      z-index: 15;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      padding: 0.55rem 0;
+      margin-bottom: 0.75rem;
+      background: rgba(20, 18, 16, 0.96);
+      border-bottom: 1px solid var(--border);
+      font-family: system-ui, sans-serif;
+    }
+
+    .format-bar button,
+    .format-bar select {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--fill);
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 0.3rem 0.5rem;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+
+    .format-bar button:hover,
+    .format-bar select:hover {
+      color: var(--white);
+      border-color: var(--accent);
+    }
+
+    .blocks {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+
+    .block {
+      position: relative;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      padding: 0.35rem 0.45rem 0.35rem 2.1rem;
+      transition: border-color 0.12s, background 0.12s;
+    }
+
+    .block:hover,
+    .block:focus-within {
+      border-color: var(--border);
+      background: rgba(30, 26, 23, 0.55);
+    }
+
+    .block-handle {
+      position: absolute;
+      left: 0.25rem;
+      top: 0.45rem;
+      width: 1.4rem;
+      height: 1.4rem;
+      border: 1px solid var(--border);
+      background: var(--fill);
+      color: var(--muted);
+      border-radius: 3px;
+      cursor: grab;
+      font-family: system-ui, sans-serif;
+      font-size: 0.75rem;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      user-select: none;
+    }
+
+    .block-handle:active { cursor: grabbing; }
+
+    .block-actions {
+      position: absolute;
+      right: 0.35rem;
+      top: 0.35rem;
+      display: none;
+      gap: 0.2rem;
+      font-family: system-ui, sans-serif;
+    }
+
+    .block:hover .block-actions,
+    .block:focus-within .block-actions { display: flex; }
+
+    .block-actions button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--fill);
+      color: var(--muted);
+      border-radius: 3px;
+      width: 1.55rem;
+      height: 1.55rem;
+      cursor: pointer;
+      font-size: 0.75rem;
+      line-height: 1;
+    }
+
+    .block-actions button:hover { color: var(--white); border-color: var(--accent); }
+    .block-actions button.danger:hover { color: #e88; border-color: #a55; }
+
+    .block-text,
+    .block-quote,
+    .block-list,
+    .block-table,
+    .block-heading {
+      outline: none;
+      min-height: 1.4em;
+    }
+
+    .block-heading {
+      font-weight: normal;
+      color: var(--white);
+      margin: 0.2rem 0;
+    }
+
+    .block-heading[data-level="1"] { font-size: 1.85rem; letter-spacing: 0.02em; }
+    .block-heading[data-level="2"] { font-size: 1.4rem; color: var(--accent); }
+    .block-heading[data-level="3"] { font-size: 1.15rem; color: var(--good, #d4c08a); }
+
+    .block-text p { margin: 0 0 0.65rem; }
+    .block-text p:last-child { margin-bottom: 0; }
+
+    .block-quote {
+      border-left: 3px solid var(--accent);
+      padding: 0.25rem 0 0.25rem 0.9rem;
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .block-list ul,
+    .block-list ol {
+      margin: 0.2rem 0;
+      padding-left: 1.3rem;
+    }
+
+    .block-table table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.95rem;
+    }
+
+    .block-table th,
+    .block-table td {
+      border: 1px solid var(--border);
+      padding: 0.35rem 0.5rem;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .block-table th { background: var(--fill); color: var(--white); }
+
+    .block-hr {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 0.8rem 0;
+    }
+
+    .block-image img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      border-radius: 4px;
+    }
+
+    .block-image .img-empty {
+      color: var(--muted);
+      font-family: system-ui, sans-serif;
+      font-size: 0.85rem;
+      padding: 1rem;
+      border: 1px dashed var(--border);
+      border-radius: 4px;
+    }
+
+    .block-image .img-meta {
+      display: grid;
+      gap: 0.35rem;
+      margin-top: 0.55rem;
+      font-family: system-ui, sans-serif;
+    }
+
+    .block-image input {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--fill);
+      border-radius: 4px;
+      padding: 0.35rem 0.5rem;
+      font-size: 0.8rem;
+      color: var(--text);
+    }
+
+    .block-image .img-tools {
+      display: flex;
+      gap: 0.4rem;
+      align-items: center;
+    }
+
+    .block-image .img-tools button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--fill);
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 0.3rem 0.55rem;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+
+    .block-image .img-tools button:hover {
+      color: var(--white);
+      border-color: var(--accent);
+    }
+
+    .block-image .caption {
+      margin-top: 0.35rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .add-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: 1.25rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+      font-family: system-ui, sans-serif;
+    }
+
+    .add-row button {
+      appearance: none;
+      border: 1px dashed var(--border);
+      background: transparent;
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 0.4rem 0.65rem;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+
+    .add-row button:hover {
+      color: var(--white);
+      border-color: var(--accent);
+      border-style: solid;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.55rem 0.85rem;
+      border-radius: 6px;
+      font-family: system-ui, sans-serif;
+      font-size: 0.85rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 50;
+    }
+
+    .toast.show { opacity: 1; }
+
+    .block.is-dragging { opacity: 0.35; }
+    .block.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+    .block.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
+
+    .drag-ghost {
+      position: fixed;
+      z-index: 100;
+      pointer-events: none;
+      opacity: 0.9;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      background: var(--surface);
+      border: 1px solid var(--accent);
+      border-radius: 6px;
+    }
+
+    body.is-block-dragging { cursor: grabbing; user-select: none; }
+
+    code {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 0.9em;
+      background: var(--fill);
+      padding: 0.05em 0.3em;
+      border-radius: 3px;
+    }
+
+    @media (max-width: 640px) {
+      header { padding: 0.65rem 1rem; }
+      main { padding: 1rem 1rem 4rem; }
+      .format-bar { top: 4.2rem; }
+      .block { padding-right: 0.35rem; }
+    }
+  </style>
+</head>
+<body class="mode-read">
+  <header>
+    <h1>Лор · Скарлакс Клеттиншиаллор</h1>
+    <div class="nav">
+      <a href="lore.html" class="current">Лор</a>
+      <a href="sheet.html">Лист</a>
+      <a href="spells.html">Заклинания</a>
+      <div class="mode-toggle" role="group" aria-label="Режим">
+        <button type="button" id="btn-mode-read" class="active" data-mode="read">Чтение</button>
+        <button type="button" id="btn-mode-edit" data-mode="edit">Редактирование</button>
+      </div>
+      <button type="button" id="btn-save" class="edit-only">Сохранить</button>
+      <button type="button" id="btn-reset" class="edit-only">Сброс</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="status edit-only" id="status">Редактор блоков · правки хранятся в браузере</div>
+
+    <div class="format-bar edit-only" id="format-bar">
+      <button type="button" data-cmd="bold" title="Жирный"><b>B</b></button>
+      <button type="button" data-cmd="italic" title="Курсив"><i>I</i></button>
+      <button type="button" data-cmd="underline" title="Подчёркнутый"><u>U</u></button>
+      <button type="button" data-cmd="strikeThrough" title="Зачёркнутый"><s>S</s></button>
+      <button type="button" data-cmd="removeFormat" title="Сбросить стиль">✕</button>
+      <select id="heading-level" title="Уровень заголовка">
+        <option value="1">H1</option>
+        <option value="2" selected>H2</option>
+        <option value="3">H3</option>
+      </select>
+    </div>
+
+    <div class="blocks" id="blocks"></div>
+
+    <div class="add-row edit-only">
+      <button type="button" data-add="text">+ Текст</button>
+      <button type="button" data-add="heading">+ Заголовок</button>
+      <button type="button" data-add="quote">+ Цитата</button>
+      <button type="button" data-add="list">+ Список</button>
+      <button type="button" data-add="hr">+ Линия</button>
+      <button type="button" data-add="image">+ Картинка</button>
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="application/json" id="default-blocks">__DEFAULT_BLOCKS_JSON__</script>
+  <script>
+    const STORAGE_KEY = "scarlax-lore-blocks-v1";
+    const MODE_KEY = "scarlax-lore-mode-v1";
+    const defaultBlocks = JSON.parse(document.getElementById("default-blocks").textContent);
+    let state = [];
+    let activeBlockId = null;
+    let saveTimer = null;
+    let mode = "read";
+
+    const el = {
+      blocks: document.getElementById("blocks"),
+      status: document.getElementById("status"),
+      toast: document.getElementById("toast"),
+      headingLevel: document.getElementById("heading-level"),
+      btnRead: document.getElementById("btn-mode-read"),
+      btnEdit: document.getElementById("btn-mode-edit"),
+    };
+
+    function isEdit() {
+      return mode === "edit";
+    }
+
+    function setMode(next, { persist = true } = {}) {
+      if (next !== "read" && next !== "edit") return;
+      if (mode === "edit" && next === "read") {
+        syncFromDom();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+      mode = next;
+      document.body.classList.toggle("mode-read", mode === "read");
+      document.body.classList.toggle("mode-edit", mode === "edit");
+      el.btnRead.classList.toggle("active", mode === "read");
+      el.btnEdit.classList.toggle("active", mode === "edit");
+      if (persist) localStorage.setItem(MODE_KEY, mode);
+      render();
+      if (mode === "edit") setStatus("Режим редактирования · автосохранение в браузере", false);
+      else setStatus("Режим чтения", false);
+    }
+
+    function uid() {
+      return "b-" + Math.random().toString(16).slice(2, 12);
+    }
+
+    function setStatus(text, ok) {
+      el.status.textContent = text;
+      el.status.classList.toggle("ok", !!ok);
+    }
+
+    function showToast(text) {
+      el.toast.textContent = text;
+      el.toast.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.toast.classList.remove("show"), 1600);
+    }
+
+    function scheduleSave() {
+      if (!isEdit()) return;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        syncFromDom();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        setStatus("Автосохранено", true);
+      }, 450);
+    }
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length) {
+            state = parsed;
+            setStatus("Загружено из браузера", true);
+            return;
+          }
+        }
+      } catch (_) {}
+      state = structuredClone(defaultBlocks);
+      setStatus("Исходный лор · можно править блоками", false);
+    }
+
+    function syncFromDom() {
+      const next = [];
+      el.blocks.querySelectorAll(".block").forEach((node) => {
+        const id = node.dataset.id;
+        const type = node.dataset.type;
+        const prev = state.find((b) => b.id === id) || {};
+        const block = { ...prev, id, type };
+        if (type === "hr") {
+          // nothing
+        } else if (type === "heading") {
+          const head = node.querySelector(".block-heading");
+          block.level = Number(head?.dataset.level || 2);
+          block.html = head?.innerHTML || "";
+        } else if (type === "text") {
+          block.html = node.querySelector(".block-text")?.innerHTML || "<p></p>";
+        } else if (type === "quote") {
+          block.html = node.querySelector(".block-quote")?.innerHTML || "";
+        } else if (type === "list") {
+          block.html = node.querySelector(".block-list")?.innerHTML || "<ul><li></li></ul>";
+        } else if (type === "table") {
+          block.html = node.querySelector(".block-table")?.innerHTML || "<table></table>";
+        } else if (type === "image") {
+          block.src = node.querySelector("img")?.getAttribute("src")
+            || node.querySelector('[data-k="src"]')?.value
+            || "";
+          block.alt = node.querySelector('[data-k="alt"]')?.value || "";
+          block.caption = node.querySelector('[data-k="caption"]')?.value || "";
+        }
+        next.push(block);
+      });
+      if (next.length) state = next;
+    }
+
+    function escapeAttr(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;");
+    }
+
+    function blockHtml(b) {
+      const edit = isEdit();
+      const editable = edit ? ' contenteditable="true" spellcheck="true"' : "";
+      const actions = edit ? `
+        <div class="block-actions">
+          <button type="button" data-up title="Выше">↑</button>
+          <button type="button" data-down title="Ниже">↓</button>
+          <button type="button" class="danger" data-del title="Удалить">×</button>
+        </div>` : "";
+      const handle = edit
+        ? `<button type="button" class="block-handle" data-drag title="Перетащить">⋮⋮</button>`
+        : "";
+
+      if (b.type === "hr") {
+        return `<div class="block" data-id="${escapeAttr(b.id)}" data-type="hr">${handle}${actions}<hr class="block-hr"></div>`;
+      }
+
+      if (b.type === "heading") {
+        const level = b.level || 2;
+        return `<div class="block" data-id="${escapeAttr(b.id)}" data-type="heading">${handle}${actions}
+          <div class="block-heading" data-level="${level}"${editable}>${b.html || ""}</div>
+        </div>`;
+      }
+
+      if (b.type === "quote") {
+        return `<div class="block" data-id="${escapeAttr(b.id)}" data-type="quote">${handle}${actions}
+          <div class="block-quote"${editable}>${b.html || ""}</div>
+        </div>`;
+      }
+
+      if (b.type === "list") {
+        return `<div class="block" data-id="${escapeAttr(b.id)}" data-type="list">${handle}${actions}
+          <div class="block-list"${editable}>${b.html || "<ul><li></li></ul>"}</div>
+        </div>`;
+      }
+
+      if (b.type === "table") {
+        return `<div class="block" data-id="${escapeAttr(b.id)}" data-type="table">${handle}${actions}
+          <div class="block-table"${edit ? ' contenteditable="true"' : ""}>${b.html || "<table><tr><th></th></tr></table>"}</div>
+        </div>`;
+      }
+
+      if (b.type === "image") {
+        const src = b.src || "";
+        const caption = b.caption || "";
+        return `<div class="block" data-id="${escapeAttr(b.id)}" data-type="image">${handle}${actions}
+          <div class="block-image">
+            ${src
+              ? `<img src="${escapeAttr(src)}" alt="${escapeAttr(b.alt || "")}">`
+              : (edit
+                ? `<div class="img-empty">Нет изображения — загрузите файл или вставьте URL</div>`
+                : "")}
+            ${caption ? `<div class="caption">${escapeAttr(caption)}</div>` : ""}
+            ${edit ? `<div class="img-meta">
+              <div class="img-tools">
+                <input type="file" accept="image/*" data-file hidden>
+                <button type="button" data-pick-file>Загрузить файл</button>
+              </div>
+              <input data-k="src" placeholder="Или URL картинки" value="${escapeAttr(src)}">
+              <input data-k="alt" placeholder="Alt" value="${escapeAttr(b.alt || "")}">
+              <input data-k="caption" placeholder="Подпись под картинкой" value="${escapeAttr(caption)}">
+            </div>` : ""}
+          </div>
+        </div>`;
+      }
+
+      return `<div class="block" data-id="${escapeAttr(b.id)}" data-type="text">${handle}${actions}
+        <div class="block-text"${editable}>${b.html || "<p></p>"}</div>
+      </div>`;
+    }
+
+    function render() {
+      el.blocks.innerHTML = state.map(blockHtml).join("");
+      bindBlockEvents();
+    }
+
+    function moveBlock(id, dir) {
+      syncFromDom();
+      const i = state.findIndex((b) => b.id === id);
+      if (i < 0) return;
+      const j = i + dir;
+      if (j < 0 || j >= state.length) return;
+      const tmp = state[i];
+      state[i] = state[j];
+      state[j] = tmp;
+      render();
+      scheduleSave();
+    }
+
+    function deleteBlock(id) {
+      syncFromDom();
+      if (state.length <= 1) {
+        state = [{ id: uid(), type: "text", html: "<p></p>" }];
+      } else {
+        state = state.filter((b) => b.id !== id);
+      }
+      render();
+      scheduleSave();
+    }
+
+    function addBlock(type) {
+      syncFromDom();
+      const block = { id: uid(), type };
+      if (type === "heading") { block.level = 2; block.html = "Новый заголовок"; }
+      else if (type === "text") { block.html = "<p>Новый текст</p>"; }
+      else if (type === "quote") { block.html = "Цитата"; }
+      else if (type === "list") { block.html = "<ul><li>Пункт</li></ul>"; }
+      else if (type === "image") { block.src = ""; block.alt = ""; block.caption = ""; }
+      state.push(block);
+      render();
+      scheduleSave();
+      const node = el.blocks.querySelector(`[data-id="${block.id}"] [contenteditable], [data-id="${block.id}"] input`);
+      node?.focus?.();
+    }
+
+    function bindBlockEvents() {
+      if (!isEdit()) return;
+      el.blocks.querySelectorAll(".block").forEach((block) => {
+        const id = block.dataset.id;
+
+        block.querySelector("[data-up]")?.addEventListener("click", () => moveBlock(id, -1));
+        block.querySelector("[data-down]")?.addEventListener("click", () => moveBlock(id, 1));
+        block.querySelector("[data-del]")?.addEventListener("click", () => {
+          if (confirm("Удалить блок?")) deleteBlock(id);
+        });
+
+        block.querySelectorAll("[contenteditable]").forEach((ed) => {
+          ed.addEventListener("focus", () => {
+            activeBlockId = id;
+            if (block.dataset.type === "heading") {
+              el.headingLevel.value = String(block.querySelector(".block-heading")?.dataset.level || 2);
+            }
+          });
+          ed.addEventListener("input", scheduleSave);
+        });
+
+        if (block.dataset.type === "image") {
+          const fileInput = block.querySelector("[data-file]");
+          block.querySelector("[data-pick-file]")?.addEventListener("click", () => fileInput?.click());
+          fileInput?.addEventListener("change", () => {
+            const file = fileInput.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+              syncFromDom();
+              const b = state.find((x) => x.id === id);
+              if (!b) return;
+              b.src = String(reader.result || "");
+              render();
+              scheduleSave();
+            };
+            reader.readAsDataURL(file);
+          });
+          block.querySelectorAll("input[data-k]").forEach((input) => {
+            input.addEventListener("change", () => {
+              syncFromDom();
+              const b = state.find((x) => x.id === id);
+              if (!b) return;
+              if (input.dataset.k === "src") b.src = input.value.trim();
+              if (input.dataset.k === "alt") b.alt = input.value;
+              if (input.dataset.k === "caption") b.caption = input.value;
+              render();
+              scheduleSave();
+            });
+          });
+        }
+      });
+    }
+
+    function execFormat(cmd) {
+      document.execCommand(cmd, false, null);
+      scheduleSave();
+    }
+
+    document.getElementById("format-bar").addEventListener("click", (e) => {
+      if (!isEdit()) return;
+      const btn = e.target.closest("button[data-cmd]");
+      if (!btn) return;
+      e.preventDefault();
+      execFormat(btn.dataset.cmd);
+    });
+
+    el.headingLevel.addEventListener("change", () => {
+      if (!isEdit() || !activeBlockId) return;
+      const block = el.blocks.querySelector(`.block[data-id="${activeBlockId}"][data-type="heading"]`);
+      const head = block?.querySelector(".block-heading");
+      if (!head) return;
+      head.dataset.level = el.headingLevel.value;
+      scheduleSave();
+    });
+
+    document.querySelector(".add-row").addEventListener("click", (e) => {
+      if (!isEdit()) return;
+      const btn = e.target.closest("[data-add]");
+      if (!btn) return;
+      addBlock(btn.dataset.add);
+    });
+
+    el.btnRead.addEventListener("click", () => setMode("read"));
+    el.btnEdit.addEventListener("click", () => setMode("edit"));
+
+    document.getElementById("btn-save").addEventListener("click", () => {
+      if (!isEdit()) return;
+      syncFromDom();
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      setStatus("Сохранено локально", true);
+      showToast("Сохранено");
+    });
+
+    document.getElementById("btn-reset").addEventListener("click", () => {
+      if (!isEdit()) return;
+      if (!confirm("Сбросить лор к исходному содержимому?")) return;
+      localStorage.removeItem(STORAGE_KEY);
+      state = structuredClone(defaultBlocks);
+      render();
+      setStatus("Сброшено к исходному", true);
+      showToast("Сброшено");
+    });
+
+    (function initDrag() {
+      let drag = null;
+
+      const onMove = (e) => {
+        if (!drag) return;
+        const x = e.clientX, y = e.clientY;
+        if (!drag.active) {
+          if (Math.hypot(x - drag.startX, y - drag.startY) < 6) return;
+          drag.active = true;
+          document.body.classList.add("is-block-dragging");
+          drag.el.classList.add("is-dragging");
+          const rect = drag.el.getBoundingClientRect();
+          drag.offsetX = drag.startX - rect.left;
+          drag.offsetY = drag.startY - rect.top;
+          const ghost = drag.el.cloneNode(true);
+          ghost.classList.add("drag-ghost");
+          ghost.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+          ghost.style.width = rect.width + "px";
+          ghost.style.left = rect.left + "px";
+          ghost.style.top = rect.top + "px";
+          document.body.appendChild(ghost);
+          drag.ghost = ghost;
+        }
+        if (drag.ghost) {
+          drag.ghost.style.left = (x - drag.offsetX) + "px";
+          drag.ghost.style.top = (y - drag.offsetY) + "px";
+        }
+        el.blocks.querySelectorAll(".block.drop-before, .block.drop-after").forEach((n) => {
+          n.classList.remove("drop-before", "drop-after");
+        });
+        drag.over = null;
+        const under = document.elementFromPoint(x, y);
+        const over = under?.closest?.(".block");
+        if (!over || over === drag.el) return;
+        const rect = over.getBoundingClientRect();
+        const after = y > rect.top + rect.height / 2;
+        over.classList.add(after ? "drop-after" : "drop-before");
+        drag.over = over;
+        drag.insertAfter = after;
+      };
+
+      const onUp = () => {
+        if (!drag) return;
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onUp);
+        const { active, el: node, over, insertAfter, ghost } = drag;
+        if (ghost) ghost.remove();
+        node.classList.remove("is-dragging");
+        document.body.classList.remove("is-block-dragging");
+        el.blocks.querySelectorAll(".block.drop-before, .block.drop-after").forEach((n) => {
+          n.classList.remove("drop-before", "drop-after");
+        });
+        if (active && over) {
+          if (insertAfter) el.blocks.insertBefore(node, over.nextSibling);
+          else el.blocks.insertBefore(node, over);
+          syncFromDom();
+          scheduleSave();
+        }
+        drag = null;
+      };
+
+      el.blocks.addEventListener("pointerdown", (e) => {
+        if (!isEdit()) return;
+        if (e.button !== 0) return;
+        const handle = e.target.closest?.("[data-drag]");
+        if (!handle) return;
+        const block = handle.closest(".block");
+        if (!block) return;
+        e.preventDefault();
+        drag = {
+          el: block,
+          startX: e.clientX,
+          startY: e.clientY,
+          active: false,
+          ghost: null,
+          over: null,
+          insertAfter: false,
+          offsetX: 0,
+          offsetY: 0,
+        };
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onUp);
+      });
+    })();
+
+    window.addEventListener("keydown", (e) => {
+      if (!isEdit()) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        syncFromDom();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        setStatus("Сохранено локально", true);
+        showToast("Сохранено");
+      }
+    });
+
+    load();
+    const savedMode = localStorage.getItem(MODE_KEY);
+    setMode(savedMode === "edit" ? "edit" : "read", { persist: false });
+  </script>
+</body>
+</html>

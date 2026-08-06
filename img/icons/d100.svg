@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <path d="M20 12 L36 24 L36 40 L20 52 L4 40 L4 24 Z" fill="#2f4f6b" stroke="#c5d8e8" stroke-width="1.8" stroke-linejoin="round"/>
+  <path d="M44 12 L60 24 L60 40 L44 52 L28 40 L28 24 Z" fill="#7a5aa3" stroke="#e4d6f5" stroke-width="1.8" stroke-linejoin="round"/>
+  <text x="20" y="35" text-anchor="middle" fill="#fff8f0" font-family="system-ui,Segoe UI,sans-serif" font-size="10" font-weight="700">00</text>
+  <text x="44" y="35" text-anchor="middle" fill="#fff8f0" font-family="system-ui,Segoe UI,sans-serif" font-size="11" font-weight="700">10</text>
+</svg>

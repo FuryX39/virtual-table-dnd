@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <base href="/">
+  <title>Приглашение — D&D</title>
+  <style>
+    :root {
+      --bg: #141210;
+      --paper: #1c1916;
+      --surface: #201c18;
+      --text: #e8e2d9;
+      --muted: #9a9187;
+      --accent: #c45c3e;
+      --accent-2: #d98a4e;
+      --border: #3a332c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(900px 500px at 50% -10%, rgba(196, 92, 62, 0.14), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      font-family: system-ui, "Segoe UI", sans-serif;
+      padding: 1.5rem;
+    }
+    .box {
+      width: min(26rem, 100%);
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.75rem 1.5rem;
+    }
+    h1 {
+      margin: 0 0 0.35rem;
+      font-family: Georgia, serif;
+      font-weight: normal;
+      font-size: 1.5rem;
+      color: #f3ece2;
+    }
+    .sub { margin: 0 0 1.25rem; color: var(--muted); font-size: 0.95rem; }
+    .role {
+      display: inline-block;
+      margin: 0.25rem 0 1rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      color: var(--accent-2);
+      font-size: 0.82rem;
+    }
+    button, a.btn {
+      display: inline-block;
+      font: inherit;
+      cursor: pointer;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+      padding: 0.65rem 1rem;
+      text-decoration: none;
+      text-align: center;
+    }
+    button:hover, a.btn:hover { background: var(--accent-2); border-color: var(--accent-2); }
+    button:disabled { opacity: 0.6; cursor: default; }
+    .err { color: #e07a7a; margin-top: 0.85rem; font-size: 0.9rem; }
+    .hint { margin-top: 1rem; color: var(--muted); font-size: 0.82rem; }
+    .hint a { color: var(--accent-2); }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1 id="title">Приглашение</h1>
+    <p class="sub" id="sub">Загрузка…</p>
+    <div class="role" id="role" hidden></div>
+    <button type="button" id="btn-join" hidden>Войти в комнату</button>
+    <a class="btn" id="btn-login" href="/login" hidden>Войти в аккаунт</a>
+    <div class="err" id="err"></div>
+    <p class="hint"><a href="/">← На главную</a></p>
+  </div>
+  <script>
+    const parts = location.pathname.split("/").filter(Boolean);
+    const token = decodeURIComponent(parts[1] || "");
+    const title = document.getElementById("title");
+    const sub = document.getElementById("sub");
+    const roleEl = document.getElementById("role");
+    const btnJoin = document.getElementById("btn-join");
+    const btnLogin = document.getElementById("btn-login");
+    const err = document.getElementById("err");
+
+    const ROLE_LABEL = { master: "Мастер", player: "Игрок" };
+
+    function roleLabel(r) {
+      return ROLE_LABEL[r] || r || "Игрок";
+    }
+
+    (async function boot() {
+      if (!token) {
+        sub.textContent = "Ссылка повреждена.";
+        return;
+      }
+
+      let me = null;
+      try {
+        const r = await fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" });
+        const d = await r.json();
+        me = d.user;
+      } catch (_) { /* */ }
+
+      let preview;
+      try {
+        const res = await fetch("/api/invites/" + encodeURIComponent(token), { cache: "no-store" });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Приглашение недействительно");
+        preview = data;
+      } catch (e) {
+        sub.textContent = e.message || String(e);
+        return;
+      }
+
+      title.textContent = preview.roomName || "Комната";
+      sub.textContent = "Вас пригласили в комнату";
+      roleEl.hidden = false;
+      roleEl.textContent = "Роль: " + roleLabel(preview.role);
+
+      if (!me) {
+        btnLogin.hidden = false;
+        btnLogin.href = "/login?next=" + encodeURIComponent(location.pathname);
+        sub.textContent = "Войдите в аккаунт, чтобы принять приглашение.";
+        return;
+      }
+
+      btnJoin.hidden = false;
+      btnJoin.addEventListener("click", async () => {
+        err.textContent = "";
+        btnJoin.disabled = true;
+        try {
+          const res = await fetch("/api/invites/" + encodeURIComponent(token) + "/accept", {
+            method: "POST",
+            credentials: "same-origin",
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+          location.href = "/rooms/" + encodeURIComponent(data.slug);
+        } catch (e) {
+          err.textContent = e.message || String(e);
+          btnJoin.disabled = false;
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

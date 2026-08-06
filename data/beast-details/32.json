@@ -1,0 +1,18 @@
+{
+  "id": "32",
+  "title": "Дэв",
+  "titleEn": "Deva",
+  "cr": "10",
+  "crValue": 10.0,
+  "size": "",
+  "type": "",
+  "alignment": "",
+  "sizeTypeAlignment": "",
+  "npc": false,
+  "sources": [],
+  "source": "",
+  "params": {},
+  "sections": [],
+  "image": "/img/bestiary/32.jpg",
+  "link": "https://dnd.su/bestiary/32-deva/"
+}

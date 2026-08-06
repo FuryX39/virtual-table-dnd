@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <base href="/">
+  <script src="/char.js"></script>
+  <title>Скарлакс Клеттиншиаллор — Markdown</title>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    :root {
+      --bg: #141210;
+      --surface: #1e1a17;
+      --text: #e8e2d9;
+      --muted: #9a9187;
+      --accent: #c45c3e;
+      --border: #3a332c;
+      --code-bg: #0f0d0b;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Georgia, "Times New Roman", serif;
+      line-height: 1.65;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      padding: 0.75rem 1.5rem;
+      background: rgba(20, 18, 16, 0.92);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: normal;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.55rem 0.85rem;
+      font-family: system-ui, sans-serif;
+      font-size: 0.85rem;
+    }
+
+    .nav a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    .nav a:hover {
+      text-decoration: underline;
+    }
+
+    .nav a.current {
+      color: var(--text);
+      pointer-events: none;
+    }
+
+    .nav label {
+      cursor: pointer;
+      color: var(--muted);
+      border: 1px solid var(--border);
+      background: #26211c;
+      border-radius: 4px;
+      padding: 0.35rem 0.55rem;
+    }
+
+    .nav label:hover {
+      color: #f5efe6;
+      border-color: var(--accent);
+    }
+
+    .nav input[type="file"] {
+      display: none;
+    }
+
+    main {
+      max-width: 52rem;
+      margin: 0 auto;
+      padding: 2.5rem 1.5rem 4rem;
+    }
+
+    #status {
+      font-family: system-ui, sans-serif;
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+    }
+
+    #status.error {
+      color: #e07a7a;
+    }
+
+    #content :is(h1, h2, h3, h4) {
+      line-height: 1.25;
+      font-weight: normal;
+      color: #f3ece2;
+    }
+
+    #content h1 {
+      font-size: 2rem;
+      margin: 0 0 1.5rem;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.75rem;
+    }
+
+    #content h2 {
+      font-size: 1.45rem;
+      margin: 2.5rem 0 1rem;
+      color: var(--accent);
+    }
+
+    #content h3 {
+      font-size: 1.15rem;
+      margin: 2rem 0 0.75rem;
+    }
+
+    #content p,
+    #content ul,
+    #content ol,
+    #content blockquote {
+      margin: 0 0 1rem;
+    }
+
+    #content strong {
+      color: #fff;
+      font-weight: 600;
+    }
+
+    #content a {
+      color: var(--accent);
+    }
+
+    #content hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 2rem 0;
+    }
+
+    #content blockquote {
+      margin-left: 0;
+      padding: 0.75rem 1rem;
+      border-left: 3px solid var(--accent);
+      background: var(--surface);
+      color: var(--muted);
+    }
+
+    #content code {
+      font-family: Consolas, monospace;
+      font-size: 0.9em;
+      background: var(--code-bg);
+      padding: 0.1em 0.35em;
+      border-radius: 3px;
+    }
+
+    #content pre {
+      overflow-x: auto;
+      background: var(--code-bg);
+      padding: 1rem;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+
+    #content pre code {
+      padding: 0;
+      background: none;
+    }
+
+    #content table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1.5rem 0;
+      font-size: 0.95rem;
+    }
+
+    #content th,
+    #content td {
+      border: 1px solid var(--border);
+      padding: 0.55rem 0.75rem;
+      text-align: left;
+      vertical-align: top;
+    }
+
+    #content th {
+      background: var(--surface);
+      color: #f3ece2;
+    }
+
+    #content tr:nth-child(even) td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    @media (max-width: 640px) {
+      main {
+        padding: 1.5rem 1rem 3rem;
+      }
+
+      #content table {
+        display: block;
+        overflow-x: auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Markdown · <span data-char-name>Скарлакс Клеттиншиаллор</span></h1>
+    <div class="nav">
+      <a data-home-link href="/">← Персонажи</a>
+      <a data-tab="lore">Лор</a>
+      <a data-tab="md" class="current">Markdown</a>
+      <a data-tab="sheet">Лист</a>
+      <a data-tab="spells">Заклинания</a>
+      <label for="file-input">Выбрать файл</label>
+      <input id="file-input" type="file" accept=".md,text/markdown">
+    </div>
+  </header>
+
+  <main>
+    <p id="status">Загрузка…</p>
+    <article id="content"></article>
+  </main>
+
+  <script>
+    let MD_FILE = null;
+    const statusEl = document.getElementById("status");
+    const contentEl = document.getElementById("content");
+    const fileInput = document.getElementById("file-input");
+
+    marked.setOptions({
+      gfm: true,
+      breaks: false,
+    });
+
+    function renderMarkdown(source, label) {
+      contentEl.innerHTML = marked.parse(source);
+      statusEl.textContent = label;
+      statusEl.classList.remove("error");
+      document.title = (contentEl.querySelector("h1")?.textContent || "Лор") + " — Markdown";
+    }
+
+    function showError(message) {
+      statusEl.textContent = message;
+      statusEl.classList.add("error");
+    }
+
+    async function loadFromUrl() {
+      const meta = await window.DND?.getMeta?.();
+      MD_FILE = meta && meta.mdFile;
+      if (!MD_FILE) {
+        contentEl.innerHTML = "";
+        statusEl.textContent =
+          "Для этого персонажа нет markdown-файла. Нажми «Выбрать файл», чтобы открыть .md вручную.";
+        statusEl.classList.remove("error");
+        return;
+      }
+      const response = await fetch(MD_FILE);
+      if (!response.ok) {
+        throw new Error("Не удалось загрузить " + MD_FILE);
+      }
+      const text = await response.text();
+      renderMarkdown(text, "Файл: " + MD_FILE);
+    }
+
+    function loadFromFile(file) {
+      const reader = new FileReader();
+      reader.onload = () => renderMarkdown(reader.result, "Файл: " + file.name);
+      reader.onerror = () => showError("Не удалось прочитать файл.");
+      reader.readAsText(file, "UTF-8");
+    }
+
+    fileInput.addEventListener("change", (event) => {
+      const file = event.target.files?.[0];
+      if (file) {
+        loadFromFile(file);
+      }
+    });
+
+    loadFromUrl().catch(() => {
+      showError(
+        "Не удалось открыть " + (MD_FILE || "markdown-файл") + " автоматически. " +
+        "Запустите serve.bat в этой папке или нажмите «Выбрать файл»."
+      );
+    });
+  </script>
+</body>
+</html>

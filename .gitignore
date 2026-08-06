@@ -1,0 +1,56 @@
+# Secrets / local env
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+*.egg-info/
+.eggs/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Postgres volume (docker compose)
+pgdata/
+
+# Local tooling / IDE / OS
+.tools/
+.cursor/
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Runtime / user data (Postgres is source of truth; folders are legacy / mounts)
+characters/
+rooms/
+backups/
+img/uploads/
+
+# Scraper / build caches
+data/_spell_cache/
+data/_bestiary_cache/
+data/_md_backup_restore/
+
+# Logs / temp
+*.log
+*.tmp
+*.temp
+.cache/

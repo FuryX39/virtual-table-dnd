@@ -1,0 +1,30 @@
+{
+  "id": "12703",
+  "title": "Студент консерватории",
+  "titleEn": "Conservatory Student",
+  "cr": "1/8",
+  "crValue": 0.125,
+  "size": "Средний",
+  "type": "Гуманоид (любая раса)",
+  "alignment": "",
+  "sizeTypeAlignment": "Средний? Гуманоид (любая раса)",
+  "npc": false,
+  "sources": [
+    "Keys from the Golden Vault"
+  ],
+  "source": "Keys from the Golden Vault",
+  "params": {
+    "Класс Доспеха": "11",
+    "Хиты": "4 (1к8)",
+    "Скорость": "30 футов",
+    "+0": ")Лов12 (+1)Тел11 (+0)Инт12 (+1)Мдр14 (+2)Хар16 (+3)",
+    "Навыки": "Выступление +7",
+    "Чувства": "пассивное Восприятие 12",
+    "Языки": "Любой 2",
+    "Опасность": "1/8 (25 опыта)",
+    "Бонус мастерства +2": ""
+  },
+  "sections": [],
+  "image": null,
+  "link": "https://dnd.su/bestiary/12703-conservatory-student/"
+}

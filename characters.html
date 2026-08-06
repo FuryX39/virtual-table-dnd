@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <base href="/">
+  <title>Персонажи — D&D</title>
+  <style>
+    :root {
+      --bg: #141210;
+      --paper: #1c1916;
+      --surface: #201c18;
+      --text: #e8e2d9;
+      --muted: #9a9187;
+      --accent: #c45c3e;
+      --accent-2: #d98a4e;
+      --border: #3a332c;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+
+    header {
+      padding: 2.5rem 1.5rem 1rem;
+      max-width: 60rem;
+      margin: 0 auto;
+    }
+
+    header h1 {
+      margin: 0 0 0.25rem;
+      font-family: Georgia, "Times New Roman", serif;
+      font-weight: normal;
+      letter-spacing: 0.02em;
+      font-size: 2rem;
+      color: #f3ece2;
+    }
+
+    .back {
+      display: inline-block;
+      margin-bottom: 0.75rem;
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+    }
+
+    .back:hover { color: var(--accent); }
+
+    header p { margin: 0; color: var(--muted); }
+
+    main {
+      max-width: 60rem;
+      margin: 0 auto;
+      padding: 1rem 1.5rem 4rem;
+    }
+
+    .create {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      margin: 1.25rem 0 2rem;
+      padding: 1rem;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .create input {
+      flex: 1 1 16rem;
+      min-width: 12rem;
+      padding: 0.6rem 0.75rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 1rem;
+    }
+
+    .create input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #26211c;
+      color: var(--text);
+      padding: 0.6rem 1rem;
+    }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    button.primary:hover { background: var(--accent-2); border-color: var(--accent-2); }
+    button:hover { border-color: var(--accent); }
+
+    .grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1rem;
+    }
+
+    .card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      flex: 0 1 18rem;
+      width: 18rem;
+      max-width: 100%;
+      padding: 1.1rem 1.1rem 1rem;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-family: Georgia, serif;
+      font-weight: normal;
+      font-size: 1.25rem;
+      color: #f3ece2;
+      padding-right: 1.5rem;
+    }
+
+    .card .slug {
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-family: Consolas, monospace;
+    }
+
+    .card .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin-top: auto;
+    }
+
+    .card .tabs a {
+      text-decoration: none;
+      font-size: 0.85rem;
+      padding: 0.35rem 0.6rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      color: var(--accent-2);
+      background: var(--surface);
+    }
+
+    .card .tabs a:hover { border-color: var(--accent); color: #f5efe6; }
+
+    .card .del {
+      position: absolute;
+      top: 0.6rem;
+      right: 0.6rem;
+      width: 1.7rem;
+      height: 1.7rem;
+      padding: 0;
+      line-height: 1;
+      border-radius: 6px;
+      color: var(--muted);
+      background: transparent;
+      border: 1px solid transparent;
+    }
+
+    .card .del:hover { color: #f0a0a0; border-color: #6b3a3a; background: #2a1f1c; }
+
+    .empty, .status {
+      color: var(--muted);
+      padding: 2rem 0;
+    }
+
+    .status.error { color: #e07a7a; }
+
+    .account {
+      float: right;
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+    .account button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      padding: 0.35rem 0.65rem;
+    }
+    .account button:hover { border-color: var(--accent); color: var(--text); }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="account" id="account"></div>
+    <a class="back" href="/">← На главную</a>
+    <h1>Персонажи</h1>
+    <p>Выбери персонажа или создай нового. Каждый живёт по адресу <code>/&lt;имя&gt;/</code>.</p>
+  </header>
+
+  <main>
+    <form class="create" id="create-form">
+      <input id="create-name" type="text" placeholder="Имя нового персонажа" maxlength="60" autocomplete="off">
+      <button type="submit" class="primary">Создать персонажа</button>
+    </form>
+
+    <div id="status" class="status">Загрузка…</div>
+    <div class="grid" id="grid" hidden></div>
+  </main>
+
+  <script src="/auth.js"></script>
+  <script>
+    const gridEl = document.getElementById("grid");
+    const statusEl = document.getElementById("status");
+    const form = document.getElementById("create-form");
+    const nameInput = document.getElementById("create-name");
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      }[c]));
+    }
+
+    const TABS = [
+      { tab: "sheet", label: "Лист" },
+      { tab: "lore", label: "Лор" },
+      { tab: "spells", label: "Заклинания" },
+      { tab: "md", label: "Markdown" },
+    ];
+
+    function cardHtml(ch) {
+      const slug = encodeURIComponent(ch.slug);
+      const tabs = TABS.map((t) =>
+        `<a href="/${slug}/${t.tab}">${t.label}</a>`
+      ).join("");
+      return `<div class="card" data-slug="${esc(ch.slug)}">
+        <button class="del" data-del title="Удалить персонажа">✕</button>
+        <h2>${esc(ch.name || ch.slug)}</h2>
+        <div class="slug">/${esc(ch.slug)}/</div>
+        <div class="tabs">${tabs}</div>
+      </div>`;
+    }
+
+    async function loadCharacters() {
+      try {
+        const res = await fetch("/api/characters", { cache: "no-store", credentials: "same-origin" });
+        if (res.status === 401) { location.href = "/login"; return; }
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        const list = Array.isArray(data.characters) ? data.characters : [];
+        if (!list.length) {
+          statusEl.textContent = "Пока нет персонажей. Создай первого выше.";
+          statusEl.className = "empty";
+          statusEl.hidden = false;
+          gridEl.hidden = true;
+          return;
+        }
+        gridEl.innerHTML = list.map(cardHtml).join("");
+        gridEl.hidden = false;
+        statusEl.hidden = true;
+      } catch (e) {
+        statusEl.textContent = "Не удалось загрузить список. Запусти сервер.";
+        statusEl.className = "status error";
+        statusEl.hidden = false;
+        console.error(e);
+      }
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = nameInput.value.trim();
+      if (!name) { nameInput.focus(); return; }
+      try {
+        const res = await fetch("/api/characters", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+        location.href = "/" + encodeURIComponent(data.slug) + "/sheet";
+      } catch (err) {
+        statusEl.hidden = false;
+        statusEl.textContent = "Не получилось создать: " + err.message;
+        statusEl.className = "status error";
+      }
+    });
+
+    gridEl.addEventListener("click", async (e) => {
+      const btn = e.target.closest("[data-del]");
+      if (!btn) return;
+      const card = btn.closest(".card");
+      const slug = card?.dataset.slug;
+      if (!slug) return;
+      const name = card.querySelector("h2")?.textContent || slug;
+      if (!confirm(`Удалить персонажа «${name}»? Лист и лор будут стёрты безвозвратно.`)) return;
+      try {
+        const res = await fetch("/api/characters/" + encodeURIComponent(slug), {
+          method: "DELETE",
+          credentials: "same-origin",
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        loadCharacters();
+      } catch (err) {
+        alert("Не удалось удалить: " + err.message);
+      }
+    });
+
+    (async function boot() {
+      const user = await window.DNDAuth.requireUser();
+      if (!user) return;
+      window.DNDAuth.mountAccountBar(user, document.getElementById("account"));
+      loadCharacters();
+    })();
+  </script>
+</body>
+</html>

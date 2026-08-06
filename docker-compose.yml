@@ -1,0 +1,41 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-dnd}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-dnd_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-dnd}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dnd} -d ${POSTGRES_DB:-dnd}"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+
+  web:
+    build: .
+    ports:
+      - "${PORT:-8080}:8080"
+    environment:
+      # Inside the compose network the DB host is always "db".
+      DATABASE_URL: postgresql://${POSTGRES_USER:-dnd}:${POSTGRES_PASSWORD:-dnd_dev_password}@db:5432/${POSTGRES_DB:-dnd}
+      SESSION_SECRET: ${SESSION_SECRET:-change-me-to-a-long-random-string}
+      PORT: "8080"
+      HTTPS: ${HTTPS:-0}
+    volumes:
+      # Persist uploads and keep live static files during local compose use
+      - ./img:/app/img
+      - ./characters:/app/characters:ro
+      - ./rooms:/app/rooms:ro
+      - ./data:/app/data:ro
+      - ./text:/app/text:ro
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:

@@ -1,0 +1,18 @@
+{
+  "id": "375",
+  "title": "Лев",
+  "titleEn": "Lion",
+  "cr": "1",
+  "crValue": 1.0,
+  "size": "",
+  "type": "",
+  "alignment": "",
+  "sizeTypeAlignment": "",
+  "npc": false,
+  "sources": [],
+  "source": "",
+  "params": {},
+  "sections": [],
+  "image": "/img/bestiary/375.jpg",
+  "link": "https://dnd.su/bestiary/375-lion/"
+}

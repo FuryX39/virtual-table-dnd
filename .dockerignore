@@ -1,0 +1,12 @@
+.git
+.venv
+venv
+__pycache__
+*.pyc
+data/_spell_cache
+data/_md_backup_restore
+backups
+.env
+*.md
+agent-transcripts
+.cursor

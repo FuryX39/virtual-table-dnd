@@ -1,0 +1,18 @@
+{
+  "id": "21",
+  "title": "Призрак Мормеска",
+  "titleEn": "Mormesk the wraith",
+  "cr": "3",
+  "crValue": 3.0,
+  "size": "",
+  "type": "",
+  "alignment": "",
+  "sizeTypeAlignment": "",
+  "npc": true,
+  "sources": [],
+  "source": "",
+  "params": {},
+  "sections": [],
+  "image": "/img/bestiary/21.jpg",
+  "link": "https://dnd.su/bestiary/21-mormesk-the-wraith/"
+}

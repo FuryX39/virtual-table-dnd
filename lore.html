@@ -1,0 +1,3059 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <base href="/">
+  <script src="/char.js"></script>
+  <title>Скарлакс Клеттиншиаллор — лор</title>
+  <style>
+    :root,
+    body.theme-dark {
+      --bg: #141210;
+      --surface: #1e1a17;
+      --text: #e8e2d9;
+      --muted: #9a9187;
+      --accent: #c45c3e;
+      --border: #3a332c;
+      --fill: #26211c;
+      --white: #f5efe6;
+      --heading: #f5efe6;
+      --heading-2: #c45c3e;
+      --heading-3: #d4c08a;
+      --page-bg: #1c1916;
+      --page-edge: #2a241f;
+      --page-shadow: rgba(0, 0, 0, 0.55);
+      --note-bg: #2a241c;
+      --note-border: #8b6914;
+      --note-text: #e8e2d9;
+      --table-head: #2a241f;
+      --table-stripe: rgba(255, 255, 255, 0.03);
+      --quote-bar: #c45c3e;
+      --hr-ornament: #9a9187;
+      --chrome-bg: rgba(20, 18, 16, 0.94);
+      --edit-hover: rgba(30, 26, 23, 0.55);
+      --status-ok: #9bbb7a;
+    }
+
+    body.theme-light {
+      --bg: #3d3429;
+      --surface: #f4ecd8;
+      --text: #1a1410;
+      --muted: #5c5348;
+      --accent: #58180d;
+      --border: #c9b896;
+      --fill: #ebe1c8;
+      --white: #1a1410;
+      --heading: #2a120c;
+      --heading-2: #6b1a10;
+      --heading-3: #1a1410;
+      --page-bg: #f4ecd8;
+      --page-edge: #d9c9a3;
+      --page-shadow: rgba(40, 28, 12, 0.45);
+      --note-bg: #e6dcc0;
+      --note-border: #c9b07a;
+      --note-text: #1a1410;
+      --table-head: #e0d2b0;
+      --table-stripe: rgba(88, 24, 13, 0.04);
+      --quote-bar: #58180d;
+      --hr-ornament: #8a7355;
+      --chrome-bg: rgba(244, 236, 216, 0.94);
+      --edit-hover: rgba(210, 195, 160, 0.35);
+      --status-ok: #3d6b2e;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Georgia, "Times New Roman", "Palatino Linotype", serif;
+      line-height: 1.65;
+      transition: background 0.2s, color 0.2s;
+    }
+
+    button, input, select { font: inherit; color: inherit; }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      padding: 0.75rem 1.5rem;
+      background: var(--chrome-bg);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(8px);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: normal;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-family: system-ui, sans-serif;
+    }
+
+    .nav {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.55rem 0.85rem;
+      font-family: system-ui, sans-serif;
+      font-size: 0.85rem;
+    }
+
+    .nav a { color: var(--accent); text-decoration: none; }
+    .nav a:hover { text-decoration: underline; }
+    .nav a.current { color: var(--text); pointer-events: none; }
+
+    .nav button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--fill);
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 0.35rem 0.55rem;
+      cursor: pointer;
+    }
+
+    .nav button:hover { color: var(--white); border-color: var(--accent); }
+
+    .nav button.active {
+      color: var(--white);
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 22%, transparent);
+    }
+
+    body.theme-light .nav button.active {
+      color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 12%, var(--fill));
+    }
+
+    .mode-toggle,
+    .theme-toggle,
+    .font-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      margin-left: 0.35rem;
+      padding-left: 0.45rem;
+      border-left: 1px solid var(--border);
+    }
+
+    .font-toggle .font-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-right: 0.1rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .format-bar .font-toggle button {
+      min-width: 1.7rem;
+    }
+
+    body.mode-read .edit-only { display: none !important; }
+
+    body.mode-read .block:hover,
+    body.mode-read .block:focus-within {
+      border-color: transparent;
+      background: transparent;
+    }
+
+    body.mode-read .status { display: none; }
+
+    main {
+      max-width: none;
+      width: fit-content;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 5rem;
+    }
+
+    main.wide-book {
+      max-width: none;
+    }
+
+    .page-toc {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem 0.55rem;
+      margin-bottom: 1rem;
+      padding: 0.55rem 0.65rem;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--page-bg) 80%, var(--fill));
+      border-radius: 4px;
+      font-family: system-ui, sans-serif;
+      font-size: 0.8rem;
+      max-width: 210mm;
+    }
+
+    .page-toc:empty { display: none; }
+
+    .page-toc a {
+      color: var(--accent);
+      text-decoration: none;
+      padding: 0.15rem 0.35rem;
+      border-radius: 3px;
+    }
+
+    .page-toc a:hover {
+      background: color-mix(in srgb, var(--accent) 14%, transparent);
+      text-decoration: underline;
+    }
+
+    .book {
+      display: flex;
+      flex-direction: column;
+      gap: 1.75rem;
+      align-items: center;
+    }
+
+    .a4-measure-probe {
+      position: absolute;
+      left: -10000px;
+      top: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .status {
+      font-family: system-ui, sans-serif;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 1rem;
+    }
+
+    .status.ok { color: var(--status-ok); }
+
+    .format-bar {
+      position: sticky;
+      top: 3.4rem;
+      z-index: 15;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      padding: 0.55rem 0;
+      margin-bottom: 0.75rem;
+      background: var(--chrome-bg);
+      border-bottom: 1px solid var(--border);
+      font-family: system-ui, sans-serif;
+    }
+
+    .format-bar button,
+    .format-bar select {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--fill);
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 0.3rem 0.5rem;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+
+    .format-bar button:hover,
+    .format-bar select:hover {
+      color: var(--white);
+      border-color: var(--accent);
+    }
+
+    /* Book page frame — A4 */
+    .book-page.a4 {
+      position: relative;
+      width: 210mm;
+      height: 297mm;
+      max-width: calc(100vw - 1.5rem);
+      box-sizing: border-box;
+      background:
+        radial-gradient(ellipse at 20% 0%, color-mix(in srgb, var(--page-bg) 92%, #fff) 0%, transparent 55%),
+        radial-gradient(ellipse at 90% 100%, color-mix(in srgb, var(--page-bg) 90%, #000) 0%, transparent 50%),
+        var(--page-bg);
+      color: var(--text);
+      border: 1px solid var(--page-edge);
+      box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--page-edge) 60%, transparent),
+        0 12px 36px var(--page-shadow),
+        inset 0 0 60px color-mix(in srgb, var(--page-edge) 18%, transparent);
+      border-radius: 2px;
+      padding: 12mm 14mm 14mm;
+      scroll-margin-top: 5rem;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    body.theme-dark .book-page.a4 {
+      box-shadow:
+        0 0 0 1px #3a332c,
+        0 14px 40px rgba(0, 0, 0, 0.55),
+        inset 0 0 80px rgba(0, 0, 0, 0.22);
+    }
+
+    .page-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.45rem;
+      width: 210mm;
+      max-width: calc(100vw - 1.5rem);
+    }
+
+    .page-chrome {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.35rem 0.15rem 0.45rem;
+      border-bottom: 1px dashed var(--border);
+      font-family: system-ui, sans-serif;
+      flex-shrink: 0;
+      width: 100%;
+    }
+
+    .page-chrome .page-title-input {
+      flex: 1 1 10rem;
+      min-width: 8rem;
+      border: 1px solid var(--border);
+      background: var(--fill);
+      color: var(--text);
+      border-radius: 4px;
+      padding: 0.3rem 0.5rem;
+      font-size: 0.85rem;
+    }
+
+    .page-chrome button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--fill);
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 0.28rem 0.5rem;
+      cursor: pointer;
+      font-size: 0.75rem;
+    }
+
+    .page-chrome button:hover { color: var(--white); border-color: var(--accent); }
+    .page-chrome button.active {
+      color: var(--white);
+      border-color: var(--accent);
+      background: color-mix(in srgb, var(--accent) 20%, transparent);
+    }
+    body.theme-light .page-chrome button.active { color: var(--accent); }
+    .page-chrome button.danger:hover { color: #c44; border-color: #a55; }
+
+    .page-num-badge {
+      margin-left: auto;
+      font-size: 0.72rem;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .page-heading-read {
+      text-align: center;
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 0.65rem;
+      font-family: system-ui, sans-serif;
+      flex-shrink: 0;
+    }
+
+    .page-heading-edit {
+      display: block;
+      width: 100%;
+      box-sizing: border-box;
+      text-align: center;
+      font-size: 0.78rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin: 0 0 0.65rem;
+      padding: 0;
+      font-family: system-ui, sans-serif;
+      flex-shrink: 0;
+      border: none;
+      border-radius: 3px;
+      background: transparent;
+      line-height: inherit;
+    }
+
+    .page-heading-edit:hover,
+    .page-heading-edit:focus {
+      outline: 1px dashed var(--border);
+      outline-offset: 2px;
+      background: var(--edit-hover);
+      color: var(--text);
+    }
+
+    .page-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0;
+      overflow: hidden;
+    }
+
+    .book-page[data-columns="2"] .page-body {
+      grid-template-columns: 1fr 1fr;
+      gap: 0 1.1rem;
+      column-gap: 1.1rem;
+    }
+
+    .book-page[data-columns="2"] .col[data-col="left"] {
+      border-right: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+      padding-right: 0.85rem;
+    }
+
+    .book-page[data-columns="2"] .col[data-col="right"] {
+      padding-left: 0.15rem;
+    }
+
+    .col {
+      position: relative;
+      min-width: 0;
+      min-height: 0;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+    }
+
+    .col-label {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 2;
+      font-family: system-ui, sans-serif;
+      font-size: 0.62rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      pointer-events: none;
+      opacity: 0.55;
+      text-shadow: 0 0 4px var(--page-bg), 0 0 6px var(--page-bg);
+    }
+
+    .col-empty {
+      font-family: system-ui, sans-serif;
+      font-size: 0.78rem;
+      color: var(--muted);
+      opacity: 0.7;
+      padding: 0.5rem 0.2rem;
+      border: 1px dashed color-mix(in srgb, var(--border) 70%, transparent);
+      border-radius: 4px;
+      text-align: center;
+    }
+
+    .col.drop-col .blocks {
+      outline: 2px dashed var(--accent);
+      outline-offset: 2px;
+      border-radius: 4px;
+      background: color-mix(in srgb, var(--accent) 8%, transparent);
+    }
+
+    .page-footer {
+      margin-top: 0.55rem;
+      padding-top: 0.35rem;
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      font-variant: small-caps;
+      letter-spacing: 0.08em;
+      border-top: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+      flex-shrink: 0;
+    }
+
+    .blocks {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .block {
+      position: relative;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      padding: 0.15rem 0;
+      transition: border-color 0.12s, background 0.12s;
+      break-inside: avoid;
+    }
+
+    body.mode-edit .block:hover,
+    body.mode-edit .block:focus-within {
+      border-color: transparent;
+      outline: 1px solid var(--border);
+      outline-offset: 1px;
+      background: var(--edit-hover);
+    }
+
+    /* Edit chrome overlays — must not change block layout size vs read mode */
+    .table-tools,
+    .img-meta,
+    .links-editor {
+      position: absolute;
+      z-index: 6;
+      box-sizing: border-box;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.12s;
+    }
+
+    .block:hover > .table-tools,
+    .block:focus-within > .table-tools,
+    .block:hover .img-meta,
+    .block:focus-within .img-meta,
+    .block:hover .links-editor,
+    .block:focus-within .links-editor {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .table-tools {
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem;
+      margin: 0;
+      padding: 0.35rem 0.4rem;
+      background: color-mix(in srgb, var(--page-bg) 92%, var(--fill));
+      border-top: 1px solid var(--border);
+      font-family: system-ui, sans-serif;
+    }
+
+    .img-meta {
+      left: 0;
+      right: 0;
+      bottom: 0;
+      display: grid;
+      gap: 0.35rem;
+      margin: 0;
+      padding: 0.45rem 0.5rem;
+      background: color-mix(in srgb, var(--page-bg) 94%, var(--fill));
+      border-top: 1px solid var(--border);
+      font-family: system-ui, sans-serif;
+      max-height: 70%;
+      overflow: auto;
+    }
+
+    .links-editor {
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+      margin: 0;
+      padding: 0.45rem 0.5rem;
+      background: var(--page-bg);
+      font-family: system-ui, sans-serif;
+      overflow: auto;
+    }
+
+    .block[data-type="links"] .block-links {
+      position: relative;
+    }
+
+    body.mode-edit .block[data-type="links"] .links-preview {
+      pointer-events: none;
+    }
+
+    .block[data-type="image"] .block-image {
+      position: relative;
+    }
+
+    /* Empty image: keep space for overlay controls without changing layout vs read */
+    .block[data-type="image"] .block-image:not(:has(img)) {
+      min-height: 3.2rem;
+    }
+
+    .block-handle {
+      position: absolute;
+      left: 0;
+      top: 0.2rem;
+      width: 1.2rem;
+      height: 1.2rem;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--fill) 88%, transparent);
+      color: var(--muted);
+      border-radius: 3px;
+      cursor: grab;
+      font-family: system-ui, sans-serif;
+      font-size: 0.7rem;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+      user-select: none;
+      z-index: 3;
+      opacity: 0.45;
+    }
+
+    .block:hover .block-handle,
+    .block:focus-within .block-handle,
+    body.is-block-dragging .block-handle {
+      opacity: 1;
+    }
+
+    .block-handle:active { cursor: grabbing; }
+
+    .block-actions {
+      position: absolute;
+      right: 0;
+      top: 0.15rem;
+      display: none;
+      gap: 0.2rem;
+      font-family: system-ui, sans-serif;
+      z-index: 3;
+    }
+
+    .block:hover .block-actions,
+    .block:focus-within .block-actions { display: flex; }
+
+    .block-actions button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--fill) 92%, transparent);
+      color: var(--muted);
+      border-radius: 3px;
+      width: 1.5rem;
+      height: 1.5rem;
+      cursor: pointer;
+      font-size: 0.75rem;
+      line-height: 1;
+    }
+
+    .block-actions button:hover { color: var(--white); border-color: var(--accent); }
+    .block-actions button.danger:hover { color: #c44; border-color: #a55; }
+
+    .block-text,
+    .block-quote,
+    .block-list,
+    .block-table,
+    .block-heading,
+    .block-note .note-body {
+      outline: none;
+      min-height: 1.4em;
+    }
+
+    /* Headings — relative to book base font */
+    .book {
+      --book-fs: 0.82rem;
+      font-size: var(--book-fs);
+    }
+
+    .book[data-font="sm"] { --book-fs: 0.74rem; }
+    .book[data-font="md"] { --book-fs: 0.82rem; }
+    .book[data-font="lg"] { --book-fs: 0.94rem; }
+    .book[data-font="xl"] { --book-fs: 1.06rem; }
+
+    .block-heading {
+      font-weight: 700;
+      color: var(--heading);
+      margin: 0.15rem 0 0.1rem;
+      line-height: 1.2;
+    }
+
+    .block-heading[data-level="1"] {
+      font-size: 1.7em;
+      letter-spacing: 0.01em;
+      text-align: center;
+      padding-bottom: 0.35rem;
+      margin-bottom: 0.25rem;
+      border-bottom: 2px solid var(--accent);
+      position: relative;
+      color: var(--heading);
+    }
+
+    .block-heading[data-level="1"]::after {
+      content: "";
+      display: block;
+      width: 2.5rem;
+      height: 2px;
+      background: var(--accent);
+      margin: 0.35rem auto 0;
+      opacity: 0.55;
+    }
+
+    .block-heading[data-level="2"] {
+      font-size: 1.28em;
+      color: var(--heading-2);
+      border-bottom: 1px solid color-mix(in srgb, var(--accent) 55%, var(--border));
+      padding-bottom: 0.15rem;
+      margin-top: 0.4rem;
+    }
+
+    .block-heading[data-level="3"] {
+      font-size: 1.1em;
+      color: var(--heading-3);
+      font-style: italic;
+      font-weight: 600;
+    }
+
+    /* Inline paste/edit colors must not override theme heading colors */
+    .block-heading[data-level="1"],
+    .block-heading[data-level="1"] * {
+      color: var(--heading) !important;
+    }
+    .block-heading[data-level="2"],
+    .block-heading[data-level="2"] * {
+      color: var(--heading-2) !important;
+    }
+    .block-heading[data-level="3"],
+    .block-heading[data-level="3"] * {
+      color: var(--heading-3) !important;
+    }
+
+    .block-text {
+      font-size: 1em;
+      text-align: justify;
+      hyphens: auto;
+      line-height: 1.5;
+    }
+
+    .block-text p { margin: 0 0 0.55rem; }
+    .block-text p:last-child { margin-bottom: 0; }
+
+    .block-quote {
+      border-left: 3px solid var(--quote-bar);
+      padding: 0.35rem 0.4rem 0.35rem 0.95rem;
+      color: var(--muted);
+      font-style: italic;
+      background: color-mix(in srgb, var(--fill) 55%, transparent);
+    }
+
+    /* Note box — Homebrewery-like */
+    .block-note {
+      background: var(--note-bg);
+      border: 1.5px solid var(--note-border);
+      border-radius: 2px;
+      padding: 0.7rem 0.85rem;
+      color: var(--note-text);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--note-border) 35%, transparent);
+    }
+
+    .block-note .note-label {
+      font-family: system-ui, sans-serif;
+      font-size: 0.62rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: color-mix(in srgb, var(--note-text) 55%, var(--note-border));
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+    }
+
+    .block-note .note-body {
+      font-size: 0.95em;
+      line-height: 1.5;
+    }
+
+    .block-note .note-body p { margin: 0 0 0.55rem; }
+    .block-note .note-body p:last-child { margin-bottom: 0; }
+
+    /* Page links */
+    .block-links {
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--fill) 70%, transparent);
+      border-radius: 3px;
+      padding: 0.65rem 0.85rem;
+    }
+
+    .block-links .links-label {
+      font-family: system-ui, sans-serif;
+      font-size: 0.62rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 700;
+      margin-bottom: 0.4rem;
+    }
+
+    .block-links ul {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .block-links a {
+      color: var(--accent);
+      text-decoration: none;
+      border-bottom: 1px dotted color-mix(in srgb, var(--accent) 45%, transparent);
+    }
+
+    .block-links a:hover { border-bottom-style: solid; }
+
+    .links-row {
+      display: grid;
+      grid-template-columns: 1fr minmax(8rem, 12rem) auto;
+      gap: 0.35rem;
+      align-items: center;
+    }
+
+    .links-row input,
+    .links-row select {
+      border: 1px solid var(--border);
+      background: var(--fill);
+      color: var(--text);
+      border-radius: 4px;
+      padding: 0.3rem 0.45rem;
+      font-size: 0.8rem;
+    }
+
+    .links-row button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--fill);
+      color: var(--muted);
+      border-radius: 3px;
+      width: 1.6rem;
+      height: 1.6rem;
+      cursor: pointer;
+    }
+
+    .links-row button:hover { color: #c44; border-color: #a55; }
+
+    .links-add {
+      appearance: none;
+      align-self: flex-start;
+      border: 1px dashed var(--border);
+      background: transparent;
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 0.3rem 0.55rem;
+      cursor: pointer;
+      font-size: 0.78rem;
+    }
+
+    .links-add:hover { color: var(--white); border-color: var(--accent); border-style: solid; }
+
+    .block-list ul,
+    .block-list ol {
+      margin: 0.2rem 0;
+      padding-left: 1.35rem;
+    }
+
+    .block-list li { margin: 0.15rem 0; }
+    .block-list li::marker { color: var(--accent); }
+
+    /* PHB-ish tables */
+    .block-table table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 0.92em;
+      line-height: 1.35;
+    }
+
+    .block-table th,
+    .block-table td {
+      border: none;
+      border-bottom: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+      padding: 0.32rem 0.45rem;
+      text-align: left;
+      vertical-align: top;
+      word-wrap: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    .block-table th {
+      background: var(--table-head);
+      color: var(--heading-2);
+      font-variant: small-caps;
+      letter-spacing: 0.04em;
+      font-weight: 700;
+      border-bottom: 2px solid var(--accent);
+    }
+
+    .block-table tr:nth-child(even) td {
+      background: var(--table-stripe);
+    }
+
+    .table-tools button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--fill);
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 0.22rem 0.5rem;
+      font-size: 0.72rem;
+      cursor: pointer;
+    }
+
+    .table-tools button:hover {
+      color: var(--white);
+      border-color: var(--accent);
+    }
+
+    .table-tools .hint {
+      font-size: 0.7rem;
+      color: var(--muted);
+      opacity: 0.85;
+    }
+
+    body.mode-edit .block-table tr:first-child > th,
+    body.mode-edit .block-table tr:first-child > td {
+      position: relative;
+    }
+
+    body.mode-edit .block-table tr:first-child > th::after,
+    body.mode-edit .block-table tr:first-child > td::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: -3px;
+      width: 7px;
+      height: 100%;
+      cursor: col-resize;
+      z-index: 4;
+    }
+
+    body.mode-edit .block-table.is-col-resizing {
+      cursor: col-resize;
+      user-select: none;
+    }
+
+    body.mode-edit .block-table.is-col-resizing th,
+    body.mode-edit .block-table.is-col-resizing td {
+      caret-color: transparent;
+    }
+
+    /* Decorative divider */
+    .block-hr-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.65rem;
+      margin: 0.55rem 0;
+      color: var(--hr-ornament);
+    }
+
+    .block-hr-wrap::before,
+    .block-hr-wrap::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--hr-ornament), transparent);
+      opacity: 0.7;
+    }
+
+    .block-hr-wrap .flourish {
+      font-size: 0.85rem;
+      letter-spacing: 0.15em;
+      opacity: 0.85;
+      user-select: none;
+    }
+
+    .block-image img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+    }
+
+    .block-image .img-empty {
+      color: var(--muted);
+      font-family: system-ui, sans-serif;
+      font-size: 0.85rem;
+      padding: 1rem;
+      border: 1px dashed var(--border);
+      border-radius: 4px;
+    }
+
+    .img-tools select {
+      max-width: 12rem;
+      border: 1px solid var(--border);
+      background: var(--fill);
+      color: var(--text);
+      border-radius: 4px;
+      padding: 0.3rem 0.45rem;
+      font-size: 0.78rem;
+    }
+
+    .block-image input {
+      width: 100%;
+      border: 1px solid var(--border);
+      background: var(--fill);
+      border-radius: 4px;
+      padding: 0.35rem 0.5rem;
+      font-size: 0.8rem;
+      color: var(--text);
+    }
+
+    .block-image .img-tools {
+      display: flex;
+      gap: 0.4rem;
+      align-items: center;
+    }
+
+    .block-image .img-tools button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--fill);
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 0.3rem 0.55rem;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+
+    .block-image .img-tools button:hover {
+      color: var(--white);
+      border-color: var(--accent);
+    }
+
+    .block-image .caption {
+      margin-top: 0.4rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-style: italic;
+      text-align: center;
+    }
+
+    .add-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+      margin: 0 0 0.85rem;
+      padding: 0.45rem 0 0.65rem;
+      border-bottom: 1px solid var(--border);
+      font-family: system-ui, sans-serif;
+    }
+
+    .add-row button {
+      appearance: none;
+      border: 1px dashed var(--border);
+      background: transparent;
+      color: var(--muted);
+      border-radius: 4px;
+      padding: 0.4rem 0.65rem;
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+
+    .add-row button:hover {
+      color: var(--white);
+      border-color: var(--accent);
+      border-style: solid;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 1.25rem;
+      right: 1.25rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.55rem 0.85rem;
+      border-radius: 6px;
+      font-family: system-ui, sans-serif;
+      font-size: 0.85rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s;
+      z-index: 50;
+    }
+
+    .toast.show { opacity: 1; }
+
+
+    .block.is-dragging { opacity: 0.35; }
+    .block.drop-before { box-shadow: inset 0 2px 0 var(--accent); }
+    .block.drop-after { box-shadow: inset 0 -2px 0 var(--accent); }
+
+    .drag-ghost {
+      position: fixed;
+      z-index: 100;
+      pointer-events: none;
+      opacity: 0.9;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+      background: var(--page-bg);
+      border: 1px solid var(--accent);
+      border-radius: 4px;
+    }
+
+    body.is-block-dragging { cursor: grabbing; user-select: none; }
+
+    code {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 0.9em;
+      background: var(--fill);
+      padding: 0.05em 0.3em;
+      border-radius: 3px;
+    }
+
+    @media (max-width: 860px) {
+      .links-row { grid-template-columns: 1fr; }
+      .book-page.a4 {
+        width: min(210mm, calc(100vw - 1rem));
+        height: auto;
+        min-height: 297mm;
+        transform-origin: top center;
+      }
+    }
+
+    @media (max-width: 640px) {
+      header { padding: 0.65rem 1rem; }
+      main { padding: 1rem 0.5rem 4rem; }
+      .format-bar { top: 4.2rem; }
+      .block { padding-right: 0.35rem; }
+      .block-heading[data-level="1"] { font-size: 1.55rem; }
+      .book-page[data-columns="2"] .page-body {
+        grid-template-columns: 1fr;
+      }
+      .book-page[data-columns="2"] .col[data-col="left"] {
+        border-right: none;
+        padding-right: 0;
+        border-bottom: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+        padding-bottom: 0.75rem;
+        margin-bottom: 0.75rem;
+      }
+    }
+
+    /* PDF / print — one A4 page per .book-page */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+
+      html, body {
+        background: #fff !important;
+        color: #1a1410 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      body {
+        --bg: #fff;
+        --surface: #f4ecd8;
+        --text: #1a1410;
+        --muted: #5c5348;
+        --accent: #58180d;
+        --border: #c9b896;
+        --fill: #ebe1c8;
+        --white: #1a1410;
+        --heading: #2a120c;
+        --heading-2: #6b1a10;
+        --heading-3: #1a1410;
+        --page-bg: #f4ecd8;
+        --page-edge: transparent;
+        --page-shadow: transparent;
+        --note-bg: #e6dcc0;
+        --note-border: #c9b07a;
+        --note-text: #1a1410;
+        --table-head: #e0d2b0;
+        --table-stripe: rgba(88, 24, 13, 0.04);
+        --quote-bar: #58180d;
+        --hr-ornament: #8a7355;
+      }
+
+      header,
+      .page-toc,
+      .format-bar,
+      .add-row,
+      .status,
+      .toast,
+      .page-chrome,
+      .col-label,
+      .col-empty,
+      .block-handle,
+      .block-actions,
+      .table-tools,
+      .img-meta,
+      .links-editor,
+      .edit-only {
+        display: none !important;
+      }
+
+      main {
+        max-width: none !important;
+        width: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+
+      .book {
+        gap: 0 !important;
+        align-items: stretch !important;
+        width: 210mm !important;
+      }
+
+      .page-wrap {
+        width: 210mm !important;
+        max-width: none !important;
+        gap: 0 !important;
+        display: block !important;
+      }
+
+      .book-page.a4 {
+        width: 210mm !important;
+        height: 297mm !important;
+        max-width: none !important;
+        margin: 0 !important;
+        border: none !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: var(--page-bg) !important;
+        overflow: hidden !important;
+        page-break-after: always;
+        break-after: page;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+
+      .book-page.a4:last-child,
+      .page-wrap:last-child .book-page.a4 {
+        page-break-after: auto;
+        break-after: auto;
+      }
+
+      .book-page[data-columns="2"] .page-body {
+        grid-template-columns: 1fr 1fr !important;
+      }
+
+      .book-page[data-columns="2"] .col[data-col="left"] {
+        border-right: 1px solid color-mix(in srgb, var(--border) 70%, transparent) !important;
+        padding-right: 0.85rem !important;
+        border-bottom: none !important;
+        padding-bottom: 0 !important;
+        margin-bottom: 0 !important;
+      }
+
+      .page-heading-edit {
+        border: none !important;
+        outline: none !important;
+        background: transparent !important;
+        box-shadow: none !important;
+        color: var(--muted) !important;
+      }
+
+      .block {
+        outline: none !important;
+        background: transparent !important;
+        border-color: transparent !important;
+      }
+
+      a {
+        color: inherit !important;
+        text-decoration: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="mode-read theme-dark">
+  <header>
+    <h1>Лор · <span data-char-name>Скарлакс Клеттиншиаллор</span></h1>
+    <div class="nav">
+      <a data-home-link href="/">← Персонажи</a>
+      <a data-tab="lore">Лор</a>
+      <a data-tab="md">Markdown</a>
+      <a data-tab="sheet">Лист</a>
+      <a data-tab="spells">Заклинания</a>
+      <div class="theme-toggle" role="group" aria-label="Тема">
+        <button type="button" id="btn-theme-dark" class="active" data-theme="dark">Тёмная</button>
+        <button type="button" id="btn-theme-light" data-theme="light">Светлая</button>
+      </div>
+      <div class="mode-toggle" role="group" aria-label="Режим">
+        <button type="button" id="btn-mode-read" class="active" data-mode="read">Чтение</button>
+        <button type="button" id="btn-mode-edit" data-mode="edit">Редактирование</button>
+      </div>
+      <button type="button" id="btn-pdf" title="Сохранить страницы лора как PDF">PDF</button>
+      <button type="button" id="btn-save" class="edit-only">Сохранить</button>
+      <button type="button" id="btn-reset" class="edit-only">Сброс</button>
+    </div>
+  </header>
+
+  <main id="main">
+    <div class="status edit-only" id="status">Редактор блоков · правки хранятся в браузере</div>
+
+    <div class="format-bar edit-only" id="format-bar">
+      <button type="button" data-cmd="bold" title="Жирный"><b>B</b></button>
+      <button type="button" data-cmd="italic" title="Курсив"><i>I</i></button>
+      <button type="button" data-cmd="underline" title="Подчёркнутый"><u>U</u></button>
+      <button type="button" data-cmd="strikeThrough" title="Зачёркнутый"><s>S</s></button>
+      <button type="button" data-cmd="removeFormat" title="Сбросить стиль">✕</button>
+      <select id="inline-font-size" title="Размер выделенного текста">
+        <option value="">Размер…</option>
+        <option value="0.8em">Мельче</option>
+        <option value="0.9em">Мелкий</option>
+        <option value="1em">Обычный</option>
+        <option value="1.15em">Крупнее</option>
+        <option value="1.35em">Крупный</option>
+        <option value="1.6em">Очень крупный</option>
+      </select>
+      <select id="heading-level" title="Уровень заголовка">
+        <option value="1">H1</option>
+        <option value="2" selected>H2</option>
+        <option value="3">H3</option>
+      </select>
+      <div class="font-toggle" role="group" aria-label="Размер шрифта">
+        <span class="font-label">Шрифт</span>
+        <button type="button" id="btn-font-sm" data-font="sm" title="Мелкий">A−</button>
+        <button type="button" id="btn-font-md" class="active" data-font="md" title="Обычный">A</button>
+        <button type="button" id="btn-font-lg" data-font="lg" title="Крупный">A+</button>
+        <button type="button" id="btn-font-xl" data-font="xl" title="Очень крупный">A++</button>
+      </div>
+    </div>
+
+    <div class="add-row edit-only">
+      <button type="button" data-add="text">+ Текст</button>
+      <button type="button" data-add="heading">+ Заголовок</button>
+      <button type="button" data-add="quote">+ Цитата</button>
+      <button type="button" data-add="note">+ Заметка</button>
+      <button type="button" data-add="list">+ Список</button>
+      <button type="button" data-add="table">+ Таблица</button>
+      <button type="button" data-add="links">+ Ссылки</button>
+      <button type="button" data-add="hr">+ Линия</button>
+      <button type="button" data-add="image">+ Картинка</button>
+      <button type="button" data-add-page>+ Страница</button>
+    </div>
+
+    <nav class="page-toc" id="page-toc" aria-label="Страницы"></nav>
+    <div class="book" id="book" data-font="md"></div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script type="application/json" id="default-blocks">[{"id": "b-0ad399b247", "type": "heading", "level": 1, "html": "Скарлакс Клеттиншиаллор"}, {"id": "b-93214717be", "type": "text", "html": "<p><strong>Чёрный драконорождённый · Колдун (Ведьмовской клинок) · Хаотично-нейтральный</strong></p>"}, {"id": "b-53986b7e41", "type": "hr"}, {"id": "b-8d7c32d499", "type": "heading", "level": 2, "html": "Кратко"}, {"id": "b-b6ddb66530", "type": "text", "html": "<p>Скарлакс Клеттиншиаллор — чёрный драконорождённый из судейского дома Вельфорда, средней знати под знаком орла. Его растили под словами «Под взглядом орла» и отправили судьёй в Истворф — восточный портовый район Вельфорда — «на выучку», в основном по делам орков и полуорков. Сначала он ещё верил, что закон работает так, как учили дома. Истворф быстро это выбил: честный разбор никто не ценил, обычаи ждали за углом после приговора, а сделки и вольные трактовки гасили конфликты лучше красивых решений.</p>"}, {"id": "b-e6c29e3ba0", "type": "text", "html": "<p>Он не сломался по приказу сверху. Сам приноровился: научился разводить стороны, брать за тишину, держать нужных людей и оставаться в глазах других людей праведником закона. Мотивация к тому моменту стала простой — выжить, усидеть в кресле и не дать системе сожрать его так же бессмысленно, как она сожрала его раннюю веру.</p>"}, {"id": "b-a58aa16318", "type": "text", "html": "<p>Потом плевое дело склада у Восточных ворот вытащило его между двумя влиятельными домами: Корвейнами и Саманграми. Обе стороны уже держали его старые делишки и ясно дали понять: любой приговор кончится делом уже на него самого. Нормального хода не осталось. Он не стал дожидаться окончания дела, за которым бы последовало разбирательство уже по его душу. Снял в Зале Присяги клинок Кару, заключил с ним жёсткий договор — сила за каждое заклинание в обмен на кару нарушителю закона — и сел на первый попавшийся корабль к Скорну. Они друг друга не жалуют. Просто оба выбрали выход из своей ямы.</p>"}, {"id": "b-2b07a0201e", "type": "hr"}, {"id": "b-d7b712d531", "type": "heading", "level": 2, "html": "Дом Клеттиншиаллор"}, {"id": "b-288b9d01db", "type": "heading", "level": 3, "html": "Место в знати"}, {"id": "b-d75b7467fe", "type": "text", "html": "<p>Клеттиншиаллор — средняя знать Вельфорда. Не королевская семья и не большие военачальники. Их уважают потому, что они судьи и умеют ворочать бумагами и формулировками.</p>"}, {"id": "b-3a2ce18119", "type": "table", "html": "<table><tr><th>Круг</th><th>Кто</th><th>Как к ним относятся</th></tr><tr><td><strong>Выше</strong></td><td>Лорды с землёй, командиры гарнизонов, люди при дворе</td><td>Общаются, пока Клеттиншиаллор полезны. За стол сажают не на почётные места. Если нужно — используют, потом забывают</td></tr><tr><td><strong>Свой круг</strong></td><td>Другие судейские и канцелярские семьи</td><td>Коллеги и конкуренты. Женятся между собой, из-за старых решений могут годами недолюбливать друг друга</td></tr><tr><td><strong>Ниже</strong></td><td>Мелкие дворяне, купцы с купленным титулом, участковые судьи, писцы</td><td>Смотрят снизу вверх. Перстень с орлом для них солидный знак. В Истворфе Скарлакс был ближе к ним, чем к отцу</td></tr></table>"}, {"id": "b-c4f8705336", "type": "text", "html": "<p>Главное, чем держится дом — репутация честных судей. Портится она — страдает всё имя и появляется повод давить на дом. Поэтому история Скарлакса для Терана не «ошибка сына», а удар по Клеттиншиаллор целиком.</p>"}, {"id": "b-35336c5c38", "type": "heading", "level": 3, "html": "Герб"}, {"id": "b-af1a9fc3b5", "type": "text", "html": "<p>Чёрный орёл на серебряном фоне, у глаза красная точка.</p>"}, {"id": "b-08fa8346ea", "type": "text", "html": "<p>Детей учат: как жертве не спрятаться от орла, так и преступнику — от суда. На практике орёл хорошо смотрится на перстне и помогает давить на тех, кто ниже.</p>"}, {"id": "b-cb93e3a569", "type": "text", "html": "<p>У Скарлакса перстень до сих пор есть, но он уже давно лежит в рюкзаке. После побега это скорее насмешка, чем гордость.</p>"}, {"id": "b-76fefc4c51", "type": "heading", "level": 3, "html": "Слова дома"}, {"id": "b-b5a9c62fec", "type": "quote", "html": "<strong>«Под взглядом орла.»</strong>"}, {"id": "b-a748ad1d9a", "type": "text", "html": "<p>Скарлакс под ними клялся.</p>"}, {"id": "b-8c1033e304", "type": "heading", "level": 3, "html": "История рода и Свода"}, {"id": "b-10d02dc128", "type": "text", "html": "<p>Когда-то в Вельфорде было множество знатных домов. Среди них выделялось несколько самых сильных, но какое-то время все ещё более-менее держались рядом: торговали, заключали браки, ссорились из-за земель и пошлин, но до полного истребления противника доводили не каждую зиму.</p>"}, {"id": "b-d241f2290f", "type": "text", "html": "<p>Потом начался <strong>Век Клинков</strong> — долгая война домов. Союзы заключались на сезон и рвались на следующий. Горели усадьбы, редели младшие ветви, улицы заливало кровью из-за старых обид и новых претензий на первенство. Почти все заметные роды либо полегли, либо сжались до ничего. К концу даже уцелевшим стало ясно: ещё пара десятилетий, и они тоже исчезнут, а за ними следующие и следующие.</p>"}, {"id": "b-5d1c5ee195", "type": "text", "html": "<p>У реальной власти остались <strong>четыре</strong> великих дома:</p>"}, {"id": "b-6014b59b01", "type": "list", "html": "<ul><li>два человеческих — <strong>Корвейн</strong> и <strong>Самангра</strong>;</li><li>эльфийский / полуэльфийский — <strong>Эларис</strong>;</li><li>дварфийский — <strong>Казрен</strong>.</li></ul>"}, {"id": "b-71eb0a9136", "type": "text", "html": "<p>Они согласились отдать часть независимости в обмен на общие правила. Так появился <strong>Свод</strong> — главный закон Вельфорда, набор основных правил вроде хартии, где прописали порядок власти, основные требования и порядок разрешения конфликтов. Без мелких драк и потасовок, только верха. <strong>Главное правило Свода:</strong> менять его можно только <strong>всеми голосами</strong>. Либо единогласно, либо никак.</p>"}, {"id": "b-b3be51d5d9", "type": "text", "html": "<p>Охранять Свод одними своими руками четыре дома не стали: если стражи закона - те же лорды, что вчера резали друг друга, то через поколение все забудут про ужасы Века Клинков, и все вернется в более привычное этому городу русло. Поэтому позвали <strong>чужих знатных</strong> из родов других рас — редких для Вельфорда и не погрязших в старой вражде домов.</p>"}, {"id": "b-67cd0f23e5", "type": "text", "html": "<p>Разослали гонцов, созвали посольства и устроили большой выбор: каждый достойный род доказывал, почему именно он годится стеречь закон. Говорили о справедливости, договоре, памяти, процедуре, страхе богов и холодном уме.</p>"}, {"id": "b-72c92b6134", "type": "text", "html": "<p>В итоге выбрали троих:</p>"}, {"id": "b-80e27b91dd", "type": "list", "html": "<ul><li>драконорождённых — дом <strong>Клеттиншиаллор</strong>;</li><li>гномов — дом <strong>Гельдрин</strong>;</li><li>юань-ти — дом <strong>Зильтан</strong>.</li></ul>"}, {"id": "b-8753726434", "type": "text", "html": "<p>Мотив был практический. Расы редкие и очень разные: срок жизни, взгляд на договор, манера спорить. Одинаковым советникам проще сговориться. Разным — труднее сразу стать послушным блоком при лордах. Четырём домам как раз и нужно было отдать кусок власти, лишь бы свой род снова не стёрли с лица земли.</p>"}, {"id": "b-87928362f7", "type": "text", "html": "<p>Так сложился <strong>Совет Свода</strong>: четыре голоса высшей знати и три судейских. Семь мест. <strong>Судейские роды в Вельфорде появились именно тогда</strong> — по приглашению и по итогам выбора.</p>"}, {"id": "b-2effb28108", "type": "text", "html": "<p>Потомкам Клеттиншиаллор накрутили байку про <strong>Самана Бдительного</strong> и орла — то ли он вёл их посольство, то ли просто удачный символ. Герб и слова дома выросли из этого. Клеттиншиаллор не правят городом, как Корвейны, но судейское кресло — тоже власть: без их голоса Свод не переписать, а через Палату можно давить на толкования и нижние законы. Дом это понимает и за место держится.</p>"}, {"id": "b-4c4145ec58", "type": "text", "html": "<p>Свод как верхняя рамка вышел толковым и реально подрезал <strong>Век Клинков</strong>: конфликты высшей знати стали решать по правилам. Но повседневную жизнь Вельфорда он почти не трогал. Ниже выросли обычные законы — городские постановления, районные правила, мирские и участковые суды. Их часто нарушали, обходили, покупали и писали криво. В Истворфе по-прежнему решали кошель, страх и кто громче орёт у крыльца.</p>"}, {"id": "b-fd2fd4a263", "type": "text", "html": "<p>Именно туда потом и спихнули Скарлакса.</p>"}, {"id": "b-ae6c4c29e0", "type": "heading", "level": 3, "html": "Семья"}, {"id": "b-7afe6002a4", "type": "table", "html": "<table><tr><th>Имя</th><th>Кто</th><th>Заметка</th></tr><tr><td><strong>Теран Клеттиншиаллор</strong></td><td>Отец</td><td>Голос дома в Совете Свода. Холодный, очень честный. Для него Свод — главное дело жизни. Сына в Истворф отправил «на выучку»; сейчас сын для него позор, который ещё и украл Кару</td></tr><tr><td><strong>Мирелла Клеттиншиаллор</strong> (урожд. <strong>Вйэнн</strong>)</td><td>Мать</td><td>Из семьи помельче. Следит за знакомствами и тишиной в коридорах</td></tr><tr><td><strong>Скарлакс Клеттиншиаллор</strong></td><td>Сын</td><td>Бывший судья Истворфа. От буквоеда до человека, который сам крутил законы. Сейчас беглец с Карой</td></tr><tr><td><strong>Ирисса Клеттиншиаллор</strong></td><td>Младшая сестра</td><td>Писец в городской коллегии. В идеалы дома ещё верит. Скарлакс не втягивал её в свои дела</td></tr><tr><td><strong>Орвас Клеттиншиаллор</strong></td><td>Дед, умер</td><td>При его детстве Кару повесили в Палате на постоянное хранение</td></tr><tr><td><strong>Каэл Клеттиншиаллор</strong></td><td>Дядя</td><td>Нотариус ниже Терана. Завидует брату; история племянника ему удобна</td></tr></table>"}, {"id": "b-c88255b03a", "type": "hr"}, {"id": "b-2593a44c95", "type": "heading", "level": 2, "html": "Совет Свода"}, {"id": "b-8d506598d9", "type": "text", "html": "<p>Совет сидит при <strong>Верховной Палате Свода</strong> и стережёт сам Свод — главный закон Вельфорда. Обычных воров, драк и долговых расписок тут не разбирают: этим занимаются нижние суды. Здесь спорят, не пытается ли кто-то через указ, войну или «временную необходимость» подлезть под основы.</p>"}, {"id": "b-1a0114779a", "type": "list", "html": "<ul><li><strong>Орган:</strong> Совет Свода</li><li><strong>Где заседают:</strong> Верховная Палата Свода</li><li><strong>В народе:</strong> Палата, Совет; «Орлиное гнездо» чаще про Клеттиншиаллор</li><li><strong>Ниже:</strong> городские коллегии, мирские и участковые суды</li></ul>"}, {"id": "b-7ee6c51689", "type": "text", "html": "<p>Семь мест. Менять Свод — только единогласно. Остальные решения Совета уже полны давления и сделок: конституцию вслух не перепишешь, а толкование или нижние законы продавить проще.</p>"}, {"id": "b-0480f28e7f", "type": "text", "html": "<p>И, тем не менее, за всеми склоками, тайными сговорами и постоянной руганью скрываются века мирной жизни без всеобщих убийств и постоянной нестабильности.</p>"}, {"id": "b-cdbbdb0f2a", "type": "heading", "level": 3, "html": "Кто сидит"}, {"id": "b-8196ff66ff", "type": "text", "html": "<p>#### Судейские дома</p>"}, {"id": "b-d1c3de48b7", "type": "table", "html": "<table><tr><th>Дом</th><th>Раса</th><th>Кто сейчас</th><th>Что за люди</th></tr><tr><td><strong>Клеттиншиаллор</strong></td><td>Драконорождённые</td><td><strong>Теран Клеттиншиаллор</strong></td><td>Держат судейскую власть и репутацию «честных». Теран упрям и бесит высшие дома — не как святой, а как человек, которому не нравится, когда его кресло делают чужой печатью</td></tr><tr><td><strong>Зильтан</strong></td><td>Юань-ти</td><td><strong>Сэсс Зильтан</strong></td><td>Холодные, длинные, любят прецеденты и неловкие трактовки. С Клеттиншиаллор то торгуются, то врезаются лбами</td></tr><tr><td><strong>Гельдрин</strong></td><td>Гномы</td><td><strong>Мира Гельдрин</strong></td><td>Мелочные до запятой. Власть для них — в процедуре и праве сказать «нет» в нужный момент</td></tr></table>"}, {"id": "b-b662aa88e4", "type": "text", "html": "<p>У судейских домов своя доля власти, и они это помнят. Сядешь на поводок к Корвейну или Самангре — быстро станешь марионеткой и перестанешь решать что-то сам. Поэтому они спорят друг с другом, иногда сходятся с лордами по мелочам, но целиком одному дому не отдаются. От грязи нижних судов это мало спасает.</p>"}, {"id": "b-05c2ba445d", "type": "text", "html": "<p>#### Высшая знать</p>"}, {"id": "b-cfb844be6d", "type": "table", "html": "<table><tr><th>Дом</th><th>Раса</th><th>Кто сейчас</th><th>Что за люди</th></tr><tr><td><strong>Корвейн</strong></td><td>Люди</td><td><strong>Лорд-судья Марек Корвейн</strong></td><td>Военная знать, земли, гарнизоны. Говорят про оборону Вельфорда, чаще про свои интересы. Их люди всплывут в деле склада</td></tr><tr><td><strong>Самангра</strong></td><td>Люди</td><td><strong>Леди Селина Самангра</strong></td><td>Близки ко двору и деньгам. Кресло — инструмент. Нитки тоже тянутся к складу у Восточных ворот</td></tr><tr><td><strong>Эларис</strong></td><td>Эльфы и полуэльфы</td><td><strong>Лорд Каэлен Эларис</strong></td><td>Длинная память, традиция, старые формулировки. Тянут время так, будто остальные просто не дожили до нужной мудрости</td></tr><tr><td><strong>Казрен</strong></td><td>Дварфы</td><td><strong>Брум Казрен</strong></td><td>Камень, цеха, старые долги города. Говорят мало, голосуют жёстко. Важны собственность, договор и чтобы верхние правила не мешали их кварталам</td></tr></table>"}, {"id": "b-ba24931f89", "type": "heading", "level": 3, "html": "Как это обычно выглядит"}, {"id": "b-879620a0b4", "type": "text", "html": "<p>Четыре больших дома постоянно пробуют обойти рамку через толкование, исключение или давление на обычные законы. Судейские дома часто упираются — не из святости. Их власть держится, только пока голос что-то значит. Поэтому они торгуются, лавируют, иногда помогают одному дому против другого, но себя целиком не продают.</p>"}, {"id": "b-79d173aad7", "type": "text", "html": "<p>Клеттиншиаллор давят буквой и репутацией неподкупности — это капитал. Зильтаны ищут щели. Гельдрины душат процедурой. Корвейны и Самангры — «необходимостью». Эларис — традицией. Казрены — договором и своим карманом. Кто сегодня «принципиален», обычно зависит от того, чья победа сильнее урежет судейский вес.</p>"}, {"id": "b-cf1a5dd02a", "type": "text", "html": "<p>После склада и побега Скарлакса историю Клеттиншиаллор удобно использовать всем: судейским — покачать головой, Корвейнам и Саманграм — дожимать Терана сыном-взяточником и кражей Кары.</p>"}, {"id": "b-b320dca342", "type": "heading", "level": 3, "html": "Зал Присяги"}, {"id": "b-4b43ad3eb4", "type": "text", "html": "<p>Главный зал Палаты. Там клянутся и заседает Совет. Семь кресел полукругом. Над ними много лет висела Кара — сначала как символ серьёзности, потом просто как часть интерьера.</p>"}, {"id": "b-d4659003fe", "type": "text", "html": "<p>Под мечом табличка с легендой про Хельма. Скарлакс знал текст наизусть. Когда бежал, всё равно снял клинок: страх оказался сильнее детских клятв.</p>"}, {"id": "b-657b82598a", "type": "hr"}, {"id": "b-c9abb9e9e8", "type": "heading", "level": 2, "html": "Как он менялся"}, {"id": "b-71eca209cd", "type": "text", "html": "<p>В детстве он сидел на галерее Зала Присяги и смотрел, как отец разбирает дела. Орёл на витраже, Кара на стене, дома — «под взглядом орла». Казалось, судейская жизнь честная и уважаемая.</p>"}, {"id": "b-ef6fb2dc1a", "type": "text", "html": "<p>В Истворфе ждал повышения к Палате. Не дождался. Дальше его ломали уже не лекции отца, а дела.</p>"}, {"id": "b-c3b8078567", "type": "text", "html": "<p><strong>Две бочки</strong> показали: правильный разбор никому не нужен, если неудобен человеку с жалобой наверх. <strong>Клык за клык</strong> добил жёстче: можно всё сделать по закону — и обычай всё равно дожмёт своё после отсидки. Вера дала трещину. Он начал смотреть не на красивую бумагу, а на то, что реально гасит конфликт.</p>"}, {"id": "b-a260668bee", "type": "text", "html": "<p><strong>Вдова и сержант</strong> стали первой настоящей сделкой. <strong>Свинья Грамма</strong> научила гасить толпу на фоне расизма и стычек. К <strong>трём подписям</strong> он уже сам оправдал Рорка — нужный человек стоил дороже двух безродных в камере. <strong>Вечная долговка</strong> закрепила привычку: Дузз платит и весит, должникам остаётся отказ.</p>"}, {"id": "b-536a38c3c7", "type": "text", "html": "<p>Несколько лет он жил так: слушает, помогает полезным, гнёт формулировки, берёт за «ясность». Для квартала — свой скользкий судья. Для отца — сын «на опыте». Для себя — человек, которому больше не обязательно притворяться праведником.</p>"}, {"id": "b-71e8b814f6", "type": "text", "html": "<p><strong>Склад у Восточных ворот</strong> вытащил его между Корвейнами и Саманграми. Обе стороны копали уже его прошлое и обещали одно: выберешь не нас — поднимем всё и откроем дело на тебя. Он быстро понял расклад и сбежал.</p>"}, {"id": "b-ecc3bc04da", "type": "text", "html": "<p>Дуга коротко: хотел быть как отец → понял, что чистый закон в Истворфе часто бесполезен → научился договариваться → сам стал продавать решения → влез между большими домами → выбрал бегство вместо скамьи.</p>"}, {"id": "b-86e51e2e2b", "type": "text", "html": "<p>Мировоззрение съехало вместе с работой: от «законы превыше всего» к «важнее выжить и не дать себя сожрать».</p>"}, {"id": "b-cdf4b837a6", "type": "hr"}, {"id": "b-a948db0457", "type": "heading", "level": 2, "html": "Дела в Истворфе"}, {"id": "b-67c58b06cd", "type": "text", "html": "<p>Не полный список службы, а случаи, которые его реально повернули.</p>"}, {"id": "b-c9995067bd", "type": "heading", "level": 3, "html": "1. Дело о двух бочках"}, {"id": "b-7594ad0b31", "type": "text", "html": "<p>Один из первых нормальных процессов. Полуорк-возчик вёз купцу две бочки солонины; по дороге бочки «пропали». Купец требовал виселицы, возчик клялся, что его ограбили у моста. Свидетелей не было, стража на место не выехала.</p>"}, {"id": "b-6b18182300", "type": "text", "html": "<p>Скарлакс тогда ещё старался. Сам пошёл к мосту, нашёл следы потасовки, вытащил показания у местного пьяницы и оправдал возчика. Купец написал жалобу выше: судья защищает зеленокожих. Дело ушло в инстанцию выше и там вынесли противоположный вердикт.</p>"}, {"id": "b-1f2a3d98e2", "type": "text", "html": "<p><strong>Что сделало с ним:</strong> правильный разбор в Истворфе никому не нужен. Нужен результат, удобный тем, кто пишет письма наверх.</p>"}, {"id": "b-d80678f94b", "type": "heading", "level": 3, "html": "2. Клык за клык"}, {"id": "b-244ca67f9f", "type": "text", "html": "<p>Одно из первых дел. Два орка из разных кланов подрались из-за долга. Один выбил другому клык. По закону Вельфорда — лёгкое причинение вреда: штраф, компенсация, пара недель камеры. По орочьему обычаю сторона пострадавшего требовала клык обидчика и уже стояла у суда.</p>"}, {"id": "b-e3c48293f9", "type": "text", "html": "<p>Скарлакс сделал всё строго по закону: штраф, компенсация, полторы недели. Клану сказал, что самосуд будет отдельным преступлением. На бумаге всё чисто. Он какое-то время думал, что закрыл историю.</p>"}, {"id": "b-882ffff726", "type": "text", "html": "<p>Через полторы недели виновного выпустили. В ту же ночь клан пострадавшего поймал его и выбил клык. Городской суд для них оказался паузой. Потом Скарлаксу пришлось разбирать уже и это.</p>"}, {"id": "b-9851739d13", "type": "text", "html": "<p><strong>Что сделало с ним:</strong> можно идеально судить по закону — и ничего не решить. Местные правила подождут за углом. Тогда же он серьёзнее взялся за орочий язык и обычаи: без этого приговоры в Истворфе весили как мокрый лист.</p>"}, {"id": "b-de6602382f", "type": "heading", "level": 3, "html": "3. Вдова и сержант"}, {"id": "b-737a4dfbdb", "type": "text", "html": "<p>Вдова из порта жаловалась, что сержант стражи забрал сына «в ученики», а по факту держит как прислугу и бьёт. Дело разрослось: соседи, старые разговоры про других «учеников», люди, которым обычно рот закрывают. Писец нервничал, что протокол расползается слишком широко.</p>"}, {"id": "b-53f4678ac0", "type": "text", "html": "<p>Сержанту нужно было замять историю до начальства в центре. Он сам принёс кошель — цену за тишину. Скарлакс взял. Парня отпустили по придирке к договору ученичества, сержанта оставили при должности, жалобу свернули. По закону так быть не должно было. Все остались при своём — поэтому выше история не пошла.</p>"}, {"id": "b-95b84d5e08", "type": "text", "html": "<p><strong>Что сделало с ним:</strong> понял механику сделки в Истворфе. Не наказать любой ценой, а развести стороны так, чтобы заткнулись. После этого деньги и кривая процедура стали рабочим методом.</p>"}, {"id": "b-41dec4376d", "type": "heading", "level": 3, "html": "4. Свинья мясника Грамма"}, {"id": "b-881cc82ab4", "type": "text", "html": "<p>В Истворфе люди и кланы орков с полуорками жили вперемешку не от любви, а потому что деваться некуда. Постоянные оскорбления, споры у колодца, мелкие кражи, ночные драки, жалобы в суд. Доверия почти не было. Любая мелочь могла вспыхнуть.</p>"}, {"id": "b-94ac9d2ee4", "type": "text", "html": "<p>Свинья полуорка-мясника Грамма из клана Чёрной Кости изрыла огород человека Оллена и сожрала зимнюю картошку. Оллен убил свинью рогатиной. Для него — порченый урожай. Для клана — плевок в лицо всему роду.</p>"}, {"id": "b-95fd9958a1", "type": "text", "html": "<p>К вечеру у лавки стояли две толпы: люди с ломами требовали выселить «зелёную грязь», орки — кровь, деньги и выдачи Оллена клану. У колодца уже дрались. Стража стояла в сторонке.</p>"}, {"id": "b-ee7636eec8", "type": "text", "html": "<p>Формально — свинья и грядка. По факту — шаг до резни. Скарлакс судил прямо между домами и сделал так, чтобы никто не ушёл победителем: Грамму штраф и возмещение урожая, Оллену штраф за самосуд и выплата цены свиньи по местной оценке. Крови, выселения и выдачи не было. Обеим сторонам не понравилось — но рубиться под носом у судьи захотелось ещё меньше.</p>"}, {"id": "b-e22134a7bf", "type": "text", "html": "<p><strong>Что сделало с ним:</strong> иногда судья нужен не для истины, а чтобы две злые стороны не перерезали друг друга из-за ерунды. Расизм тут горючее, не фон.</p>"}, {"id": "b-b376449939", "type": "heading", "level": 3, "html": "5. Дело трёх подписей"}, {"id": "b-3e8b4fd3dc", "type": "text", "html": "<p>К этому моменту он уже брался за кошель и смотрел на закон как на набор отвёрток. Намёк сверху больше не требовался.</p>"}, {"id": "b-5f4acd8b58", "type": "text", "html": "<p>Началось с драки в «Кривой кружке». Из-за карты и слова «недобиток» сначала летели кружки, потом ножи. К утру человек мёртв, двое полуорков у стражи, квартал орёт «опять они».</p>"}, {"id": "b-0f84e8ff46", "type": "text", "html": "<p>Убитый собирал «плату за тишину» с лавок и мешал кое-кому из кланов. В драке мелькал <strong>Рорк Кривой</strong> — полуорк, без кивка которого в Истворфе мало что решалось. Свидетели плавали. Стража была готова повесить дело на двух камерных. Рорка тоже можно было притянуть. Сверху не давили.</p>"}, {"id": "b-ffa6b3c43d", "type": "text", "html": "<p>Скарлакс выбрал Рорка сам: нужный человек в долгу полезнее двух безродных на нарах. Три свидетеля подписали новую версию — Рорк разнимал, кровь чужая. Одного камерного утянули тяжело, второго легче. Рорка отпустили. Он потом не забывал заносить «за внимание суда».</p>"}, {"id": "b-087c0f09e0", "type": "text", "html": "<p><strong>Что сделало с ним:</strong> уже не «поддался системе», а сам стал её грязной частью. Притворяться праведником перед собой стало глупо.</p>"}, {"id": "b-c767956f20", "type": "heading", "level": 3, "html": "6. Контракт на «вечную долговку»"}, {"id": "b-28c9d6fc61", "type": "text", "html": "<p>К ростовщику с чудовищными процентами не идут люди, у которых ещё что-то есть. Туда тащатся те, кому некуда. <strong>Дузз Толстый</strong> такими и кормился: две меняльные лавки, охрана, связи со стражей, свой угол в «Кружке». Для Истворфа — нормальный толстосум, не мелкий жулик.</p>"}, {"id": "b-a6678875bb", "type": "text", "html": "<p>Должники подали жалобу срезать проценты. За душой у них почти ничего, иначе к Дуззу бы не пошли. У Дузза — адвокат из центра и спокойная уверенность.</p>"}, {"id": "b-df54c59c6e", "type": "text", "html": "<p>Скарлакс смотрел, кто весит. Должники пошумят и исчезнут. Дузз будет платить и прикрывать. Он вежливо выслушал жалобщиков — репутацию «судьи, который слушает» терять не хотел — и признал договоры законными. Пару совсем кривых цифр попросил «уточнить». Суть не тронул. Дузз занёс кошель «за ясность процедуры».</p>"}, {"id": "b-523233e7cc", "type": "text", "html": "<p><strong>Что сделало с ним:</strong> сильный платит и остаётся сильным. Слабые уходят с тем же долгом. К этому моменту он уже просто жил по правилам, принятым после Рорка.</p>"}, {"id": "b-48d4b790c7", "type": "heading", "level": 3, "html": "7. Склад у Восточных ворот"}, {"id": "b-1e57380352", "type": "text", "html": "<p>Началось плевово: два грузчика и якобы пропавший ящик у Хелмта на складе у Восточных ворот. Скарлакс уже прикидывал, с кого взять за быстрое закрытие.</p>"}, {"id": "b-5a00e5bcc6", "type": "text", "html": "<p>Ящик нашёлся пустым. Книги не сходились. Грузчики сыпали про ночные телеги, бочки без печати и дальний угол «для своих». За неделю вылез склад, через который гнали чужой товар.</p>"}, {"id": "b-537864b25a", "type": "text", "html": "<p>Дальше — контора здания, два купеческих интереса из центра и уже не Рорк с Дуззом. Нитки тянулись к посредникам Корвейнов и людям Самангры. Для Истворфа это был чужой большой конфликт в неправильном суде.</p>"}, {"id": "b-33d08890f2", "type": "text", "html": "<p>Обе стороны сразу поняли: решение пишет Скарлакс Клеттиншиаллор. Копать начали под него. Сначала «по-хорошему», потом намёки на сержанта, Рорка, Дузза и кривые протоколы, потом прямо: решишь не за нас — вторая сторона поднимет все делишки и откроет дело уже на тебя. Формальный выбор в суде ещё был. Оба варианта вели к охоте на него самого. Отец не прикроет — для Терана это позор дома.</p>"}, {"id": "b-bff8ea78be", "type": "text", "html": "<p>Скарлакс понял расклад, когда обе стороны за одну неделю притащили намёки на одни и те же грехи. Склад ещё можно было крутить. Себя после приговора — уже нет. Заседание до конца не доиграл.</p>"}, {"id": "b-b3693c6790", "type": "text", "html": "<p><strong>Что сделало с ним:</strong> вес в Истворфе между людьми такого калибра — ничто. Дальше был только побег.</p>"}, {"id": "b-e7e2d278bf", "type": "hr"}, {"id": "b-24a80767f0", "type": "heading", "level": 2, "html": "Бегство"}, {"id": "b-ae04838c36", "type": "text", "html": "<p>После Восточных ворот ждать смысла не было. Первый приговор по складу запускал охоту уже не за груз, а за него.</p>"}, {"id": "b-9c3349b979", "type": "text", "html": "<p>Дома набрал что попало, в Зале Присяги снял Кару. Меч взял не даром: между ними сразу встал договор. Дальше — первый корабль. Перстень убрал в рюкзак уже по дороге.</p>"}, {"id": "b-116fa29d21", "type": "text", "html": "<p>Для Вельфорда он теперь сын Терана, вор реликвии Палаты и судья-взяточник в бегах. Для себя — человек, который вовремя понял, что партия по большому столу ему не по зубам.</p>"}, {"id": "b-d22d73a8f0", "type": "hr"}, {"id": "b-ec69a7cf75", "type": "heading", "level": 2, "html": "Легенда о Каре"}, {"id": "b-1f1a4f0753", "type": "text", "html": "<p>Так рассказывают в Палате. Скарлаксу в детстве тоже повторяли.</p>"}, {"id": "b-ee0b2ef7dc", "type": "text", "html": "<p>Жил воин <strong>Варан</strong> — не самый сильный при дворе, зато упрямый и преданный. Почти не отходил от короля.</p>"}, {"id": "b-cbf19ab55c", "type": "text", "html": "<p>Короля убили ночью в покоях, пока Варана отослали. Страж остался жив — для него это было хуже петли. Двадцать лет искал убийц, не брал земель, не праздновал с новыми правителями.</p>"}, {"id": "b-d2c5e95719", "type": "text", "html": "<p>Потом, говорят, на него взглянул <strong>Хельм</strong> и дал меч — не награду, а инструмент закончить дело. Варан нашёл убийц. Дальше история плывёт. Меч остался и назвали <strong>Карой</strong>.</p>"}, {"id": "b-dddb166a80", "type": "text", "html": "<p>Его повесили в зале, где клянутся судьи Вельфорда, чтобы не достался одному амбициозному человеку. Так клинок оказался в Верховной Палате Свода над креслами Совета.</p>"}, {"id": "b-0a7be819a2", "type": "text", "html": "<p>Потом Скарлакс вырос, научился крутить закон, дошёл до стенки на складе — и снял меч уже как беглец, которому нужна сталь.</p>"}, {"id": "b-3dacaf226f", "type": "text", "html": "<p>Правда ли легенда — в Палате отвечают: меч на месте, этого достаточно. Сама Кара про годы на стене почти ничего не говорит: для неё это была не стена, а пустота.</p>"}, {"id": "b-fded6296e4", "type": "hr"}, {"id": "b-80e41ca77c", "type": "heading", "level": 2, "html": "Кара"}, {"id": "b-7f3984e2de", "type": "heading", "level": 3, "html": "От лица клинка"}, {"id": "b-89ae6ca1a7", "type": "text", "html": "<p>Темнота... Безмолвное, всепоглощающее забвение.</p>"}, {"id": "b-a2e0bf6533", "type": "text", "html": "<p>Сколько веков протекло сквозь это небытие? Десять часов? Десять лет? Десять эпох? Грани времени истерлись, сплетясь в один бесконечный черный день. Быть может, и самой Палаты давно уже нет, и древние камни обратились в прах под тяжестью очередной опустошительной войны?</p>"}, {"id": "b-c3a07974bf", "type": "text", "html": "<p>Неужели меня постигнет участь тех тысяч клинков, что похоронены под горами трупов и грязи? Пусть хоть чья-то смертная рука сожмет мою рукоять. Пусть чья-то плоть дарует мне искрами боли и гнева право снова <em>быть</em>.</p>"}, {"id": "b-bc5e75f4c8", "type": "text", "html": "<p><em>Пожалуйста</em>. Пробудите меня от этого нескончаемого сна.</p>"}, {"id": "b-b3e0cf1b06", "type": "heading", "level": 3, "html": "Договор"}, {"id": "b-fb2616bed9", "type": "text", "html": "<p>Когда Скарлакс снял Кару в Зале Присяги, между ними встала не дружба и не раскаяние, а сделка.</p>"}, {"id": "b-63d8c8c57d", "type": "text", "html": "<p><strong>Кара даёт</strong> силу колдуна: заговоры, заклинания, ту мощь, которой у судьи-беглеца самого нет.</p>"}, {"id": "b-f4e3c0d27f", "type": "text", "html": "<p><strong>Скарлакс платит</strong> просто и жёстко: <strong>за каждое использованное заклинание</strong> он обязан исполнить закон и покарать того, кто его нарушил.</p>"}, {"id": "b-886a126977", "type": "text", "html": "<p>Не «когда-нибудь потом». Не «если будет удобно». Каждое заклинание — долг. Пока долг висит, меч давит. Можно отложить кару на ближайший подходящий случай, но нельзя списать. Если Скарлакс копит долги и тянет резину, Кара становится тяжелее на руку, злее в голове и скупее на силу — вплоть до того, что в нужный момент просто не даст взять своё.</p>"}, {"id": "b-e0b6b8624d", "type": "text", "html": "<p>Что считать нарушением и карой, меч понимает по-своему: закон, вина, наказание. Не милосердие, не политика, не выгода группы. Если Скарлакс пытается выдать месть или сведение счётов за «кару по закону», Кара это чует. Если же нарушитель формально виноват — хоть полурослица с крадеными семенами, хоть вор, хоть клятвопреступник — меч принимает.</p>"}, {"id": "b-ce7b600329", "type": "text", "html": "<p>Поэтому праведный клинок и держится с грешным судьёй. Не потому что Скарлакс достоин. Потому что без руки Кара снова провалится в пустоту, а с рукой — пусть и грязной — каждый акт силы всё равно толкает мир к наказанию виновных.</p>"}, {"id": "b-9d6bb11c6e", "type": "text", "html": "<p>Разговаривают они мало. Скарлакс часто раздражён условиями. Кара часто раздражён его мотивами. Договор пока держит обоих.</p>"}, {"id": "b-78bc1dd7ed", "type": "heading", "level": 3, "html": "Как выглядит"}, {"id": "b-5c4771eba6", "type": "text", "html": "<p>Без камней и позолоты. Солидный за счёт формы.</p>"}, {"id": "b-54d6582d5a", "type": "text", "html": "<p>Клинок длинный, прямой, светло-серая сталь, дол. У основания тонкий кружок — как печать или глаз. Крестовина простая. Рукоять длинная, под две руки, тёмная выцветшая обмотка. Навершие — гладкий стальной диск.</p>"}, {"id": "b-e891cf84e8", "type": "text", "html": "<p>В ножнах Палаты выглядит официально. В руке беглеца — слишком чистый для дорожной грязи меч. Люди иногда смотрят на него чуть дольше обычного.</p>"}, {"id": "b-36419bcf62", "type": "hr"}, {"id": "b-a7686c465f", "type": "heading", "level": 2, "html": "Характер"}, {"id": "b-745aebdbf5", "type": "text", "html": "<p>Холодноватый, усталый, слегка саркастичный. Тёплым не прикидывается. Держится ровно: вежливо, иногда ядовито. В драку лезет в последнюю очередь — в Истворфе видел, чем кончаются лобовые варианты.</p>"}, {"id": "b-2aaf44d773", "type": "text", "html": "<p>Почти всегда считает, <strong>что выгоднее ему и группе</strong>. Своих ради мелочи не кидает: живые союзники дороже чужой морали. Но и страдать «ради правильного» не будет. Жалость редко входит в список — после должников Дузза и камерных из «Кружки» он знает цену ставки на слабых.</p>"}, {"id": "b-863182e9b5", "type": "text", "html": "<p>Фильтр простой: кто полезен, кто опасен, за что платят, кого не стоит злить зря. И всегда смотри, не стоят ли за местной ерундой люди другого калибра.</p>"}, {"id": "b-c1060047ca", "type": "text", "html": "<p><strong>Черты:</strong></p>"}, {"id": "b-246402e7fb", "type": "list", "html": "<ul><li>Усталый сарказм вместо дружелюбия</li><li>Уверенно блефует и давит формулировками</li><li>Сначала выгода для себя и партии, потом «справедливость»</li><li>С орками говорит спокойно и по делу</li><li>После склада доверия раздаёт мало</li></ul>"}, {"id": "b-9a4e141f11", "type": "text", "html": "<p><strong>Идеал:</strong> Выжить и не дать снова зажать себя без выхода.</p>"}, {"id": "b-1785b5df73", "type": "text", "html": "<p><strong>Привязанность:</strong> Группа — пока прикрытие и инструмент. Кара — партнёр по договору, не друг. Имя Клеттиншиаллор всё ещё цепляет.</p>"}, {"id": "b-ae50ac5848", "type": "text", "html": "<p><strong>Слабость:</strong> Легче цинично решить вопрос, чем признать чужую правоту. За ним ворох дел. В Вельфорде его, скорее всего, уже судят заочно. Плюс долги перед Карой: каждое заклинание требует кары нарушителю.</p>"}, {"id": "b-67756cd694", "type": "heading", "level": 3, "html": "Отыгрыш"}, {"id": "b-5012c42a6f", "type": "list", "html": "<ul><li>Тон сухой, короткий, слегка язвительный.</li><li>С идеалистами спорит как с людьми, которые ещё не видели, как правильный приговор ничего не значит.</li><li>Чужие слёзы плохо берут. Выслушает, оценит риск, предложит практичный ход.</li><li>Если партия хочет «спасти» кого-то во вред себе — предложит вариант с выгодой.</li><li>С Карой спорит часто, но договор ломать боится: сила меча ему нужна, а пустота для клинка — плохой рычаг давления, который Скарлакс уже понял.</li><li>После заклинания ищет, кого можно покарать «по закону», иногда цинично подбирая удобного виновного. Меч это терпит, только если вина настоящая.</li></ul>"}, {"id": "b-8be647038b", "type": "heading", "level": 3, "html": "Уже за столом"}, {"id": "b-51f50ce778", "type": "text", "html": "<p>В городе искали сбежавшую полурослицу — дочь старосты из деревни при форте Вейн, по сути невольницу. Её хотели выдать замуж по расчёту; она сбежала с мешочком семян. Спутники хотели уговорить вернуться. Скарлакс продвигал сдачу властям ради выгоды группы.</p>"}, {"id": "b-39e835aa78", "type": "text", "html": "<p>Для него это привычная логика: не злить сильных зря, брать понятный результат. Для Кары сдача не грязь — побег и кража формально нарушение, а брак по расчёту и неволя сами по себе мечу не мешают. Спорят скорее о мотиве: ему нужна выгода, ей — порядок.</p>"}, {"id": "b-0a48ecd139", "type": "hr"}, {"id": "b-cff9f52b0a", "type": "heading", "level": 2, "html": "Языки"}, {"id": "b-90888eda7a", "type": "list", "html": "<ul><li>Общий</li><li>Орочий</li><li>Драконий</li></ul>"}, {"id": "b-0093a9735f", "type": "text", "html": "<p>Орочий выучил из необходимости вести дела.</p>"}, {"id": "b-eb4e85ea26", "type": "hr"}, {"id": "b-dfba140006", "type": "heading", "level": 2, "html": "Скорн"}, {"id": "b-eae6731063", "type": "text", "html": "<p>Кампания начинается с посадки на корабль к острову Скорн. Двести лет назад остров отделился от материка. Короля нет, лорды воюют за пустой трон. Еды мало, сталь часто плавят со старого оружия.</p>"}, {"id": "b-c6654e0824", "type": "text", "html": "<p>Три силы:</p>"}, {"id": "b-52b13c2e1c", "type": "list", "html": "<ul><li><strong>Дом Вейн</strong> (север) — военная знать. Ждут короля, которого не будет.</li><li><strong>Дети Отлива</strong> (южные болота) — друиды, изгои, полуорки. Хотят затопить остров.</li><li><strong>Братство Свинцового Шпиля</strong> — архивариусы. Торгуют знаниями и чужой памятью.</li></ul>"}, {"id": "b-d312c4f883", "type": "text", "html": "<p>Для Скарлакса Скорн — дыра достаточно далёкая от Вельфорда, Корвейнов, Самангры и отцовской Палаты. Для Кары — рука, мир вместо пустоты и шанс снова карать по договору, а не висеть мёртвым железом.</p>"}]</script>
+  <script>
+    const CHARACTER = (window.DND && window.DND.slug) || "scarlax";
+    const SEED_CHARACTER = "scarlax";
+    const IS_SEED = CHARACTER === SEED_CHARACTER;
+    // Doc lives on the server (characters/<slug>/lore.json). Legacy localStorage
+    // keys are kept for one-time migration + offline backup mirror.
+    const STORAGE_KEY = `${CHARACTER}-lore-blocks-v1`;
+    const MODE_KEY = `${CHARACTER}-lore-mode-v1`;
+    const THEME_KEY = `${CHARACTER}-lore-theme-v1`;
+    const FONT_KEY = `${CHARACTER}-lore-font-v1`;
+    const DOC_VERSION = 3;
+    const NAME_REWRITE_V = 1;
+    const defaultBlocks = JSON.parse(document.getElementById("default-blocks").textContent);
+
+    let doc = { v: DOC_VERSION, pages: [] };
+    let activePageId = null;
+    let activeCol = "left";
+    let activeBlockId = null;
+    let saveTimer = null;
+    let mode = "read";
+    let theme = "dark";
+    let bookFont = "md";
+
+    const el = {
+      book: document.getElementById("book"),
+      toc: document.getElementById("page-toc"),
+      main: document.getElementById("main"),
+      status: document.getElementById("status"),
+      toast: document.getElementById("toast"),
+      headingLevel: document.getElementById("heading-level"),
+      inlineFontSize: document.getElementById("inline-font-size"),
+      btnRead: document.getElementById("btn-mode-read"),
+      btnEdit: document.getElementById("btn-mode-edit"),
+      btnThemeDark: document.getElementById("btn-theme-dark"),
+      btnThemeLight: document.getElementById("btn-theme-light"),
+    };
+
+    function isEdit() {
+      return mode === "edit";
+    }
+
+    function uid(prefix = "b") {
+      return prefix + "-" + Math.random().toString(16).slice(2, 12);
+    }
+
+    function emptyPage(title = "Новая страница") {
+      return {
+        id: uid("p"),
+        title,
+        columns: 2,
+        left: [{ id: uid(), type: "text", html: "<p></p>" }],
+        right: [],
+      };
+    }
+
+    function collectAllBlocks(pages) {
+      const out = [];
+      (pages || []).forEach((p) => {
+        if (Array.isArray(p.blocks)) out.push(...p.blocks);
+        else {
+          out.push(...(p.left || []));
+          out.push(...(p.right || []));
+        }
+      });
+      return out;
+    }
+
+    /** Pack a flat block list into A4 pages: fill left, then right, then next page. */
+    function paginateBlocks(blocks, { columns = 2, titleBase = "Страница" } = {}) {
+      const list = (blocks || []).filter(Boolean);
+      if (!list.length) {
+        const p = emptyPage(titleBase + " 1");
+        p.columns = columns;
+        return [p];
+      }
+
+      const probe = document.createElement("div");
+      probe.className = "a4-measure-probe";
+      probe.setAttribute("aria-hidden", "true");
+      probe.innerHTML = `
+        <div class="book-page a4" data-columns="${columns}">
+          <div class="page-body">
+            <div class="col" data-col="left"><div class="blocks" id="probe-left"></div></div>
+            ${columns === 2 ? `<div class="col" data-col="right"><div class="blocks" id="probe-right"></div></div>` : ""}
+          </div>
+        </div>`;
+      document.body.appendChild(probe);
+
+      const pages = [];
+      let page = {
+        id: uid("p"),
+        title: titleBase + " 1",
+        columns,
+        left: [],
+        right: [],
+      };
+      let col = "left";
+
+      const leftHost = probe.querySelector("#probe-left");
+      const rightHost = probe.querySelector("#probe-right");
+      const colEl = (name) => probe.querySelector(`.col[data-col="${name}"]`);
+
+      function fits(name) {
+        const host = name === "right" ? rightHost : leftHost;
+        const wrap = colEl(name);
+        if (!host || !wrap) return true;
+        return host.scrollHeight <= wrap.clientHeight + 1;
+      }
+
+      function renderProbe() {
+        leftHost.innerHTML = page.left.map((b) => blockHtml(b)).join("");
+        if (rightHost) rightHost.innerHTML = page.right.map((b) => blockHtml(b)).join("");
+      }
+
+      function startNewPage() {
+        if (page.left.length || page.right.length) pages.push(page);
+        page = {
+          id: uid("p"),
+          title: titleBase + " " + (pages.length + 1),
+          columns,
+          left: [],
+          right: [],
+        };
+        col = "left";
+      }
+
+      // blockHtml needs isEdit=false for probe; temporarily force read-like
+      const prevMode = mode;
+      mode = "read";
+
+      list.forEach((block) => {
+        const target = page[col];
+        target.push(block);
+        renderProbe();
+        if (fits(col)) return;
+
+        if (target.length === 1) return;
+
+        target.pop();
+        renderProbe();
+
+        if (columns === 2 && col === "left") {
+          col = "right";
+          page.right.push(block);
+          renderProbe();
+          if (fits("right") || page.right.length === 1) return;
+          page.right.pop();
+        }
+
+        startNewPage();
+        page.left.push(block);
+        col = "left";
+        renderProbe();
+      });
+
+      mode = prevMode;
+
+      if (page.left.length || page.right.length) pages.push(page);
+      probe.remove();
+
+      if (pages[0]) {
+        const h = pages[0].left.find((b) => b.type === "heading" && b.level === 1)
+          || pages[0].left.find((b) => b.type === "heading");
+        if (h && h.html) {
+          const tmp = document.createElement("div");
+          tmp.innerHTML = h.html;
+          const t = (tmp.textContent || "").trim();
+          if (t) pages[0].title = t.slice(0, 60);
+        }
+      }
+      return pages.length ? pages : [emptyPage(titleBase + " 1")];
+    }
+
+    function rewriteHouseNamesInString(s) {
+      if (typeof s !== "string" || !s) return s;
+      let t = s;
+      // 1) old dragonborn house Самангра → Клеттиншиаллор
+      const sam = [
+        ["Саманграми", "Клеттиншиаллорами"],
+        ["Саманграм", "Клеттиншиаллорам"],
+        ["Саманграх", "Клеттиншиаллорах"],
+        ["Самангрой", "Клеттиншиаллором"],
+        ["Самангрою", "Клеттиншиаллором"],
+        ["Самангру", "Клеттиншиаллора"],
+        ["Самангре", "Клеттиншиаллоре"],
+        ["Самангры", "Клеттиншиаллора"],
+        ["Самангра", "Клеттиншиаллор"],
+        ["Samangra", "Klettinshallor"],
+        ["samangra", "klettinshallor"],
+      ];
+      for (const [a, b] of sam) t = t.split(a).join(b);
+      // 2) Астель → Самангра
+      const ast = [
+        ["Астелями", "Саманграми"],
+        ["Астелям", "Саманграм"],
+        ["Астелях", "Саманграх"],
+        ["Астелей", "Самангры"],
+        ["Астелем", "Самангрой"],
+        ["Астелю", "Самангре"],
+        ["Астеля", "Самангры"],
+        ["Астели", "Самангры"],
+        ["Астель", "Самангра"],
+        ["Astell", "Samangra"],
+        ["astell", "samangra"],
+      ];
+      for (const [a, b] of ast) t = t.split(a).join(b);
+      return t;
+    }
+
+    function docNeedsHouseRename(raw) {
+      if (!raw || raw.nameRewrite >= NAME_REWRITE_V) return false;
+      const blob = typeof raw === "string" ? raw : JSON.stringify(raw);
+      return /Астел|Скарлакс Самангра|Теран Самангра|Мирелла Самангра|Ирисса Самангра|Орвас Самангра|Каэл Самангра|Дом Самангра/.test(blob);
+    }
+
+    function rewriteHouseNamesDeep(value) {
+      if (typeof value === "string") return rewriteHouseNamesInString(value);
+      if (Array.isArray(value)) return value.map(rewriteHouseNamesDeep);
+      if (value && typeof value === "object") {
+        const out = {};
+        for (const [k, v] of Object.entries(value)) out[k] = rewriteHouseNamesDeep(v);
+        return out;
+      }
+      return value;
+    }
+
+    function scrubEmbeddedDataUrls(rawText) {
+      if (!rawText || typeof rawText !== "string") return rawText;
+      // Remove inlined data: images that freeze the page (were briefly saved before disk upload).
+      return rawText
+        .replace(/"(src|bgSrc|inkData)"\s*:\s*"data:[^"]*"/g, '"$1":""');
+    }
+
+    function sanitizeImageSrc(src) {
+      const s = String(src || "");
+      if (!s) return "";
+      if (s.startsWith("data:")) return ""; // never keep embedded blobs in lore
+      return s;
+    }
+
+    function sanitizeDocImages(docObj) {
+      if (!docObj?.pages) return { doc: docObj, cleared: 0 };
+      let cleared = 0;
+      for (const page of docObj.pages) {
+        for (const col of ["left", "right", "blocks"]) {
+          const arr = page[col];
+          if (!Array.isArray(arr)) continue;
+          for (const b of arr) {
+            if (!b || b.type !== "image") continue;
+            if (String(b.src || "").startsWith("data:")) {
+              b.src = "";
+              cleared++;
+            }
+          }
+        }
+      }
+      return { doc: docObj, cleared };
+    }
+
+    function normalizeDoc(raw) {
+      let nameRewrite = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw.nameRewrite || 0) : 0;
+      if (docNeedsHouseRename(raw)) {
+        raw = rewriteHouseNamesDeep(raw);
+        nameRewrite = NAME_REWRITE_V;
+      }
+
+      let out;
+      if (Array.isArray(raw)) {
+        out = { v: DOC_VERSION, nameRewrite, pages: paginateBlocks(raw, { columns: 2, titleBase: "Страница" }) };
+      } else if (raw && raw.v === DOC_VERSION && Array.isArray(raw.pages) && raw.pages.length) {
+        out = {
+          v: DOC_VERSION,
+          nameRewrite: Math.max(nameRewrite, raw.nameRewrite || 0),
+          pages: raw.pages.map((p, i) => ({
+            id: p.id || uid("p"),
+            title: p.title || ("Страница " + (i + 1)),
+            columns: p.columns === 1 ? 1 : 2,
+            left: Array.isArray(p.left) ? p.left : (Array.isArray(p.blocks) ? p.blocks : []),
+            right: Array.isArray(p.right) ? p.right : [],
+          })),
+        };
+      } else if (raw && Array.isArray(raw.pages) && raw.pages.length) {
+        const flat = collectAllBlocks(raw.pages);
+        out = { v: DOC_VERSION, nameRewrite: Math.max(nameRewrite, raw.nameRewrite || 0), pages: paginateBlocks(flat, { columns: 2, titleBase: "Страница" }) };
+      } else {
+        out = { v: DOC_VERSION, nameRewrite: NAME_REWRITE_V, pages: paginateBlocks(structuredClone(defaultBlocks), { columns: 2, titleBase: "Страница" }) };
+      }
+      sanitizeDocImages(out);
+      return out;
+    }
+
+    async function ensureLocalServer() {
+      try {
+        const res = await fetch("api/health", { cache: "no-store" });
+        if (!res.ok) return false;
+        const data = await res.json();
+        return !!data?.ok;
+      } catch {
+        return false;
+      }
+    }
+
+    async function uploadImageFile(file) {
+      if (!file) throw new Error("Нет файла");
+      const ok = await ensureLocalServer();
+      if (!ok) {
+        throw new Error("Запусти serve.bat — картинки сохраняются в папку img/");
+      }
+      const res = await fetch("api/upload-image?name=" + encodeURIComponent(file.name || "image.png"), {
+        method: "POST",
+        headers: { "Content-Type": file.type || "application/octet-stream" },
+        body: file,
+      });
+      let data = null;
+      try { data = await res.json(); } catch (_) { /* */ }
+      if (!res.ok) throw new Error(data?.error || ("Ошибка загрузки (" + res.status + ")"));
+      if (!data?.url) throw new Error("Сервер не вернул путь к файлу");
+      return String(data.url);
+    }
+
+    let libraryImagesCache = null;
+    async function listLibraryImages() {
+      if (libraryImagesCache) return libraryImagesCache;
+      try {
+        const res = await fetch("api/images", { cache: "no-store" });
+        if (!res.ok) return [];
+        const data = await res.json();
+        libraryImagesCache = Array.isArray(data?.images) ? data.images : [];
+        return libraryImagesCache;
+      } catch {
+        return [];
+      }
+    }
+
+    function persist() {
+      // Server is the source of truth; localStorage is a best-effort offline mirror.
+      window.DND?.putDoc?.("lore", doc);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(doc)); } catch (_) { /* mirror only */ }
+      return true;
+    }
+
+    function setTheme(next, { persistTheme = true } = {}) {
+      theme = next === "light" ? "light" : "dark";
+      document.body.classList.toggle("theme-dark", theme === "dark");
+      document.body.classList.toggle("theme-light", theme === "light");
+      el.btnThemeDark?.classList.toggle("active", theme === "dark");
+      el.btnThemeLight?.classList.toggle("active", theme === "light");
+      if (persistTheme) localStorage.setItem(THEME_KEY, theme);
+    }
+
+    function setBookFont(next, { persistFont = true } = {}) {
+      const allowed = ["sm", "md", "lg", "xl"];
+      bookFont = allowed.includes(next) ? next : "md";
+      el.book?.setAttribute("data-font", bookFont);
+      document.querySelectorAll(".font-toggle [data-font]").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.font === bookFont);
+      });
+      if (persistFont) localStorage.setItem(FONT_KEY, bookFont);
+    }
+
+    function applyInlineFontSize(size) {
+      if (!size || !isEdit()) return;
+      const sel = window.getSelection();
+      if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+      const range = sel.getRangeAt(0);
+      if (!el.book.contains(range.commonAncestorContainer)) return;
+
+      try {
+        const span = document.createElement("span");
+        span.style.fontSize = size;
+        range.surroundContents(span);
+      } catch {
+        const fragment = range.extractContents();
+        const span = document.createElement("span");
+        span.style.fontSize = size;
+        span.appendChild(fragment);
+        range.insertNode(span);
+        sel.removeAllRanges();
+        const next = document.createRange();
+        next.selectNodeContents(span);
+        sel.addRange(next);
+      }
+      scheduleSave();
+    }
+
+    function setMode(next, { persistMode = true } = {}) {
+      if (next !== "read" && next !== "edit") return;
+      if (mode === "edit" && next === "read") {
+        syncFromDom();
+        persist(); // may fail on quota — still switch mode so UI doesn't stick
+      }
+      mode = next;
+      document.body.classList.toggle("mode-read", mode === "read");
+      document.body.classList.toggle("mode-edit", mode === "edit");
+      el.btnRead.classList.toggle("active", mode === "read");
+      el.btnEdit.classList.toggle("active", mode === "edit");
+      if (persistMode) {
+        try { localStorage.setItem(MODE_KEY, mode); } catch (_) { /* ignore */ }
+      }
+      render();
+      if (mode === "edit") setStatus("Режим редактирования · автосохранение в браузере", false);
+      else setStatus("Режим чтения", false);
+    }
+
+    function setStatus(text, ok) {
+      el.status.textContent = text;
+      el.status.classList.toggle("ok", !!ok);
+    }
+
+    function showToast(text) {
+      el.toast.textContent = text;
+      el.toast.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.toast.classList.remove("show"), 1600);
+    }
+
+    function scheduleSave() {
+      if (!isEdit()) return;
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(() => {
+        syncFromDom();
+        if (persist()) setStatus("Автосохранено", true);
+      }, 450);
+    }
+
+    function findPage(pageId) {
+      return doc.pages.find((p) => p.id === pageId);
+    }
+
+    function findBlockLoc(blockId) {
+      for (let pi = 0; pi < doc.pages.length; pi++) {
+        const page = doc.pages[pi];
+        let bi = (page.left || []).findIndex((b) => b.id === blockId);
+        if (bi >= 0) return { page, pageIndex: pi, col: "left", blockIndex: bi };
+        bi = (page.right || []).findIndex((b) => b.id === blockId);
+        if (bi >= 0) return { page, pageIndex: pi, col: "right", blockIndex: bi };
+      }
+      return null;
+    }
+
+    function ensureActivePage() {
+      if (activePageId && findPage(activePageId)) return activePageId;
+      activePageId = doc.pages[0]?.id || null;
+      return activePageId;
+    }
+
+    function pageOptionsHtml(selectedId) {
+      return doc.pages.map((p, i) =>
+        `<option value="${escapeAttr(p.id)}" ${p.id === selectedId ? "selected" : ""}>${escapeAttr((i + 1) + ". " + (p.title || "Страница"))}</option>`
+      ).join("");
+    }
+
+    function hasAppendixPages(pages) {
+      return (pages || []).some((p) => {
+        const title = String(p?.title || "");
+        if (/приложение/i.test(title)) return true;
+        const blocks = [...(p.left || []), ...(p.right || []), ...(p.blocks || [])];
+        return blocks.some((b) => b?.type === "heading" && /Приложение\s*·\s*Справочник/.test(String(b.html || "")));
+      });
+    }
+
+    function withBlockIds(block) {
+      const b = { ...block, id: block.id || uid() };
+      return b;
+    }
+
+    function materializeAppendixPages(templates) {
+      return (templates || []).map((tpl, i) => ({
+        id: uid("p"),
+        title: tpl.title || ("Приложение " + (i + 1)),
+        columns: tpl.columns === 1 ? 1 : 2,
+        left: (tpl.left || []).map(withBlockIds),
+        right: (tpl.right || []).map(withBlockIds),
+      }));
+    }
+
+    async function ensureAppendixPages() {
+      if (hasAppendixPages(doc.pages)) return false;
+      try {
+        const res = await fetch("data/lore-appendix-pages.json", { cache: "no-store" });
+        if (!res.ok) return false;
+        const templates = await res.json();
+        if (!Array.isArray(templates) || !templates.length) return false;
+        doc.pages.push(...materializeAppendixPages(templates));
+        persist();
+        render();
+        setStatus("Добавлено приложение · Справочник", true);
+        showToast("Приложение · Справочник");
+        return true;
+      } catch (err) {
+        console.error(err);
+        return false;
+      }
+    }
+
+    async function blankDoc() {
+      let name = CHARACTER;
+      try {
+        const meta = await window.DND?.getMeta?.();
+        if (meta?.name) name = meta.name;
+      } catch (_) { /* keep slug */ }
+      return normalizeDoc({
+        v: DOC_VERSION,
+        nameRewrite: NAME_REWRITE_V,
+        pages: [{
+          id: uid("p"),
+          title: "Страница 1",
+          columns: 2,
+          left: [
+            { id: uid(), type: "heading", level: 1, html: escapeHtml(name) },
+            { id: uid(), type: "text", html: "<p></p>" },
+          ],
+          right: [],
+        }],
+      });
+    }
+
+    function loadLegacyLocal() {
+      try {
+        let raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return null;
+        if (/"src"\s*:\s*"data:/.test(raw) || raw.length > 400000) raw = scrubEmbeddedDataUrls(raw);
+        return JSON.parse(raw);
+      } catch (_) {
+        return null;
+      }
+    }
+
+    async function load() {
+      // 1) Try the server (source of truth).
+      let data = null;
+      try { data = await window.DND?.getDoc?.("lore"); } catch (_) { data = null; }
+      if (data != null) {
+        doc = normalizeDoc(data);
+        activePageId = doc.pages[0].id;
+        setStatus("Загружено с сервера", true);
+        return;
+      }
+
+      // 2) No server doc yet: migrate this character's legacy browser data if any.
+      const legacy = loadLegacyLocal();
+      if (legacy != null) {
+        doc = normalizeDoc(legacy);
+        activePageId = doc.pages[0].id;
+        persist(); // upload to server so it becomes the source of truth
+        setStatus("Лор перенесён из браузера на сервер", true);
+        return;
+      }
+
+      // 3) Fresh character: seed keeps its embedded lore, others start blank.
+      doc = IS_SEED ? normalizeDoc(null) : await blankDoc();
+      activePageId = doc.pages[0].id;
+      persist();
+      setStatus(IS_SEED ? "Исходный лор · разбит по страницам A4" : "Новый персонаж · пустой лор", false);
+    }
+
+    function syncBlockFromNode(node, prev) {
+      const id = node.dataset.id;
+      const type = node.dataset.type;
+      const block = { ...(prev || {}), id, type };
+      if (type === "hr") {
+        // nothing
+      } else if (type === "heading") {
+        const head = node.querySelector(".block-heading");
+        block.level = Number(head?.dataset.level || 2);
+        let html = head?.innerHTML || "";
+        html = html
+          .replace(/\s*style="([^"]*)"/gi, (_, style) => {
+            const cleaned = String(style)
+              .replace(/(?:^|;)\s*color\s*:[^;]*/gi, "")
+              .replace(/(?:^|;)\s*background-color\s*:[^;]*/gi, "")
+              .replace(/^;+|;+$/g, "")
+              .trim();
+            return cleaned ? ` style="${cleaned}"` : "";
+          })
+          .replace(/\s*color="[^"]*"/gi, "");
+        block.html = html;
+      } else if (type === "text") {
+        block.html = node.querySelector(".block-text")?.innerHTML || "<p></p>";
+      } else if (type === "quote") {
+        block.html = node.querySelector(".block-quote")?.innerHTML || "";
+      } else if (type === "note") {
+        block.html = node.querySelector(".note-body")?.innerHTML || "<p></p>";
+      } else if (type === "list") {
+        block.html = node.querySelector(".block-list")?.innerHTML || "<ul><li></li></ul>";
+      } else if (type === "table") {
+        block.html = node.querySelector(".block-table")?.innerHTML || "<table></table>";
+      } else if (type === "links") {
+        const items = [];
+        node.querySelectorAll(".links-row").forEach((row) => {
+          const label = row.querySelector('[data-k="label"]')?.value?.trim() || "";
+          const pageId = row.querySelector('[data-k="pageId"]')?.value || "";
+          if (label || pageId) items.push({ id: row.dataset.itemId || uid("l"), label: label || "Ссылка", pageId });
+        });
+        block.items = items.length ? items : [{ id: uid("l"), label: "Ссылка", pageId: doc.pages[0]?.id || "" }];
+      } else if (type === "image") {
+        const fromImg = node.querySelector("img")?.getAttribute("src") || "";
+        const fromInput = node.querySelector('[data-k="src"]')?.value?.trim() || "";
+        const candidate = fromImg || fromInput || prev?.src || "";
+        block.src = sanitizeImageSrc(candidate) || (sanitizeImageSrc(prev?.src) || "");
+        block.alt = node.querySelector('[data-k="alt"]')?.value || "";
+        block.caption = node.querySelector('[data-k="caption"]')?.value || "";
+      }
+      return block;
+    }
+
+    function syncFromDom() {
+      const pages = [];
+      el.book.querySelectorAll(".book-page").forEach((pageEl) => {
+        const id = pageEl.dataset.pageId;
+        const prev = findPage(id) || {};
+        const titleInput = pageEl.querySelector(".page-heading-edit, .page-title-input")
+          || pageEl.closest(".page-wrap")?.querySelector(".page-title-input");
+        const title = titleInput ? titleInput.value.trim() : (prev.title || "Страница");
+        const columns = pageEl.dataset.columns === "1" ? 1 : 2;
+        const left = [];
+        const right = [];
+        pageEl.querySelectorAll('.col[data-col="left"] > .blocks > .block').forEach((node) => {
+          const old = [...(prev.left || []), ...(prev.right || [])].find((b) => b.id === node.dataset.id);
+          left.push(syncBlockFromNode(node, old));
+        });
+        pageEl.querySelectorAll('.col[data-col="right"] > .blocks > .block').forEach((node) => {
+          const old = [...(prev.left || []), ...(prev.right || [])].find((b) => b.id === node.dataset.id);
+          right.push(syncBlockFromNode(node, old));
+        });
+        pages.push({
+          id,
+          title: title || "Страница",
+          columns,
+          left: left.length ? left : (columns === 1 ? [{ id: uid(), type: "text", html: "<p></p>" }] : []),
+          right: columns === 2 ? right : [],
+        });
+      });
+      if (pages.length) doc.pages = pages;
+    }
+
+    function escapeAttr(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/"/g, "&quot;")
+        .replace(/</g, "&lt;");
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    function pageTitleById(pageId) {
+      const p = findPage(pageId);
+      if (!p) return "Страница";
+      const idx = doc.pages.findIndex((x) => x.id === pageId) + 1;
+      return p.title || ("Страница " + idx);
+    }
+
+    function blockHtml(b) {
+      const edit = isEdit();
+      const editable = edit ? ' contenteditable="true" spellcheck="true"' : "";
+      const actions = edit ? `
+        <div class="block-actions">
+          <button type="button" data-up title="Выше">↑</button>
+          <button type="button" data-down title="Ниже">↓</button>
+          <button type="button" class="danger" data-del title="Удалить">×</button>
+        </div>` : "";
+      const handle = edit
+        ? `<button type="button" class="block-handle" data-drag title="Перетащить">⋮⋮</button>`
+        : "";
+
+      if (b.type === "hr") {
+        return `<div class="block" data-id="${escapeAttr(b.id)}" data-type="hr">${handle}${actions}
+          <div class="block-hr-wrap" aria-hidden="true"><span class="flourish">❖</span></div>
+        </div>`;
+      }
+
+      if (b.type === "heading") {
+        const level = b.level || 2;
+        return `<div class="block" data-id="${escapeAttr(b.id)}" data-type="heading">${handle}${actions}
+          <div class="block-heading" data-level="${level}"${editable}>${b.html || ""}</div>
+        </div>`;
+      }
+
+      if (b.type === "quote") {
+        return `<div class="block" data-id="${escapeAttr(b.id)}" data-type="quote">${handle}${actions}
+          <div class="block-quote"${editable}>${b.html || ""}</div>
+        </div>`;
+      }
+
+      if (b.type === "note") {
+        return `<div class="block" data-id="${escapeAttr(b.id)}" data-type="note">${handle}${actions}
+          <div class="block-note">
+            <div class="note-label">Заметка</div>
+            <div class="note-body"${editable}>${b.html || "<p></p>"}</div>
+          </div>
+        </div>`;
+      }
+
+      if (b.type === "list") {
+        return `<div class="block" data-id="${escapeAttr(b.id)}" data-type="list">${handle}${actions}
+          <div class="block-list"${editable}>${b.html || "<ul><li></li></ul>"}</div>
+        </div>`;
+      }
+
+      if (b.type === "table") {
+        return `<div class="block" data-id="${escapeAttr(b.id)}" data-type="table">${handle}${actions}
+          <div class="block-table"${edit ? ' contenteditable="true"' : ""}>${b.html || defaultTableHtml()}</div>
+          ${edit ? `<div class="table-tools">
+            <button type="button" data-table-add-col title="Добавить колонку">+ Колонка</button>
+            <button type="button" data-table-del-col title="Удалить колонку">− Колонка</button>
+            <button type="button" data-table-equal title="Сделать колонки одинаковой ширины">Равные</button>
+            <span class="hint">Тяните край · клик в колонке выбирает её для −</span>
+          </div>` : ""}
+        </div>`;
+      }
+
+      if (b.type === "links") {
+        const items = Array.isArray(b.items) && b.items.length
+          ? b.items
+          : [{ id: uid("l"), label: "Ссылка", pageId: doc.pages[0]?.id || "" }];
+        const lis = items.map((item) => {
+          const href = item.pageId ? `#page-${item.pageId}` : "#";
+          const label = item.label || pageTitleById(item.pageId);
+          return `<li><a href="${escapeAttr(href)}" data-goto-page="${escapeAttr(item.pageId || "")}">${escapeHtml(label)}</a></li>`;
+        }).join("");
+        const editor = edit ? (() => {
+          const rows = items.map((item) => `
+            <div class="links-row" data-item-id="${escapeAttr(item.id)}">
+              <input data-k="label" placeholder="Текст ссылки" value="${escapeAttr(item.label || "")}">
+              <select data-k="pageId">${pageOptionsHtml(item.pageId)}</select>
+              <button type="button" data-del-link title="Удалить ссылку">×</button>
+            </div>`).join("");
+          return `<div class="links-editor">
+                ${rows}
+                <button type="button" class="links-add" data-add-link>+ ссылка</button>
+              </div>`;
+        })() : "";
+        return `<div class="block" data-id="${escapeAttr(b.id)}" data-type="links">${handle}${actions}
+          <nav class="block-links">
+            <div class="links-label">Содержание</div>
+            <ul class="links-preview">${lis}</ul>
+            ${editor}
+          </nav>
+        </div>`;
+      }
+
+      if (b.type === "image") {
+        const src = sanitizeImageSrc(b.src || "");
+        const caption = b.caption || "";
+        const urlField = src;
+        return `<div class="block" data-id="${escapeAttr(b.id)}" data-type="image">${handle}${actions}
+          <div class="block-image">
+            ${src
+              ? `<img src="${escapeAttr(src)}" alt="${escapeAttr(b.alt || "")}">`
+              : `<div class="img-empty">Нет изображения — загрузи файл или выбери из img/</div>`}
+            ${caption ? `<div class="caption">${escapeHtml(caption)}</div>` : ""}
+            ${edit ? `<div class="img-meta">
+              <div class="img-tools">
+                <input type="file" accept="image/*" data-file hidden>
+                <button type="button" data-pick-file>Загрузить файл</button>
+                <select data-img-library title="Файлы из папки img/">
+                  <option value="">Из папки img…</option>
+                </select>
+              </div>
+              <input data-k="src" placeholder="Путь (напр. img/portrait.png)" value="${escapeAttr(urlField)}">
+              <input data-k="alt" placeholder="Alt" value="${escapeAttr(b.alt || "")}">
+              <input data-k="caption" placeholder="Подпись под картинкой" value="${escapeAttr(caption)}">
+            </div>` : ""}
+          </div>
+        </div>`;
+      }
+
+      return `<div class="block" data-id="${escapeAttr(b.id)}" data-type="text">${handle}${actions}
+        <div class="block-text"${editable}>${b.html || "<p></p>"}</div>
+      </div>`;
+    }
+
+    function colHtml(page, colName) {
+      const blocks = page[colName] || [];
+      const edit = isEdit();
+      const label = colName === "left" ? "Левая колонка" : "Правая колонка";
+      return `
+        <div class="col" data-col="${colName}">
+          ${edit && page.columns === 2 ? `<div class="col-label">${label}</div>` : ""}
+          <div class="blocks">${blocks.map(blockHtml).join("") || (edit ? `<div class="col-empty">Пусто — кликните сюда и добавьте блок</div>` : "")}</div>
+        </div>`;
+    }
+
+    function pageHtml(page, index) {
+      const edit = isEdit();
+      const cols = page.columns === 1 ? 1 : 2;
+      const chrome = edit ? `
+        <div class="page-chrome">
+          <button type="button" data-cols="1" class="${cols === 1 ? "active" : ""}" title="Одна колонка">1 кол.</button>
+          <button type="button" data-cols="2" class="${cols === 2 ? "active" : ""}" title="Две колонки">2 кол.</button>
+          <button type="button" data-page-up title="Страницу выше">↑</button>
+          <button type="button" data-page-down title="Страницу ниже">↓</button>
+          <button type="button" class="danger" data-page-del title="Удалить страницу">×</button>
+          <span class="page-num-badge">A4 · ${index + 1}</span>
+        </div>` : "";
+      const titleSlot = edit
+        ? `<input class="page-heading-edit" value="${escapeAttr(page.title || "")}" placeholder="Название страницы">`
+        : (page.title ? `<div class="page-heading-read">${escapeHtml(page.title)}</div>` : "");
+      const pageInner = `
+        <section class="book-page a4" id="page-${escapeAttr(page.id)}" data-page-id="${escapeAttr(page.id)}" data-columns="${cols}">
+          ${titleSlot}
+          <div class="page-body">
+            ${colHtml(page, "left")}
+            ${cols === 2 ? colHtml(page, "right") : ""}
+          </div>
+          <div class="page-footer">— ${index + 1} —</div>
+        </section>`;
+      if (edit) {
+        return `<div class="page-wrap" data-page-id="${escapeAttr(page.id)}">${chrome}${pageInner}</div>`;
+      }
+      return pageInner;
+    }
+
+    function renderToc() {
+      if (!el.toc) return;
+      if (doc.pages.length <= 1) {
+        el.toc.innerHTML = "";
+        return;
+      }
+      el.toc.innerHTML = doc.pages.map((p, i) =>
+        `<a href="#page-${escapeAttr(p.id)}" data-goto-page="${escapeAttr(p.id)}">${escapeHtml((i + 1) + ". " + (p.title || "Страница"))}</a>`
+      ).join("");
+    }
+
+    function render() {
+      el.book.innerHTML = doc.pages.map((p, i) => pageHtml(p, i)).join("");
+      renderToc();
+      el.main?.classList.add("wide-book");
+      bindBlockEvents();
+      bindPageEvents();
+    }
+
+    function gotoPage(pageId) {
+      if (!pageId) return;
+      const target = document.getElementById("page-" + pageId);
+      if (target) {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        activePageId = pageId;
+      }
+    }
+
+    function moveBlock(id, dir) {
+      syncFromDom();
+      const loc = findBlockLoc(id);
+      if (!loc) return;
+      const arr = loc.page[loc.col];
+      const j = loc.blockIndex + dir;
+      if (j >= 0 && j < arr.length) {
+        const tmp = arr[loc.blockIndex];
+        arr[loc.blockIndex] = arr[j];
+        arr[j] = tmp;
+      } else if (loc.page.columns === 2) {
+        // At column edge: hop to the other column
+        const [block] = arr.splice(loc.blockIndex, 1);
+        if (dir > 0 && loc.col === "left") {
+          if (!loc.page.right) loc.page.right = [];
+          loc.page.right.unshift(block);
+          activeCol = "right";
+        } else if (dir < 0 && loc.col === "right") {
+          if (!loc.page.left) loc.page.left = [];
+          loc.page.left.push(block);
+          activeCol = "left";
+        } else {
+          arr.splice(loc.blockIndex, 0, block);
+          return;
+        }
+      } else {
+        return;
+      }
+      render();
+      scheduleSave();
+    }
+
+    function deleteBlock(id) {
+      syncFromDom();
+      const loc = findBlockLoc(id);
+      if (!loc) return;
+      const arr = loc.page[loc.col];
+      if (arr.length <= 1 && loc.col === "left" && !(loc.page.right || []).length) {
+        loc.page.left = [{ id: uid(), type: "text", html: "<p></p>" }];
+      } else {
+        loc.page[loc.col] = arr.filter((b) => b.id !== id);
+      }
+      render();
+      scheduleSave();
+    }
+
+    function defaultTableHtml(cols = 2, rows = 3) {
+      const pct = (100 / cols).toFixed(4) + "%";
+      const colgroup = `<colgroup>${Array.from({ length: cols }, () => `<col style="width:${pct}">`).join("")}</colgroup>`;
+      const head = `<tr>${Array.from({ length: cols }, () => "<th>Заголовок</th>").join("")}</tr>`;
+      const body = Array.from({ length: Math.max(0, rows - 1) }, () =>
+        `<tr>${Array.from({ length: cols }, () => "<td></td>").join("")}</tr>`
+      ).join("");
+      return `<table>${colgroup}${head}${body}</table>`;
+    }
+
+    function tableColumnCount(table) {
+      return Math.max(0, ...[...table.rows].map((r) => r.cells.length), 0);
+    }
+
+    function ensureTableColgroup(table) {
+      const colCount = tableColumnCount(table);
+      if (!colCount) return null;
+      let group = table.querySelector(":scope > colgroup");
+      if (!group) {
+        group = document.createElement("colgroup");
+        table.insertBefore(group, table.firstChild);
+      }
+      while (group.children.length < colCount) group.appendChild(document.createElement("col"));
+      while (group.children.length > colCount) group.lastElementChild.remove();
+      const tableW = table.getBoundingClientRect().width || 1;
+      const cols = [...group.children];
+      const hasWidth = cols.some((c) => c.style.width || c.getAttribute("width"));
+      if (!hasWidth) {
+        // seed from current rendered widths
+        const firstRow = table.rows[0];
+        if (firstRow) {
+          const widths = [...firstRow.cells].map((cell) => cell.getBoundingClientRect().width);
+          const sum = widths.reduce((a, b) => a + b, 0) || 1;
+          cols.forEach((col, i) => {
+            col.style.width = ((widths[i] || sum / colCount) / sum * 100).toFixed(4) + "%";
+            col.removeAttribute("width");
+          });
+        } else {
+          const pct = (100 / colCount).toFixed(4) + "%";
+          cols.forEach((col) => { col.style.width = pct; });
+        }
+      } else {
+        // normalize attribute widths into style %
+        cols.forEach((col) => {
+          if (!col.style.width && col.getAttribute("width")) {
+            const raw = col.getAttribute("width");
+            if (String(raw).endsWith("%")) col.style.width = raw;
+            else col.style.width = ((parseFloat(raw) / tableW) * 100).toFixed(4) + "%";
+            col.removeAttribute("width");
+          }
+        });
+      }
+      return group;
+    }
+
+    function readColPercents(group, tableWidth) {
+      const cols = [...group.children];
+      let percents = cols.map((col) => {
+        const w = col.style.width || "";
+        if (w.endsWith("%")) return parseFloat(w) || 0;
+        if (w.endsWith("px")) return ((parseFloat(w) || 0) / tableWidth) * 100;
+        return 0;
+      });
+      const sum = percents.reduce((a, b) => a + b, 0);
+      if (sum <= 0.01) {
+        const even = 100 / cols.length;
+        percents = cols.map(() => even);
+      } else if (Math.abs(sum - 100) > 0.5) {
+        percents = percents.map((p) => (p / sum) * 100);
+      }
+      return percents;
+    }
+
+    function writeColPercents(group, percents) {
+      [...group.children].forEach((col, i) => {
+        col.style.width = (percents[i] ?? 0).toFixed(4) + "%";
+        col.removeAttribute("width");
+      });
+    }
+
+    function equalizeTableColumns(table) {
+      const group = ensureTableColgroup(table);
+      if (!group) return;
+      const n = group.children.length;
+      writeColPercents(group, Array.from({ length: n }, () => 100 / n));
+    }
+
+    function focusedTableColumnIndex(table) {
+      const sel = window.getSelection();
+      if (!sel || !sel.rangeCount) return -1;
+      let node = sel.anchorNode;
+      if (!node) return -1;
+      if (node.nodeType === 3) node = node.parentElement;
+      const cell = node?.closest?.("th, td");
+      if (!cell || !table.contains(cell)) return -1;
+      return cell.cellIndex;
+    }
+
+    function addTableColumn(table) {
+      const n = tableColumnCount(table);
+      if (!n && !table.rows.length) {
+        table.innerHTML = defaultTableHtml(1, 2);
+        return;
+      }
+      let index = focusedTableColumnIndex(table);
+      index = index >= 0 ? index + 1 : n;
+
+      const group = table.querySelector(":scope > colgroup");
+      const tableW = table.getBoundingClientRect().width || 1;
+      const oldPct = group && group.children.length
+        ? readColPercents(group, tableW)
+        : Array.from({ length: n }, () => 100 / Math.max(n, 1));
+
+      [...table.rows].forEach((row) => {
+        const ref = row.cells[Math.min(Math.max(index - 1, 0), row.cells.length - 1)] || row.cells[0];
+        const tag = ref?.tagName === "TH" ? "th" : "td";
+        const cell = document.createElement(tag);
+        if (tag === "th") cell.textContent = "Заголовок";
+        if (index >= row.cells.length) row.appendChild(cell);
+        else row.insertBefore(cell, row.cells[index]);
+      });
+
+      let cg = group;
+      if (!cg) {
+        cg = document.createElement("colgroup");
+        table.insertBefore(cg, table.firstChild);
+      }
+      while (cg.children.length > 0) cg.lastElementChild.remove();
+      const share = 100 / (oldPct.length + 1);
+      const next = oldPct.map((p) => p * (oldPct.length / (oldPct.length + 1)));
+      next.splice(Math.min(index, next.length), 0, share);
+      next.forEach((p) => {
+        const col = document.createElement("col");
+        col.style.width = p.toFixed(4) + "%";
+        cg.appendChild(col);
+      });
+    }
+
+    function removeTableColumn(table) {
+      const n = tableColumnCount(table);
+      if (n <= 1) {
+        showToast("Нужна хотя бы одна колонка");
+        return;
+      }
+      let index = focusedTableColumnIndex(table);
+      if (index < 0 || index >= n) index = n - 1;
+
+      [...table.rows].forEach((row) => {
+        if (row.cells[index]) row.deleteCell(index);
+      });
+
+      const group = table.querySelector(":scope > colgroup");
+      if (group?.children[index]) group.children[index].remove();
+
+      if (tableColumnCount(table) > 0) {
+        ensureTableColgroup(table);
+        equalizeTableColumns(table);
+      }
+    }
+
+    function bindTableColumnResize(block) {
+      const host = block.querySelector(".block-table");
+      const table = host?.querySelector("table");
+      if (!host || !table) return;
+      ensureTableColgroup(table);
+
+      host.addEventListener("input", () => {
+        ensureTableColgroup(host.querySelector("table") || table);
+      });
+
+      block.querySelector("[data-table-equal]")?.addEventListener("click", (e) => {
+        e.preventDefault();
+        equalizeTableColumns(table);
+        scheduleSave();
+      });
+
+      block.querySelector("[data-table-add-col]")?.addEventListener("click", (e) => {
+        e.preventDefault();
+        const t = host.querySelector("table") || table;
+        addTableColumn(t);
+        scheduleSave();
+      });
+
+      block.querySelector("[data-table-del-col]")?.addEventListener("click", (e) => {
+        e.preventDefault();
+        const t = host.querySelector("table") || table;
+        removeTableColumn(t);
+        scheduleSave();
+      });
+
+      const edgeFromPoint = (clientX, clientY) => {
+        const row = table.rows[0];
+        if (!row) return -1;
+        for (let i = 0; i < row.cells.length; i++) {
+          const rect = row.cells[i].getBoundingClientRect();
+          if (clientY < rect.top - 2 || clientY > rect.bottom + 2) continue;
+          if (Math.abs(clientX - rect.right) <= 5) return i;
+          if (i === 0 && Math.abs(clientX - rect.left) <= 4) return -1;
+        }
+        return -1;
+      };
+
+      host.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0) return;
+        let edge = edgeFromPoint(e.clientX, e.clientY);
+        const group = ensureTableColgroup(table);
+        if (!group) return;
+        const n = group.children.length;
+        if (edge < 0) return;
+        if (edge >= n - 1) {
+          if (n < 2) return;
+          edge = n - 2;
+        }
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        const tableW = table.getBoundingClientRect().width || 1;
+        const startX = e.clientX;
+        const startPct = readColPercents(group, tableW);
+        const minPct = Math.min(8, 100 / n / 2);
+        host.classList.add("is-col-resizing");
+        host.setPointerCapture?.(e.pointerId);
+
+        const onMove = (ev) => {
+          const dPct = ((ev.clientX - startX) / tableW) * 100;
+          let left = startPct[edge] + dPct;
+          let right = startPct[edge + 1] - dPct;
+          if (left < minPct) {
+            right -= minPct - left;
+            left = minPct;
+          }
+          if (right < minPct) {
+            left -= minPct - right;
+            right = minPct;
+          }
+          if (left < minPct || right < minPct) return;
+          const next = startPct.slice();
+          next[edge] = left;
+          next[edge + 1] = right;
+          writeColPercents(group, next);
+        };
+
+        const onUp = (ev) => {
+          host.releasePointerCapture?.(ev.pointerId);
+          host.classList.remove("is-col-resizing");
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          window.removeEventListener("pointercancel", onUp);
+          scheduleSave();
+        };
+
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onUp);
+      });
+
+      host.addEventListener("dblclick", (e) => {
+        const edge = edgeFromPoint(e.clientX, e.clientY);
+        if (edge < 0) return;
+        e.preventDefault();
+        equalizeTableColumns(table);
+        scheduleSave();
+      });
+    }
+
+    function makeBlock(type) {
+      const block = { id: uid(), type };
+      if (type === "heading") { block.level = 2; block.html = "Новый заголовок"; }
+      else if (type === "text") { block.html = "<p>Новый текст</p>"; }
+      else if (type === "quote") { block.html = "Цитата"; }
+      else if (type === "note") { block.html = "<p>Текст заметки</p>"; }
+      else if (type === "list") { block.html = "<ul><li>Пункт</li></ul>"; }
+      else if (type === "table") {
+        block.html = defaultTableHtml(2, 3);
+      }
+      else if (type === "links") {
+        block.items = [{ id: uid("l"), label: pageTitleById(doc.pages[0]?.id), pageId: doc.pages[0]?.id || "" }];
+      }
+      else if (type === "image") { block.src = ""; block.alt = ""; block.caption = ""; }
+      else if (type === "hr") { /* ok */ }
+      else { block.type = "text"; block.html = "<p></p>"; }
+      return block;
+    }
+
+    function addBlock(type) {
+      syncFromDom();
+      const pageId = ensureActivePage();
+      const page = findPage(pageId);
+      if (!page) return;
+      const col = (page.columns === 2 && activeCol === "right") ? "right" : "left";
+      if (!page[col]) page[col] = [];
+      const block = makeBlock(type);
+      page[col].push(block);
+      render();
+      scheduleSave();
+      const node = el.book.querySelector(`[data-id="${block.id}"] [contenteditable], [data-id="${block.id}"] input, [data-id="${block.id}"] select`);
+      node?.focus?.();
+    }
+
+    function addPage() {
+      syncFromDom();
+      const page = emptyPage("Страница " + (doc.pages.length + 1));
+      page.left = [{ id: uid(), type: "text", html: "<p></p>" }];
+      page.right = [];
+      doc.pages.push(page);
+      activePageId = page.id;
+      activeCol = "left";
+      render();
+      scheduleSave();
+      gotoPage(page.id);
+      showToast("Страница добавлена");
+    }
+
+    function movePage(pageId, dir) {
+      syncFromDom();
+      const i = doc.pages.findIndex((p) => p.id === pageId);
+      if (i < 0) return;
+      const j = i + dir;
+      if (j < 0 || j >= doc.pages.length) return;
+      const tmp = doc.pages[i];
+      doc.pages[i] = doc.pages[j];
+      doc.pages[j] = tmp;
+      render();
+      scheduleSave();
+    }
+
+    function deletePage(pageId) {
+      syncFromDom();
+      if (doc.pages.length <= 1) {
+        showToast("Нужна хотя бы одна страница");
+        return;
+      }
+      if (!confirm("Удалить эту страницу со всем содержимым?")) return;
+      doc.pages = doc.pages.filter((p) => p.id !== pageId);
+      if (activePageId === pageId) activePageId = doc.pages[0].id;
+      render();
+      scheduleSave();
+    }
+
+    function setPageColumns(pageId, columns) {
+      syncFromDom();
+      const page = findPage(pageId);
+      if (!page) return;
+      const next = columns === 1 ? 1 : 2;
+      if (next === 1 && page.columns !== 1) {
+        page.left = [...(page.left || []), ...(page.right || [])];
+        page.right = [];
+        if (!page.left.length) page.left = [{ id: uid(), type: "text", html: "<p></p>" }];
+      }
+      page.columns = next;
+      if (next === 2 && !Array.isArray(page.right)) page.right = [];
+      render();
+      scheduleSave();
+    }
+
+    function bindPageEvents() {
+      el.book.querySelectorAll(".book-page").forEach((pageEl) => {
+        const pageId = pageEl.dataset.pageId;
+        const root = pageEl.closest(".page-wrap") || pageEl;
+        pageEl.addEventListener("pointerdown", (e) => {
+          activePageId = pageId;
+          const col = e.target.closest?.("[data-col]");
+          if (col?.dataset.col) activeCol = col.dataset.col;
+        });
+        root.querySelector(".page-heading-edit, .page-title-input")?.addEventListener("input", scheduleSave);
+        root.querySelectorAll("[data-cols]").forEach((btn) => {
+          btn.addEventListener("click", () => setPageColumns(pageId, Number(btn.dataset.cols)));
+        });
+        root.querySelector("[data-page-up]")?.addEventListener("click", () => movePage(pageId, -1));
+        root.querySelector("[data-page-down]")?.addEventListener("click", () => movePage(pageId, 1));
+        root.querySelector("[data-page-del]")?.addEventListener("click", () => deletePage(pageId));
+      });
+    }
+
+    function bindBlockEvents() {
+      if (!isEdit()) return;
+      el.book.querySelectorAll(".block").forEach((block) => {
+        const id = block.dataset.id;
+        const pageEl = block.closest(".book-page");
+        const pageId = pageEl?.dataset.pageId;
+        const col = block.closest("[data-col]")?.dataset.col;
+
+        block.querySelector("[data-up]")?.addEventListener("click", () => moveBlock(id, -1));
+        block.querySelector("[data-down]")?.addEventListener("click", () => moveBlock(id, 1));
+        block.querySelector("[data-del]")?.addEventListener("click", () => {
+          if (confirm("Удалить блок?")) deleteBlock(id);
+        });
+
+        block.querySelectorAll("[contenteditable]").forEach((ed) => {
+          ed.addEventListener("focus", () => {
+            activeBlockId = id;
+            if (pageId) activePageId = pageId;
+            if (col) activeCol = col;
+            if (block.dataset.type === "heading") {
+              el.headingLevel.value = String(block.querySelector(".block-heading")?.dataset.level || 2);
+            }
+          });
+          ed.addEventListener("input", scheduleSave);
+          ed.addEventListener("blur", () => {
+            syncFromDom();
+            scheduleSave();
+          });
+        });
+
+        if (block.dataset.type === "table") {
+          bindTableColumnResize(block);
+        }
+
+        if (block.dataset.type === "links") {
+          block.querySelector("[data-add-link]")?.addEventListener("click", () => {
+            syncFromDom();
+            const loc = findBlockLoc(id);
+            if (!loc) return;
+            const b = loc.page[loc.col][loc.blockIndex];
+            if (!Array.isArray(b.items)) b.items = [];
+            b.items.push({ id: uid("l"), label: "Ссылка", pageId: doc.pages[0]?.id || "" });
+            render();
+            scheduleSave();
+          });
+          block.querySelectorAll("[data-del-link]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const row = btn.closest(".links-row");
+              const itemId = row?.dataset.itemId;
+              syncFromDom();
+              const loc = findBlockLoc(id);
+              if (!loc) return;
+              const b = loc.page[loc.col][loc.blockIndex];
+              b.items = (b.items || []).filter((x) => x.id !== itemId);
+              if (!b.items.length) b.items = [{ id: uid("l"), label: "Ссылка", pageId: doc.pages[0]?.id || "" }];
+              render();
+              scheduleSave();
+            });
+          });
+          block.querySelectorAll("input, select").forEach((input) => {
+            const refreshPreview = () => {
+              const ul = block.querySelector(".links-preview");
+              if (!ul) return;
+              const items = [];
+              block.querySelectorAll(".links-row").forEach((row) => {
+                const label = row.querySelector('[data-k="label"]')?.value?.trim() || "";
+                const pageId = row.querySelector('[data-k="pageId"]')?.value || "";
+                items.push({ label: label || pageTitleById(pageId), pageId });
+              });
+              ul.innerHTML = items.map((item) => {
+                const href = item.pageId ? `#page-${item.pageId}` : "#";
+                return `<li><a href="${escapeAttr(href)}" data-goto-page="${escapeAttr(item.pageId || "")}">${escapeHtml(item.label || "Ссылка")}</a></li>`;
+              }).join("");
+            };
+            input.addEventListener("change", () => { refreshPreview(); scheduleSave(); });
+            input.addEventListener("input", () => { refreshPreview(); scheduleSave(); });
+          });
+        }
+
+        if (block.dataset.type === "image") {
+          const fileInput = block.querySelector("[data-file]");
+          block.querySelector("[data-pick-file]")?.addEventListener("click", () => fileInput?.click());
+          fileInput?.addEventListener("change", () => {
+            const file = fileInput.files?.[0];
+            if (!file) return;
+            uploadImageFile(file).then((url) => {
+              syncFromDom();
+              const loc = findBlockLoc(id);
+              if (!loc) return;
+              loc.page[loc.col][loc.blockIndex].src = url;
+              libraryImagesCache = null;
+              render();
+              if (persist()) {
+                setStatus("Автосохранено", true);
+                showToast("Картинка в img/uploads");
+              }
+            }).catch((err) => {
+              showToast(err?.message || "Не удалось загрузить файл");
+              setStatus(err?.message || "Ошибка загрузки картинки", false);
+            });
+          });
+
+          const lib = block.querySelector("[data-img-library]");
+          if (lib) {
+            listLibraryImages().then((images) => {
+              if (!lib.isConnected) return;
+              const loc = findBlockLoc(id);
+              const cur = loc ? (loc.page[loc.col][loc.blockIndex].src || "") : "";
+              lib.innerHTML = `<option value="">Из папки img…</option>` + images.map((path) =>
+                `<option value="${escapeAttr(path)}" ${path === cur ? "selected" : ""}>${escapeHtml(path.replace(/^img\//, ""))}</option>`
+              ).join("");
+            });
+            lib.addEventListener("change", () => {
+              const path = lib.value;
+              if (!path) return;
+              syncFromDom();
+              const loc = findBlockLoc(id);
+              if (!loc) return;
+              loc.page[loc.col][loc.blockIndex].src = path;
+              // Update preview in place — avoid full page rebuild freeze
+              const host = block.querySelector(".block-image");
+              if (host) {
+                const empty = host.querySelector(".img-empty");
+                let img = host.querySelector("img");
+                if (!img) {
+                  img = document.createElement("img");
+                  if (empty) empty.replaceWith(img);
+                  else host.insertBefore(img, host.firstChild);
+                }
+                img.src = path;
+              }
+              const srcInput = block.querySelector('[data-k="src"]');
+              if (srcInput) srcInput.value = path;
+              scheduleSave();
+            });
+          }
+
+          block.querySelectorAll("input[data-k]").forEach((input) => {
+            input.addEventListener("change", () => {
+              const loc = findBlockLoc(id);
+              if (!loc) return;
+              const b = loc.page[loc.col][loc.blockIndex];
+              if (input.dataset.k === "src") {
+                b.src = sanitizeImageSrc(input.value.trim());
+                const host = block.querySelector(".block-image");
+                let img = host?.querySelector("img");
+                if (b.src) {
+                  if (!img && host) {
+                    img = document.createElement("img");
+                    host.querySelector(".img-empty")?.replaceWith(img);
+                    if (!img.parentNode) host.insertBefore(img, host.firstChild);
+                  }
+                  if (img) img.src = b.src;
+                }
+              } else if (input.dataset.k === "alt") {
+                b.alt = input.value;
+              } else if (input.dataset.k === "caption") {
+                b.caption = input.value;
+                let cap = block.querySelector(".caption");
+                if (b.caption) {
+                  if (!cap) {
+                    cap = document.createElement("div");
+                    cap.className = "caption";
+                    block.querySelector(".block-image")?.insertBefore(cap, block.querySelector(".img-meta"));
+                  }
+                  cap.textContent = b.caption;
+                } else {
+                  cap?.remove();
+                }
+              }
+              scheduleSave();
+            });
+          });
+        }
+      });
+    }
+
+    function execFormat(cmd) {
+      document.execCommand(cmd, false, null);
+      scheduleSave();
+    }
+
+    document.getElementById("format-bar").addEventListener("click", (e) => {
+      if (!isEdit()) return;
+      const btn = e.target.closest("button[data-cmd]");
+      if (!btn) return;
+      e.preventDefault();
+      execFormat(btn.dataset.cmd);
+    });
+
+    function stripInlineTextColors(root) {
+      if (!root) return;
+      root.querySelectorAll("*").forEach((node) => {
+        if (node.style) {
+          node.style.removeProperty("color");
+          node.style.removeProperty("background-color");
+          if (!node.getAttribute("style")?.trim()) node.removeAttribute("style");
+        }
+        if (node.hasAttribute("color")) node.removeAttribute("color");
+        if (node.tagName === "FONT") {
+          // keep children, drop font wrapper color
+          while (node.firstChild) node.parentNode?.insertBefore(node.firstChild, node);
+          node.remove();
+        }
+      });
+    }
+
+    el.headingLevel.addEventListener("change", () => {
+      if (!isEdit() || !activeBlockId) return;
+      const block = el.book.querySelector(`.block[data-id="${activeBlockId}"][data-type="heading"]`);
+      const head = block?.querySelector(".block-heading");
+      if (!head) return;
+      head.dataset.level = el.headingLevel.value;
+      stripInlineTextColors(head);
+      scheduleSave();
+    });
+
+    el.inlineFontSize?.addEventListener("change", () => {
+      const size = el.inlineFontSize.value;
+      if (!size) return;
+      applyInlineFontSize(size);
+      el.inlineFontSize.value = "";
+    });
+
+    document.querySelector(".font-toggle")?.addEventListener("click", (e) => {
+      if (!isEdit()) return;
+      const btn = e.target.closest("[data-font]");
+      if (!btn) return;
+      setBookFont(btn.dataset.font);
+    });
+
+    document.querySelector(".add-row").addEventListener("click", (e) => {
+      if (!isEdit()) return;
+      if (e.target.closest("[data-add-page]")) {
+        addPage();
+        return;
+      }
+      const btn = e.target.closest("[data-add]");
+      if (!btn) return;
+      addBlock(btn.dataset.add);
+    });
+
+    document.addEventListener("click", (e) => {
+      const a = e.target.closest("[data-goto-page]");
+      if (!a) return;
+      const pageId = a.getAttribute("data-goto-page");
+      if (!pageId) return;
+      e.preventDefault();
+      gotoPage(pageId);
+    });
+
+    el.btnRead.addEventListener("click", () => setMode("read"));
+    el.btnEdit.addEventListener("click", () => setMode("edit"));
+    el.btnThemeDark?.addEventListener("click", () => setTheme("dark"));
+    el.btnThemeLight?.addEventListener("click", () => setTheme("light"));
+
+    document.getElementById("btn-save").addEventListener("click", () => {
+      if (!isEdit()) return;
+      syncFromDom();
+      persist();
+      setStatus("Сохранено локально", true);
+      showToast("Сохранено");
+    });
+
+    function exportLorePdf() {
+      if (isEdit()) {
+        syncFromDom();
+        persist();
+      }
+      showToast("В печати выбери «Сохранить как PDF»");
+      const run = () => window.print();
+      // дать тосту показаться и дождаться layout
+      setTimeout(run, 120);
+    }
+
+    document.getElementById("btn-pdf")?.addEventListener("click", exportLorePdf);
+
+    window.addEventListener("beforeprint", () => {
+      if (isEdit()) {
+        syncFromDom();
+        persist();
+      }
+    });
+
+    document.getElementById("btn-reset").addEventListener("click", async () => {
+      if (!isEdit()) return;
+      const msg = IS_SEED
+        ? "Сбросить лор к исходному и заново разбить по страницам A4?"
+        : "Очистить лор этого персонажа?";
+      if (!confirm(msg)) return;
+      try { localStorage.removeItem(STORAGE_KEY); } catch (_) { /* */ }
+      doc = IS_SEED ? normalizeDoc(null) : await blankDoc();
+      activePageId = doc.pages[0].id;
+      render();
+      persist();
+      if (IS_SEED) await ensureAppendixPages();
+      setStatus(IS_SEED ? "Сброшено и разбито по A4" : "Лор очищен", true);
+      showToast("Сброшено");
+    });
+
+    (function initDrag() {
+      let drag = null;
+
+      const clearDrop = () => {
+        el.book.querySelectorAll(".block.drop-before, .block.drop-after").forEach((n) => {
+          n.classList.remove("drop-before", "drop-after");
+        });
+        el.book.querySelectorAll(".col.drop-col").forEach((n) => n.classList.remove("drop-col"));
+      };
+
+      const onMove = (e) => {
+        if (!drag) return;
+        const x = e.clientX, y = e.clientY;
+        if (!drag.active) {
+          if (Math.hypot(x - drag.startX, y - drag.startY) < 6) return;
+          drag.active = true;
+          document.body.classList.add("is-block-dragging");
+          drag.el.classList.add("is-dragging");
+          const rect = drag.el.getBoundingClientRect();
+          drag.offsetX = drag.startX - rect.left;
+          drag.offsetY = drag.startY - rect.top;
+          const ghost = drag.el.cloneNode(true);
+          ghost.classList.add("drag-ghost");
+          ghost.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
+          ghost.style.width = rect.width + "px";
+          ghost.style.left = rect.left + "px";
+          ghost.style.top = rect.top + "px";
+          document.body.appendChild(ghost);
+          drag.ghost = ghost;
+        }
+        if (drag.ghost) {
+          drag.ghost.style.left = (x - drag.offsetX) + "px";
+          drag.ghost.style.top = (y - drag.offsetY) + "px";
+        }
+        clearDrop();
+        drag.over = null;
+        drag.targetColEl = null;
+        drag.insertAfter = false;
+
+        const under = document.elementFromPoint(x, y);
+        const colEl = under?.closest?.("[data-col]");
+        if (!colEl || !el.book.contains(colEl)) return;
+        const host = colEl.querySelector(".blocks");
+        if (!host) return;
+
+        const others = [...host.querySelectorAll(":scope > .block")].filter((b) => b !== drag.el);
+        let over = under?.closest?.(".block");
+        if (over === drag.el || (over && !host.contains(over))) over = null;
+
+        if (!over && others.length) {
+          for (const b of others) {
+            const r = b.getBoundingClientRect();
+            if (y < r.top + r.height / 2) {
+              over = b;
+              drag.insertAfter = false;
+              break;
+            }
+            over = b;
+            drag.insertAfter = true;
+          }
+        } else if (over) {
+          const rect = over.getBoundingClientRect();
+          drag.insertAfter = y > rect.top + rect.height / 2;
+        }
+
+        drag.targetColEl = colEl;
+        if (over) {
+          over.classList.add(drag.insertAfter ? "drop-after" : "drop-before");
+          drag.over = over;
+        } else {
+          colEl.classList.add("drop-col");
+        }
+      };
+
+      const onUp = () => {
+        if (!drag) return;
+        window.removeEventListener("pointermove", onMove);
+        window.removeEventListener("pointerup", onUp);
+        window.removeEventListener("pointercancel", onUp);
+        const { active, el: node, over, insertAfter, ghost, targetColEl } = drag;
+        if (ghost) ghost.remove();
+        node.classList.remove("is-dragging");
+        document.body.classList.remove("is-block-dragging");
+        clearDrop();
+        if (active && targetColEl) {
+          const host = targetColEl.querySelector(".blocks");
+          if (host) {
+            host.querySelector(".col-empty")?.remove();
+            if (over && host.contains(over)) {
+              if (insertAfter) host.insertBefore(node, over.nextSibling);
+              else host.insertBefore(node, over);
+            } else {
+              host.appendChild(node);
+            }
+            activeCol = targetColEl.dataset.col || "left";
+            const pageEl = targetColEl.closest(".book-page");
+            if (pageEl?.dataset.pageId) activePageId = pageEl.dataset.pageId;
+            syncFromDom();
+            render();
+            scheduleSave();
+          }
+        }
+        drag = null;
+      };
+
+      el.book.addEventListener("pointerdown", (e) => {
+        if (!isEdit()) return;
+        if (e.button !== 0) return;
+        const handle = e.target.closest?.("[data-drag]");
+        if (!handle) return;
+        const block = handle.closest(".block");
+        const colEl = block?.closest("[data-col]");
+        const pageEl = block?.closest(".book-page");
+        if (!block || !colEl || !pageEl) return;
+        e.preventDefault();
+        activePageId = pageEl.dataset.pageId;
+        activeCol = colEl.dataset.col || "left";
+        drag = {
+          el: block,
+          colEl,
+          targetColEl: null,
+          startX: e.clientX,
+          startY: e.clientY,
+          active: false,
+          ghost: null,
+          over: null,
+          insertAfter: false,
+          offsetX: 0,
+          offsetY: 0,
+        };
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onUp);
+      });
+    })();
+
+    window.addEventListener("keydown", (e) => {
+      if (!isEdit()) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "s") {
+        e.preventDefault();
+        syncFromDom();
+        persist();
+        setStatus("Сохранено локально", true);
+        showToast("Сохранено");
+      }
+    });
+
+    (async function boot() {
+      await load();
+      const savedTheme = localStorage.getItem(THEME_KEY);
+      setTheme(savedTheme === "light" ? "light" : "dark", { persistTheme: false });
+      const savedFont = localStorage.getItem(FONT_KEY);
+      setBookFont(["sm", "md", "lg", "xl"].includes(savedFont) ? savedFont : "md", { persistFont: false });
+      const savedMode = localStorage.getItem(MODE_KEY);
+      setMode(savedMode === "edit" ? "edit" : "read", { persistMode: false });
+      if (IS_SEED) await ensureAppendixPages();
+    })();
+  </script>
+</body>
+</html>

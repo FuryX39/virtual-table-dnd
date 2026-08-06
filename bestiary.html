@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <base href="/">
+  <title>Бестиарий — справочник</title>
+  <style>
+    :root {
+      --bg: #141210;
+      --paper: #1c1916;
+      --ink: #e8e2d9;
+      --muted: #9a9187;
+      --line: #4a4239;
+      --accent: #c45c3e;
+      --fill: #26211c;
+      --good: #d4c08a;
+      --white: #f5efe6;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+    }
+    header.top {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem 1rem;
+      padding: 0.65rem 0.9rem;
+      background: rgba(20, 18, 16, 0.96);
+      border-bottom: 1px solid var(--line);
+      backdrop-filter: blur(8px);
+    }
+    header.top h1 {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-family: Georgia, serif;
+    }
+    .nav { display: flex; flex-wrap: wrap; gap: 0.75rem; font-size: 0.85rem; }
+    .nav a { color: var(--accent); text-decoration: none; }
+    .nav a.current { color: var(--ink); pointer-events: none; }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      gap: 0;
+      min-height: calc(100vh - 52px);
+    }
+    .filters {
+      border-right: 1px solid var(--line);
+      background: var(--paper);
+      padding: 0.85rem;
+      overflow: auto;
+      max-height: calc(100vh - 52px);
+      position: sticky;
+      top: 52px;
+    }
+    .filters h2 {
+      margin: 0 0 0.75rem;
+      font-size: 0.72rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .filter-group { margin-bottom: 0.9rem; }
+    .filter-group label.group-label {
+      display: block;
+      font-size: 0.68rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+      font-weight: 700;
+    }
+    .search-input, .filter-select {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: var(--fill);
+      color: var(--ink);
+      border-radius: 4px;
+      padding: 0.45rem 0.55rem;
+      font: inherit;
+    }
+    .check-row {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      font-size: 0.82rem;
+      color: var(--ink);
+    }
+    .check-row label { display: flex; gap: 0.4rem; align-items: center; cursor: pointer; }
+    .filter-actions { margin-top: 0.75rem; }
+    .filter-actions button {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: var(--fill);
+      color: var(--ink);
+      border-radius: 4px;
+      padding: 0.5rem;
+      cursor: pointer;
+      font: inherit;
+    }
+    .filter-actions button:hover { border-color: var(--accent); }
+    .credit { margin: 0.9rem 0 0; color: var(--muted); font-size: 0.72rem; }
+
+    .main { padding: 0.85rem 1rem 2rem; min-width: 0; }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.65rem;
+      margin-bottom: 0.75rem;
+    }
+    .count { color: var(--muted); font-size: 0.85rem; }
+    .count strong { color: var(--white); }
+
+    .beast-list {
+      column-count: 1;
+      column-gap: 0.85rem;
+    }
+    @media (min-width: 720px) { .beast-list { column-count: 2; } }
+    @media (min-width: 1200px) { .beast-list { column-count: 3; } }
+
+    .beast-group {
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      background: var(--paper);
+      overflow: hidden;
+      break-inside: avoid;
+      display: inline-block;
+      width: 100%;
+      margin: 0 0 0.75rem;
+      vertical-align: top;
+    }
+    .beast-group-title {
+      margin: 0;
+      padding: 0.4rem 0.55rem;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent);
+      background: var(--fill);
+      border-bottom: 1px solid var(--line);
+    }
+    .beast-row {
+      display: grid;
+      grid-template-columns: 2.4rem minmax(0, 1fr) auto;
+      gap: 0.45rem;
+      align-items: center;
+      width: 100%;
+      text-align: left;
+      border: none;
+      border-bottom: 1px solid rgba(74, 66, 57, 0.4);
+      background: transparent;
+      color: inherit;
+      padding: 0.28rem 0.55rem;
+      cursor: pointer;
+      font: inherit;
+      line-height: 1.2;
+    }
+    .beast-group .beast-row:last-child { border-bottom: none; }
+    .beast-row:hover, .beast-row.active { background: #231e1a; }
+    .beast-row.active { box-shadow: inset 2px 0 0 var(--accent); }
+    .beast-thumb {
+      width: 2.2rem;
+      height: 2.2rem;
+      border-radius: 4px;
+      object-fit: cover;
+      background: var(--fill);
+      border: 1px solid var(--line);
+    }
+    .beast-thumb.placeholder {
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-size: 0.7rem;
+    }
+    .beast-row .name {
+      font-weight: 550;
+      color: var(--white);
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-size: 0.84rem;
+    }
+    .beast-row .en {
+      font-weight: 400;
+      color: var(--muted);
+      font-size: 0.72rem;
+      margin-left: 0.25rem;
+    }
+    .beast-row .meta {
+      color: var(--muted);
+      font-size: 0.68rem;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .status { color: var(--muted); padding: 2rem 0.5rem; text-align: center; }
+    .status.error { color: #e07a7a; }
+
+    .detail-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 50;
+      opacity: 0; pointer-events: none; transition: opacity 0.15s;
+    }
+    .detail-backdrop.open { opacity: 1; pointer-events: auto; }
+    .detail {
+      position: fixed; top: 0; right: 0; width: min(520px, 100vw); height: 100vh;
+      background: var(--paper); border-left: 1px solid var(--line); z-index: 60;
+      transform: translateX(105%); transition: transform 0.18s ease;
+      display: flex; flex-direction: column; box-shadow: -12px 0 40px rgba(0,0,0,0.35);
+    }
+    .detail.open { transform: translateX(0); }
+    .detail-head {
+      display: flex; justify-content: space-between; gap: 0.75rem; align-items: flex-start;
+      padding: 1rem 1rem 0.75rem; border-bottom: 1px solid var(--line);
+    }
+    .detail-head h2 {
+      margin: 0; font-family: Georgia, serif; font-weight: normal;
+      font-size: 1.35rem; color: var(--white); line-height: 1.2;
+    }
+    .detail-head .en { margin-top: 0.25rem; color: var(--muted); font-size: 0.9rem; }
+    .detail-close {
+      appearance: none; border: 1px solid var(--line); background: var(--fill);
+      color: var(--muted); width: 36px; height: 36px; border-radius: 4px;
+      cursor: pointer; font-size: 1.2rem; flex-shrink: 0;
+    }
+    .detail-close:hover { color: var(--white); border-color: var(--accent); }
+    .detail-body { overflow: auto; padding: 1rem; flex: 1; }
+    .detail-image {
+      width: 100%;
+      max-height: 280px;
+      object-fit: contain;
+      border-radius: 8px;
+      background: #12100e;
+      border: 1px solid var(--line);
+      margin-bottom: 0.85rem;
+    }
+    .detail-image.missing {
+      display: grid;
+      place-items: center;
+      height: 140px;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+    .level-school { color: var(--accent); font-weight: 650; margin-bottom: 0.75rem; }
+    .params { list-style: none; margin: 0 0 1rem; padding: 0; }
+    .params li { margin: 0 0 0.35rem; }
+    .params strong { color: var(--good); font-weight: 650; }
+    .section { margin: 0 0 1rem; }
+    .section h3 {
+      margin: 0 0 0.4rem;
+      font-size: 0.78rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+    .section .desc, .desc { color: var(--ink); }
+    .section .desc p, .desc p { margin: 0 0 0.65rem; }
+    .detail-link {
+      display: inline-block; margin-top: 0.5rem; color: var(--accent);
+      text-decoration: none; font-size: 0.85rem;
+    }
+    .detail-link:hover { color: var(--white); }
+
+    .filters-toggle {
+      display: none; width: 100%; margin-bottom: 0.65rem;
+      border: 1px solid var(--line); background: var(--fill); color: var(--ink);
+      border-radius: 4px; padding: 0.55rem; cursor: pointer;
+    }
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .filters {
+        position: static; max-height: none; border-right: none;
+        border-bottom: 1px solid var(--line);
+      }
+      .filters.collapsed .filter-collapse { display: none; }
+      .filters-toggle { display: block; }
+      .beast-list { column-count: 1; }
+      .detail { width: 100vw; }
+    }
+    @media (min-width: 901px) { .filters-toggle { display: none; } }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <h1>Бестиарий · D&amp;D 5e</h1>
+    <div class="nav">
+      <a href="/knowledge">← База знаний</a>
+      <a href="/knowledge/spells">Заклинания</a>
+      <a href="/knowledge/bestiary" class="current">Бестиарий</a>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="filters collapsed" id="filters">
+      <button type="button" class="filters-toggle" id="filters-toggle">Фильтры</button>
+      <div class="filter-collapse">
+        <h2>Фильтры</h2>
+        <div class="filter-group">
+          <label class="group-label" for="q">Поиск</label>
+          <input class="search-input" id="q" type="search" placeholder="Название, тип, текст…">
+        </div>
+        <div class="filter-group">
+          <label class="group-label" for="cr">Опасность</label>
+          <select class="filter-select" id="cr"><option value="">Все</option></select>
+        </div>
+        <div class="filter-group">
+          <label class="group-label" for="size">Размер</label>
+          <select class="filter-select" id="size"><option value="">Все</option></select>
+        </div>
+        <div class="filter-group">
+          <label class="group-label" for="type">Тип</label>
+          <select class="filter-select" id="type"><option value="">Все</option></select>
+        </div>
+        <div class="filter-group">
+          <label class="group-label" for="alignment">Мировоззрение</label>
+          <select class="filter-select" id="alignment"><option value="">Все</option></select>
+        </div>
+        <div class="filter-group">
+          <label class="group-label" for="source">Источник</label>
+          <select class="filter-select" id="source"><option value="">Все</option></select>
+        </div>
+        <div class="filter-group">
+          <div class="group-label">Особые</div>
+          <div class="check-row">
+            <label><input type="checkbox" id="hasImage"> Только с картинкой</label>
+            <label><input type="checkbox" id="npcOnly"> Только именованные NPC</label>
+            <label><input type="checkbox" id="noNpc"> Без именованных NPC</label>
+          </div>
+        </div>
+        <div class="filter-actions">
+          <button type="button" id="reset">Сброс</button>
+        </div>
+        <p class="credit" id="credit">Загрузка…</p>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="toolbar">
+        <div class="count" id="count">Загрузка…</div>
+        <select class="filter-select" id="sort" style="width:auto;min-width:10rem">
+          <option value="cr">По опасности</option>
+          <option value="name">По имени</option>
+          <option value="type">По типу</option>
+        </select>
+      </div>
+      <div class="beast-list" id="list"></div>
+      <div class="status" id="status" hidden></div>
+    </main>
+  </div>
+
+  <div class="detail-backdrop" id="backdrop"></div>
+  <aside class="detail" id="detail" aria-live="polite">
+    <div class="detail-head">
+      <div>
+        <h2 id="d-title">—</h2>
+        <div class="en" id="d-en"></div>
+      </div>
+      <button type="button" class="detail-close" id="close" aria-label="Закрыть">×</button>
+    </div>
+    <div class="detail-body" id="d-body"></div>
+  </aside>
+
+  <script>
+    const state = { data: null, selectedId: null };
+    const el = {
+      q: document.getElementById("q"),
+      cr: document.getElementById("cr"),
+      size: document.getElementById("size"),
+      type: document.getElementById("type"),
+      alignment: document.getElementById("alignment"),
+      source: document.getElementById("source"),
+      hasImage: document.getElementById("hasImage"),
+      npcOnly: document.getElementById("npcOnly"),
+      noNpc: document.getElementById("noNpc"),
+      sort: document.getElementById("sort"),
+      list: document.getElementById("list"),
+      count: document.getElementById("count"),
+      status: document.getElementById("status"),
+      credit: document.getElementById("credit"),
+      detail: document.getElementById("detail"),
+      backdrop: document.getElementById("backdrop"),
+      close: document.getElementById("close"),
+      dTitle: document.getElementById("d-title"),
+      dEn: document.getElementById("d-en"),
+      dBody: document.getElementById("d-body"),
+      filters: document.getElementById("filters"),
+      filtersToggle: document.getElementById("filters-toggle"),
+    };
+
+    function withTimeout(promise, ms, label) {
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error(label || ("Таймаут " + ms + "мс"))), ms)),
+      ]);
+    }
+
+    async function fetchJson(url, ms = 8000) {
+      const res = await withTimeout(fetch(url, { cache: "no-store" }), ms, "Не ответил: " + url);
+      if (!res.ok) throw new Error(url + " → HTTP " + res.status);
+      return res.json();
+    }
+
+    function fillSelect(select, values) {
+      for (const v of values || []) {
+        const opt = document.createElement("option");
+        opt.value = v;
+        opt.textContent = v;
+        select.appendChild(opt);
+      }
+    }
+
+    function crSortKey(b) {
+      const v = Number(b && b.crValue);
+      const cr = String((b && b.cr) || "");
+      if (!Number.isFinite(v) || v < 0 || cr === "?" || cr === "") return 1e9;
+      return v;
+    }
+
+    function initFilters(data) {
+      el.cr.innerHTML = '<option value="">Все</option>';
+      el.size.innerHTML = '<option value="">Все</option>';
+      el.type.innerHTML = '<option value="">Все</option>';
+      el.alignment.innerHTML = '<option value="">Все</option>';
+      el.source.innerHTML = '<option value="">Все</option>';
+      fillSelect(el.cr, (data.filters.crs || []).slice().sort((a, b) => {
+        return crSortKey({ cr: a, crValue: data.beasts.find((x) => x.cr === a)?.crValue })
+          - crSortKey({ cr: b, crValue: data.beasts.find((x) => x.cr === b)?.crValue })
+          || String(a).localeCompare(String(b), "ru");
+      }));
+      fillSelect(el.size, data.filters.sizes);
+      fillSelect(el.type, data.filters.types);
+      fillSelect(el.alignment, data.filters.alignments);
+      fillSelect(el.source, data.filters.sources);
+      const n = data.meta.count || data.beasts.length;
+      const imgs = data.meta.withImages != null
+        ? data.meta.withImages
+        : data.beasts.filter((b) => b.image).length;
+      el.credit.textContent = n + " существ · " + imgs + " с картинками · локальный индекс";
+    }
+
+    function filtered() {
+      const q = el.q.value.trim().toLowerCase();
+      let list = state.data.beasts.filter((b) => {
+        if (el.cr.value && b.cr !== el.cr.value) return false;
+        if (el.size.value && b.size !== el.size.value) return false;
+        if (el.type.value && b.type !== el.type.value) return false;
+        if (el.alignment.value && b.alignment !== el.alignment.value) return false;
+        if (el.source.value && !((b.sources || []).includes(el.source.value) || b.source === el.source.value)) return false;
+        if (el.hasImage.checked && !b.image) return false;
+        if (el.npcOnly.checked && !b.npc) return false;
+        if (el.noNpc.checked && b.npc) return false;
+        if (q) {
+          const hay = ((b.search || "") + " " + (b.title || "") + " " + (b.titleEn || "")).toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const mode = el.sort.value;
+      list.sort((a, b) => {
+        if (mode === "name") return a.title.localeCompare(b.title, "ru");
+        if (mode === "type") {
+          return (a.type || "").localeCompare(b.type || "", "ru")
+            || (crSortKey(a) - crSortKey(b))
+            || a.title.localeCompare(b.title, "ru");
+        }
+        return (crSortKey(a) - crSortKey(b)) || a.title.localeCompare(b.title, "ru");
+      });
+      return list;
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, "&#39;");
+    }
+
+    function thumbHtml(b) {
+      if (b.image) {
+        return `<img class="beast-thumb" src="${escapeAttr(b.image)}" alt="" loading="lazy" draggable="false">`;
+      }
+      return `<span class="beast-thumb placeholder" aria-hidden="true">—</span>`;
+    }
+
+    function render() {
+      if (!state.data) return;
+      const list = filtered();
+      el.count.innerHTML = "Показано <strong>" + list.length + "</strong> из " + state.data.beasts.length;
+      el.status.hidden = list.length > 0;
+      el.status.classList.remove("error");
+      el.status.textContent = "Ничего не найдено";
+
+      const rowHtml = (b) => `
+        <button type="button" class="beast-row ${state.selectedId === b.id ? "active" : ""}" data-id="${escapeAttr(b.id)}">
+          ${thumbHtml(b)}
+          <div class="name" title="${escapeAttr(b.title)}${b.titleEn ? " [" + escapeAttr(b.titleEn) + "]" : ""}">
+            ${escapeHtml(b.title)}${b.titleEn ? `<span class="en">[${escapeHtml(b.titleEn)}]</span>` : ""}
+          </div>
+          <div class="meta">${escapeHtml(b.cr || "—")}</div>
+        </button>
+      `;
+
+      const byCr = new Map();
+      for (const b of list) {
+        const key = b.cr || "?";
+        if (!byCr.has(key)) byCr.set(key, []);
+        byCr.get(key).push(b);
+      }
+      const crs = [...byCr.keys()].sort((a, b) => {
+        const ag = crSortKey(byCr.get(a)[0]);
+        const bg = crSortKey(byCr.get(b)[0]);
+        return ag - bg || a.localeCompare(b, "ru");
+      });
+
+      el.list.innerHTML = crs.map((cr) => {
+        const title = "Опасность " + cr;
+        return `<section class="beast-group"><h3 class="beast-group-title">${title} · ${byCr.get(cr).length}</h3>${byCr.get(cr).map(rowHtml).join("")}</section>`;
+      }).join("");
+    }
+
+    async function openBeast(id) {
+      state.selectedId = id;
+      render();
+      el.dTitle.textContent = "Загрузка…";
+      el.dEn.textContent = "";
+      el.dBody.innerHTML = "<p style='color:var(--muted)'>Читаю карточку…</p>";
+      el.detail.classList.add("open");
+      el.backdrop.classList.add("open");
+      history.replaceState(null, "", "#" + encodeURIComponent(id));
+
+      try {
+        const b = await fetchJson("data/beast-details/" + encodeURIComponent(id) + ".json", 8000);
+        if (state.selectedId !== id) return;
+        el.dTitle.textContent = b.title;
+        el.dEn.textContent = b.titleEn || "";
+        const params = b.params || {};
+        const paramLis = Object.keys(params).map((k) =>
+          `<li><strong>${escapeHtml(k)}:</strong> ${escapeHtml(params[k])}</li>`
+        ).join("");
+        const sections = (b.sections || []).map((s) => `
+          <div class="section">
+            ${s.title ? `<h3>${escapeHtml(s.title)}</h3>` : ""}
+            <div class="desc">${s.html || ""}</div>
+          </div>
+        `).join("");
+        const img = b.image
+          ? `<img class="detail-image" src="${escapeAttr(b.image)}" alt="${escapeAttr(b.title)}" draggable="false">`
+          : `<div class="detail-image missing">Нет изображения</div>`;
+        el.dBody.innerHTML = `
+          ${img}
+          <div class="level-school">${escapeHtml(b.sizeTypeAlignment || [b.size, b.type, b.alignment].filter(Boolean).join(", "))}</div>
+          <ul class="params">
+            <li><strong>Опасность:</strong> ${escapeHtml(b.cr || "—")}</li>
+            ${paramLis}
+            <li><strong>Источник:</strong> ${escapeHtml((b.sources || [b.source]).filter(Boolean).join(" · ") || "—")}</li>
+          </ul>
+          ${sections || "<p style='color:var(--muted)'>Описание отсутствует.</p>"}
+          <a class="detail-link" href="${escapeAttr(b.link || ('https://dnd.su/bestiary/' + b.id + '/'))}" target="_blank" rel="noopener">Открыть на dnd.su ↗</a>
+        `;
+      } catch (e) {
+        el.dBody.innerHTML = `<p style="color:#e07a7a">${escapeHtml(e.message || e)}</p>`;
+      }
+    }
+
+    function closeDetail() {
+      el.detail.classList.remove("open");
+      el.backdrop.classList.remove("open");
+      state.selectedId = null;
+      render();
+      history.replaceState(null, "", location.pathname + location.search);
+    }
+
+    function resetFilters() {
+      el.q.value = "";
+      el.cr.value = "";
+      el.size.value = "";
+      el.type.value = "";
+      el.alignment.value = "";
+      el.source.value = "";
+      el.hasImage.checked = false;
+      el.npcOnly.checked = false;
+      el.noNpc.checked = false;
+      render();
+    }
+
+    function showError(msg, detail) {
+      el.count.textContent = "";
+      el.status.hidden = false;
+      el.status.classList.add("error");
+      el.status.textContent = msg;
+      el.credit.textContent = detail || "";
+    }
+
+    async function boot() {
+      el.count.textContent = "Загрузка индекса…";
+      el.credit.textContent = "Читаю data/bestiary-index.json";
+      try {
+        if (location.protocol === "file:") {
+          throw new Error("Открыт как file:// — запусти serve.bat");
+        }
+        const data = await fetchJson("data/bestiary-index.json", 20000);
+        if (!data || !Array.isArray(data.beasts)) throw new Error("Битый индекс бестиария");
+        state.data = data;
+        initFilters(data);
+        render();
+        const hash = decodeURIComponent((location.hash || "").replace(/^#/, ""));
+        if (hash) openBeast(hash);
+      } catch (e) {
+        showError(
+          "Не удалось загрузить бестиарий. Сначала: python scrape_bestiary.py",
+          String(e.message || e)
+        );
+      }
+    }
+
+    el.list.addEventListener("click", (e) => {
+      const row = e.target.closest(".beast-row");
+      if (row) openBeast(row.dataset.id);
+    });
+
+    let t;
+    el.q.addEventListener("input", () => {
+      clearTimeout(t);
+      t = setTimeout(render, 80);
+    });
+    [el.cr, el.size, el.type, el.alignment, el.source, el.hasImage, el.npcOnly, el.noNpc, el.sort]
+      .forEach((node) => node.addEventListener("change", render));
+    document.getElementById("reset").addEventListener("click", resetFilters);
+    el.close.addEventListener("click", closeDetail);
+    el.backdrop.addEventListener("click", closeDetail);
+    el.filtersToggle.addEventListener("click", () => el.filters.classList.toggle("collapsed"));
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeDetail();
+    });
+
+    boot();
+  </script>
+</body>
+</html>
