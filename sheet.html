@@ -1778,6 +1778,217 @@
       return (m >= 0 ? "+" : "") + m;
     }
 
+    const LEGACY_SKILL_MAP = {
+      acrobatics: "acrobatics",
+      investigation: "investigation",
+      athletics: "athletics",
+      perception: "perception",
+      performance: "performance",
+      survival: "survival",
+      intimidation: "intimidation",
+      history: "history",
+      sleight: "sleightOfHand",
+      sleightOfHand: "sleightOfHand",
+      arcana: "arcana",
+      medicine: "medicine",
+      deception: "deception",
+      nature: "nature",
+      insight: "insight",
+      religion: "religion",
+      stealth: "stealth",
+      persuasion: "persuasion",
+      animal: "animalHandling",
+      animalHandling: "animalHandling",
+    };
+
+    function isEmptySheetDoc(raw) {
+      if (!raw || typeof raw !== "object") return true;
+      try {
+        if (JSON.stringify(raw).length < 80) return true;
+      } catch (_) { /* */ }
+      const name = String(raw.name || "").trim();
+      const abilities = raw.abilities || {};
+      const hasAbil = ABILITIES.some((a) => Number(abilities[a.key]) && Number(abilities[a.key]) !== 10);
+      return !(name || raw.classLevel || raw.features || hasAbil);
+    }
+
+    function legacySpellBlockLevel(block) {
+      const id = String(block?.id || "");
+      const title = String(block?.title || "");
+      const mId = id.match(/^sb-(\d+)$/);
+      if (mId) return Number(mId[1]);
+      if (/cantrip/i.test(id) || /заговор/i.test(title) || /^\s*0/.test(title)) return 0;
+      const mTitle = title.match(/(\d+)/);
+      return mTitle ? Number(mTitle[1]) : null;
+    }
+
+    function migrateLegacySheet(legacy) {
+      if (!legacy || typeof legacy !== "object") return emptyState();
+      const out = emptyState();
+      const num = (v, d = 0) => {
+        const n = Number(v);
+        return Number.isFinite(n) ? n : d;
+      };
+      const txt = (v) => (v == null ? "" : String(v));
+
+      ABILITIES.forEach((a) => {
+        if (legacy[a.key] != null) out.abilities[a.key] = num(legacy[a.key], 10);
+        else if (legacy.abilities && legacy.abilities[a.key] != null) {
+          out.abilities[a.key] = num(legacy.abilities[a.key], 10);
+        }
+      });
+
+      const saveProf = legacy.saveProf || legacy.saves || {};
+      ABILITIES.forEach((a) => {
+        if (a.key in saveProf) out.saves[a.key] = !!saveProf[a.key];
+      });
+
+      const skillProf = legacy.skillProf || legacy.skills || {};
+      Object.keys(skillProf).forEach((k) => {
+        const nk = LEGACY_SKILL_MAP[k];
+        if (nk) out.skills[nk] = !!skillProf[k];
+      });
+
+      out.name = txt(legacy.name);
+      out.classLevel = txt(legacy.classLevel);
+      out.subclass = txt(legacy.subclass);
+      const lvlMatch = String(out.classLevel).match(/(\d{1,2})\s*$/) || String(out.classLevel).match(/\b(\d{1,2})\b/);
+      out.level = num(legacy.level, lvlMatch ? Number(lvlMatch[1]) : 1) || 1;
+      out.background = txt(legacy.background);
+      out.race = txt(legacy.race);
+      out.alignment = txt(legacy.alignment);
+      out.playerName = txt(legacy.player != null ? legacy.player : legacy.playerName);
+      out.xp = num(legacy.xp, 0);
+      out.inspiration = !!legacy.inspiration;
+      out.proficiencyBonus = num(legacy.profBonus != null ? legacy.profBonus : legacy.proficiencyBonus, 2);
+      out.ac = num(legacy.ac, 10);
+      out.initiative = txt(legacy.initiative);
+      out.speed = txt(legacy.speed);
+      out.hpMax = num(legacy.hpMax, 0);
+      out.hpCurrent = num(legacy.hp != null ? legacy.hp : legacy.hpCurrent, 0);
+      out.hpTemp = num(legacy.hpTemp, 0);
+      out.hitDiceTotal = txt(legacy.hitDice != null ? legacy.hitDice : legacy.hitDiceTotal);
+      out.hitDiceCurrent = txt(
+        legacy.hitDiceCurrent != null ? legacy.hitDiceCurrent : legacy.hitDiceCount
+      );
+      out.deathSuccess = [
+        !!(legacy.deathS1 || (Array.isArray(legacy.deathSuccess) && legacy.deathSuccess[0])),
+        !!(legacy.deathS2 || (Array.isArray(legacy.deathSuccess) && legacy.deathSuccess[1])),
+        !!(legacy.deathS3 || (Array.isArray(legacy.deathSuccess) && legacy.deathSuccess[2])),
+      ];
+      out.deathFail = [
+        !!(legacy.deathF1 || (Array.isArray(legacy.deathFail) && legacy.deathFail[0])),
+        !!(legacy.deathF2 || (Array.isArray(legacy.deathFail) && legacy.deathFail[1])),
+        !!(legacy.deathF3 || (Array.isArray(legacy.deathFail) && legacy.deathFail[2])),
+      ];
+
+      const attacks = Array.isArray(legacy.attacks) ? legacy.attacks : [];
+      out.attacks = Array.from({ length: 10 }, (_, i) => {
+        const a = attacks[i] || {};
+        return {
+          name: txt(a.name),
+          bonus: txt(a.atk != null ? a.atk : a.bonus),
+          damage: txt(a.dmg != null ? a.dmg : a.damage),
+          notes: txt(a.notes),
+        };
+      });
+      const atkNote = txt(legacy.attacksNote).trim();
+      if (atkNote) {
+        if (!out.attacks[0].notes) out.attacks[0].notes = atkNote;
+        else out.attacks[0].notes = `${out.attacks[0].notes} · ${atkNote}`;
+      }
+
+      const featureParts = [];
+      ["features", "pact", "pactDebt", "currentDebts"].forEach((k) => {
+        const t = txt(legacy[k]).trim();
+        if (t) featureParts.push(t);
+      });
+      const karaBits = [];
+      [
+        ["Тип", "karaType"],
+        ["Мировоззрение", "karaAlign"],
+        ["Вид", "karaLook"],
+        ["Страх", "karaFear"],
+        ["Пакт", "karaPact"],
+      ].forEach(([label, key]) => {
+        const t = txt(legacy[key]).trim();
+        if (t) karaBits.push(`${label}: ${t}`);
+      });
+      if (karaBits.length) featureParts.push("Кара\n" + karaBits.join("\n"));
+      out.features = featureParts.join("\n\n");
+
+      const equipParts = [];
+      ["equipment", "equipShort"].forEach((k) => {
+        const t = txt(legacy[k]).trim();
+        if (t && !equipParts.includes(t)) equipParts.push(t);
+      });
+      out.equipment = equipParts.join("\n\n");
+      out.otherProficiencies = txt(legacy.otherProfs != null ? legacy.otherProfs : legacy.otherProficiencies);
+      out.personalityTraits = txt(legacy.traits != null ? legacy.traits : legacy.personalityTraits);
+      out.ideals = txt(legacy.ideals);
+      out.bonds = txt(legacy.bonds);
+      out.flaws = txt(legacy.flaws);
+      out.age = txt(legacy.age);
+      out.height = txt(legacy.height);
+      out.weight = txt(legacy.weight);
+      out.eyes = txt(legacy.eyes);
+      out.skin = txt(legacy.skin);
+      out.hair = txt(legacy.hair);
+      out.portrait = txt(legacy.portrait);
+      out.appearance = txt(legacy.appearance);
+      out.backstory = txt(legacy.backstory);
+      out.allies = txt(legacy.allies);
+      out.additionalFeatures = txt(legacy.extraFeatures != null ? legacy.extraFeatures : legacy.additionalFeatures);
+      out.conditions = txt(legacy.conditions);
+      out.coinCp = txt(legacy.cp != null ? legacy.cp : legacy.coinCp);
+      out.coinSp = txt(legacy.sp != null ? legacy.sp : legacy.coinSp);
+      out.coinEp = txt(legacy.ep != null ? legacy.ep : legacy.coinEp);
+      out.coinGp = txt(legacy.gp != null ? legacy.gp : legacy.coinGp);
+      out.coinPp = txt(legacy.pp != null ? legacy.pp : legacy.coinPp);
+      out.treasure = txt(legacy.treasureNote != null ? legacy.treasureNote : legacy.treasure);
+      out.spellClass = txt(legacy.spellClass);
+      out.spellAbility = txt(legacy.spellAbility);
+      out.spellSaveDc = txt(legacy.spellDC != null ? legacy.spellDC : legacy.spellSaveDc);
+      out.spellAttackBonus = txt(legacy.spellAttack != null ? legacy.spellAttack : legacy.spellAttackBonus);
+
+      if (Array.isArray(legacy.spellBlocks)) {
+        legacy.spellBlocks.forEach((block) => {
+          const lvl = legacySpellBlockLevel(block);
+          if (lvl == null || lvl < 0 || lvl > 9) return;
+          const spells = Array.isArray(block.spells) ? block.spells : [];
+          out.spellBindings[lvl] = spells
+            .map((s) => {
+              if (typeof s === "string" && s) return { id: s, prepared: true };
+              if (s && s.id) return { id: String(s.id), prepared: s.prepared !== false };
+              return null;
+            })
+            .filter(Boolean);
+          const notes = txt(block.notes).trim();
+          if (notes) out.spellsByLevel[lvl] = notes;
+          if (lvl >= 1 && Array.isArray(block.slots)) {
+            const total = block.slots.length;
+            const used = block.slots.filter((x) => !x).length;
+            out.spellSlots[lvl] = {
+              total: total ? String(total) : "",
+              used: total ? String(used) : "",
+            };
+          }
+        });
+      }
+      out.cantrips = out.spellsByLevel[0] || "";
+
+      if (!num(legacy.passivePerception, 0)) {
+        const wisMod = abilityMod(out.abilities.wis);
+        const prof = out.skills.perception ? Number(out.proficiencyBonus) || 0 : 0;
+        out.passivePerception = 10 + wisMod + prof;
+      } else {
+        out.passivePerception = num(legacy.passivePerception, 10);
+      }
+      out.passiveInsight = num(legacy.passiveInsight, 10);
+      out.migratedFrom = "sheet";
+      return out;
+    }
+
     function mergeState(raw) {
       const base = emptyState();
       if (!raw || typeof raw !== "object") return base;
@@ -2536,7 +2747,29 @@
       wireAbilityScale();
 
       setSaveStatus("Загрузка…");
-      const server = await window.DND?.getDoc?.(DOC);
+      let server = await window.DND?.getDoc?.(DOC);
+      let migrated = false;
+      if (isEmptySheetDoc(server)) {
+        const legacy = await window.DND?.getDoc?.("sheet");
+        if (legacy && typeof legacy === "object" && !isEmptySheetDoc({
+          name: legacy.name,
+          classLevel: legacy.classLevel,
+          features: legacy.features,
+          abilities: {
+            str: legacy.str ?? legacy.abilities?.str,
+            dex: legacy.dex ?? legacy.abilities?.dex,
+            con: legacy.con ?? legacy.abilities?.con,
+            int: legacy.int ?? legacy.abilities?.int,
+            wis: legacy.wis ?? legacy.abilities?.wis,
+            cha: legacy.cha ?? legacy.abilities?.cha,
+          },
+        })) {
+          setSaveStatus("Миграция из старого листа…");
+          server = migrateLegacySheet(legacy);
+          migrated = true;
+          await window.DND?.putDoc?.(DOC, server);
+        }
+      }
       state = mergeState(server);
       try {
         const meta = await window.DND?.getMeta?.();
@@ -2547,7 +2780,7 @@
       lastRenamedName = (state.name || "").trim();
       if (lastRenamedName) syncHeaderName(lastRenamedName);
       bootDone = true;
-      setSaveStatus(server ? "Загружено" : "Пустой лист");
+      setSaveStatus(migrated ? "Перенесено из legacy" : (server ? "Загружено" : "Пустой лист"));
       requestAnimationFrame(() => {
         syncAbilitiesToSkills();
         requestAnimationFrame(syncAbilitiesToSkills);

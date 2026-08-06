@@ -186,6 +186,9 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json({"characters": store.list_characters(user["id"])})
 
         if path.startswith("/api/characters/"):
+            parts = self._char_path_parts(path)
+            if len(parts) == 2 and parts[1] == "export":
+                return self._api_export_character(parts[0])
             return self._api_get_character(path)
 
         if path == "/api/rooms":
@@ -330,6 +333,33 @@ class Handler(SimpleHTTPRequestHandler):
             meta = store.create_character(user["id"], str(body.get("name") or ""))
         except ValueError as e:
             return self._json({"error": str(e)}, 400)
+        return self._json(meta, 201)
+
+    def _api_export_character(self, slug):
+        user = self._require_user()
+        if not user:
+            return
+        if not store.is_safe_slug(slug):
+            return self._json({"error": "bad slug"}, 400)
+        payload = store.export_character(user["id"], slug)
+        if not payload:
+            return self._json({"error": "not found"}, 404)
+        return self._json(payload)
+
+    def _api_import_character(self):
+        user = self._require_user()
+        if not user:
+            return
+        body = self._read_json_body()
+        if body is None:
+            return self._json({"error": "bad json"}, 400)
+        try:
+            meta = store.import_character(user["id"], body)
+        except ValueError as e:
+            return self._json({"error": str(e)}, 400)
+        except Exception as e:  # noqa: BLE001
+            print(f"import_character failed: {e}", flush=True)
+            return self._json({"error": "import failed", "detail": str(e)}, 500)
         return self._json(meta, 201)
 
     def _api_rename_character(self, slug):
@@ -564,6 +594,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._api_upload_image(parsed)
         if parsed.path == "/api/characters":
             return self._api_create_character()
+        if parsed.path == "/api/characters/import":
+            return self._api_import_character()
         if parsed.path == "/api/rooms":
             return self._api_create_room()
         # POST /api/rooms/<slug>/invites

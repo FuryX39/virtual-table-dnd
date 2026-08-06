@@ -116,6 +116,119 @@ def delete_character(user_id: str, slug: str) -> bool:
         return cur.rowcount > 0
 
 
+EXPORT_FORMAT = "virtual-table-dnd-character"
+EXPORT_VERSION = 1
+
+
+def export_character(user_id: str, slug: str) -> Optional[dict]:
+    """Pack character meta + all docs into a portable JSON object."""
+    meta = get_character(user_id, slug)
+    if not meta:
+        return None
+    docs = {}
+    for doc_type in sorted(CHAR_DOCS):
+        data = get_doc(user_id, slug, doc_type)
+        if data is not None:
+            docs[doc_type] = data
+    payload = {
+        "format": EXPORT_FORMAT,
+        "version": EXPORT_VERSION,
+        "exportedAt": datetime.now().isoformat(timespec="seconds"),
+        "name": meta.get("name") or slug,
+        "slug": meta.get("slug") or slug,
+        "docs": docs,
+    }
+    if meta.get("mdFile"):
+        payload["mdFile"] = meta["mdFile"]
+    return payload
+
+
+def import_character(user_id: str, payload) -> dict:
+    """Create a character from an export payload. Slug is reassigned if taken."""
+    if not isinstance(payload, dict):
+        raise ValueError("Ожидался JSON-объект")
+    fmt = payload.get("format")
+    if fmt and fmt != EXPORT_FORMAT:
+        raise ValueError("Неизвестный формат файла персонажа")
+    version = payload.get("version")
+    if version is not None:
+        try:
+            version = int(version)
+        except (TypeError, ValueError) as e:
+            raise ValueError("Некорректная версия формата") from e
+        if version > EXPORT_VERSION:
+            raise ValueError("Файл новее, чем поддерживает сервер")
+
+    docs_raw = payload.get("docs")
+    if docs_raw is None and any(k in payload for k in CHAR_DOCS):
+        # Allow a bare docs dump or flattened sheet_dnd root.
+        docs_raw = {k: payload[k] for k in CHAR_DOCS if k in payload}
+    if docs_raw is not None and not isinstance(docs_raw, dict):
+        raise ValueError("Поле docs должно быть объектом")
+
+    name = (payload.get("name") or "").strip()
+    if not name:
+        # Prefer display name from new sheet, then legacy sheet.
+        for key in ("sheet_dnd", "sheet"):
+            doc = (docs_raw or {}).get(key)
+            if isinstance(doc, dict) and str(doc.get("name") or "").strip():
+                name = str(doc.get("name")).strip()
+                break
+    if not name:
+        name = (payload.get("slug") or "").strip() or "Герой"
+    if len(name) > 80:
+        raise ValueError("Слишком длинное имя")
+
+    meta = create_character(user_id, name)
+
+    # Optional preferred slug from file — only if create used a different name path
+    # and the hint slug is free; otherwise keep create_character's unique slug.
+    hint = (payload.get("slug") or "").strip().lower()
+    if hint and is_safe_slug(hint) and hint != meta["slug"]:
+        with db_pg.connect() as conn:
+            taken = conn.execute(
+                "SELECT 1 FROM characters WHERE user_id=%s AND slug=%s",
+                (user_id, hint),
+            ).fetchone()
+            if not taken:
+                row = conn.execute(
+                    """
+                    UPDATE characters SET slug = %s
+                    WHERE user_id = %s AND slug = %s
+                    RETURNING slug, name, md_file, created_at
+                    """,
+                    (hint, user_id, meta["slug"]),
+                ).fetchone()
+                conn.commit()
+                if row:
+                    meta = _meta_from_row(row)
+
+    md_file = payload.get("mdFile")
+    if isinstance(md_file, str) and md_file.strip():
+        with db_pg.connect() as conn:
+            conn.execute(
+                """
+                UPDATE characters SET md_file = %s
+                WHERE user_id = %s AND slug = %s
+                """,
+                (md_file.strip()[:200], user_id, meta["slug"]),
+            )
+            conn.commit()
+        meta["mdFile"] = md_file.strip()[:200]
+
+    if isinstance(docs_raw, dict):
+        for doc_type, data in docs_raw.items():
+            if doc_type not in CHAR_DOCS:
+                continue
+            if data is None:
+                continue
+            if not isinstance(data, (dict, list)):
+                raise ValueError(f"Документ {doc_type} должен быть JSON-объектом")
+            put_doc(user_id, meta["slug"], doc_type, data)
+
+    return meta
+
+
 def rename_character(user_id: str, slug: str, name: str) -> Optional[dict]:
     """Update display name only; slug stays the same."""
     name = (name or "").strip()

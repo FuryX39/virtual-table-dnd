@@ -65,11 +65,36 @@
       display: flex;
       gap: 0.6rem;
       flex-wrap: wrap;
-      margin: 1.25rem 0 2rem;
+      margin: 1.25rem 0 0.75rem;
       padding: 1rem;
       background: var(--paper);
       border: 1px solid var(--border);
       border-radius: 10px;
+      align-items: center;
+    }
+
+    .import-row {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      align-items: center;
+      margin: 0 0 2rem;
+      padding: 0.85rem 1rem;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+    }
+
+    .import-row .hint {
+      flex: 1 1 12rem;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .import-row input[type="file"] {
+      max-width: 100%;
+      color: var(--muted);
+      font-size: 0.85rem;
     }
 
     .create input {
@@ -107,6 +132,21 @@
 
     button.primary:hover { background: var(--accent-2); border-color: var(--accent-2); }
     button:hover { border-color: var(--accent); }
+    button:disabled { opacity: 0.55; cursor: default; }
+
+    .card .tabs button.export {
+      font-size: 0.85rem;
+      padding: 0.35rem 0.6rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      color: var(--accent-2);
+      background: var(--surface);
+    }
+
+    .card .tabs button.export:hover {
+      border-color: var(--accent);
+      color: #f5efe6;
+    }
 
     .grid {
       display: flex;
@@ -220,6 +260,12 @@
       <button type="submit" class="primary">Создать персонажа</button>
     </form>
 
+    <div class="import-row">
+      <span class="hint">Или загрузи персонажа из JSON (лист, lore и т.д.)</span>
+      <input id="import-file" type="file" accept="application/json,.json">
+      <button type="button" id="import-btn">Загрузить из JSON</button>
+    </div>
+
     <div id="status" class="status">Загрузка…</div>
     <div class="grid" id="grid" hidden></div>
   </main>
@@ -252,8 +298,32 @@
         <button class="del" data-del title="Удалить персонажа">✕</button>
         <h2>${esc(ch.name || ch.slug)}</h2>
         <div class="slug">/${esc(ch.slug)}/</div>
-        <div class="tabs">${tabs}</div>
+        <div class="tabs">
+          ${tabs}
+          <button type="button" class="export" data-export title="Скачать JSON">JSON</button>
+        </div>
       </div>`;
+    }
+
+    function downloadJson(filename, data) {
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    function safeFilename(name, slug) {
+      const base = String(name || slug || "character")
+        .replace(/[<>:"/\\|?*\x00-\x1f]+/g, "_")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 60) || "character";
+      return base + ".json";
     }
 
     async function loadCharacters() {
@@ -302,7 +372,74 @@
       }
     });
 
+    const importBtn = document.getElementById("import-btn");
+    const importFile = document.getElementById("import-file");
+
+    importBtn.addEventListener("click", async () => {
+      const file = importFile.files && importFile.files[0];
+      if (!file) {
+        importFile.click();
+        return;
+      }
+      importBtn.disabled = true;
+      try {
+        const text = await file.text();
+        let payload;
+        try {
+          payload = JSON.parse(text);
+        } catch (_) {
+          throw new Error("Файл не является валидным JSON");
+        }
+        const res = await fetch("/api/characters/import", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+        location.href = "/" + encodeURIComponent(data.slug) + "/sheet";
+      } catch (err) {
+        statusEl.hidden = false;
+        statusEl.textContent = "Не удалось загрузить: " + err.message;
+        statusEl.className = "status error";
+      } finally {
+        importBtn.disabled = false;
+      }
+    });
+
+    importFile.addEventListener("change", () => {
+      if (importFile.files && importFile.files[0]) {
+        importBtn.textContent = "Импортировать «" + importFile.files[0].name + "»";
+      } else {
+        importBtn.textContent = "Загрузить из JSON";
+      }
+    });
+
     gridEl.addEventListener("click", async (e) => {
+      const exportBtn = e.target.closest("[data-export]");
+      if (exportBtn) {
+        const card = exportBtn.closest(".card");
+        const slug = card?.dataset.slug;
+        if (!slug) return;
+        const name = card.querySelector("h2")?.textContent || slug;
+        exportBtn.disabled = true;
+        try {
+          const res = await fetch("/api/characters/" + encodeURIComponent(slug) + "/export", {
+            cache: "no-store",
+            credentials: "same-origin",
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+          downloadJson(safeFilename(name, slug), data);
+        } catch (err) {
+          alert("Не удалось выгрузить: " + err.message);
+        } finally {
+          exportBtn.disabled = false;
+        }
+        return;
+      }
+
       const btn = e.target.closest("[data-del]");
       if (!btn) return;
       const card = btn.closest(".card");
