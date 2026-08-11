@@ -17,6 +17,7 @@
       --border: #3a332c;
       --rail: 3.1rem;
       --panel: 17.5rem;
+      --right-panel: 22rem;
     }
 
     * { box-sizing: border-box; }
@@ -35,56 +36,271 @@
       flex-direction: column;
     }
 
-    /* ——— Top bar ——— */
-    header {
-      flex: 0 0 auto;
-      display: flex;
-      align-items: center;
-      gap: 1rem;
-      padding: 0.65rem 1rem;
-      border-bottom: 1px solid var(--border);
-      background: rgba(20, 18, 16, 0.96);
-      z-index: 3;
-    }
-
+    /* ——— Room meta (in side panel) ——— */
     .back {
       color: var(--muted);
       text-decoration: none;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       white-space: nowrap;
     }
     .back:hover { color: var(--accent); }
 
-    .title-block { min-width: 0; flex: 1; }
+    .room-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      margin-bottom: 0.75rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
 
-    header h1 {
+    .room-meta h1 {
       margin: 0;
       font-family: Georgia, "Times New Roman", serif;
       font-weight: normal;
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       color: #f3ece2;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
+      line-height: 1.25;
+      word-break: break-word;
     }
 
-    header .slug {
+    .room-meta .slug {
       color: var(--muted);
       font-family: Consolas, monospace;
       font-size: 0.72rem;
+      word-break: break-all;
     }
 
     .status {
-      margin-left: auto;
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       color: var(--muted);
-      max-width: 40%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      margin-top: 0.15rem;
     }
     .status.error { color: #e07a7a; }
     .status:empty { display: none; }
+
+    /* ——— Master maps drawer (pull-down from top of screen) ——— */
+    .maps-drawer {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      pointer-events: none;
+    }
+
+    .maps-drawer[hidden] { display: none !important; }
+
+    .maps-drawer-panel {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0 0.65rem;
+      background: rgba(28, 25, 22, 0.98);
+      border-bottom: 1px solid transparent;
+      box-shadow: none;
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      transition: max-height 0.22s ease, opacity 0.18s ease, padding 0.22s ease, border-color 0.18s ease;
+      pointer-events: none;
+    }
+
+    .maps-drawer.open .maps-drawer-panel {
+      max-height: 5.5rem;
+      opacity: 1;
+      padding: 0.45rem 0.65rem 0.5rem;
+      border-bottom-color: var(--border);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      pointer-events: auto;
+      overflow: visible;
+    }
+
+    .maps-strip {
+      display: flex;
+      align-items: flex-end;
+      gap: 0.45rem;
+      overflow-x: auto;
+      flex: 1 1 auto;
+      min-width: 0;
+      padding: 0.1rem 0;
+      scrollbar-width: thin;
+    }
+
+    .map-chip-wrap {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.2rem;
+      max-width: 12rem;
+    }
+
+    .map-chip {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.25rem 0.45rem 0.25rem 0.25rem;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      font: inherit;
+      font-size: 0.8rem;
+      width: 100%;
+      box-sizing: border-box;
+    }
+
+    .map-chip:hover { border-color: var(--accent); }
+
+    .map-chip.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .map-chip img {
+      width: 2.4rem;
+      height: 1.6rem;
+      object-fit: cover;
+      border-radius: 5px;
+      background: #0e0c0a;
+      flex: 0 0 auto;
+    }
+
+    .map-chip .map-chip-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+      flex: 1 1 auto;
+    }
+
+    .map-chip .map-chip-del {
+      flex: 0 0 auto;
+      width: 1.25rem;
+      height: 1.25rem;
+      padding: 0;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.75rem;
+      line-height: 1;
+    }
+
+    .map-chip .map-chip-del:hover {
+      color: #f0a0a0;
+      background: #2a1f1c;
+    }
+
+    .map-presence {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      align-self: center;
+      width: 1.35rem;
+      height: 1.35rem;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid transparent;
+      background: transparent;
+      cursor: pointer;
+      color: var(--muted);
+      opacity: 0.35;
+    }
+
+    .map-presence svg {
+      width: 0.85rem;
+      height: 0.85rem;
+      display: block;
+    }
+
+    .map-presence.on {
+      opacity: 1;
+      color: var(--accent-2);
+      border-color: color-mix(in srgb, var(--accent-2) 45%, transparent);
+      background: color-mix(in srgb, var(--accent-2) 12%, transparent);
+    }
+
+    .map-presence:hover {
+      opacity: 1;
+      color: var(--text);
+      border-color: var(--accent);
+      background: rgba(36, 30, 26, 0.85);
+    }
+
+    .maps-add {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0.4rem 0.65rem;
+      border-radius: 8px;
+      border: 1px dashed var(--border);
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font: inherit;
+      font-size: 0.8rem;
+      white-space: nowrap;
+      pointer-events: auto;
+    }
+
+    .maps-add:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+
+    .maps-add:disabled { opacity: 0.5; cursor: default; }
+
+    .maps-drawer-tab {
+      pointer-events: auto;
+      width: 2.6rem;
+      height: 1.05rem;
+      margin: 0;
+      padding: 0;
+      border: 1px solid var(--border);
+      border-top: none;
+      border-radius: 0 0 8px 8px;
+      background: rgba(28, 25, 22, 0.98);
+      color: var(--muted);
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.28);
+    }
+
+    .maps-drawer-tab:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .maps-drawer.open .maps-drawer-tab {
+      color: var(--accent-2);
+      border-color: var(--accent);
+    }
+
+    .maps-drawer-tab svg {
+      width: 0.95rem;
+      height: 0.95rem;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      transition: transform 0.2s ease;
+    }
+
+    .maps-drawer.open .maps-drawer-tab svg {
+      transform: rotate(180deg);
+    }
 
     /* ——— Workspace ——— */
     .workspace {
@@ -153,7 +369,8 @@
       background: #2a221c;
     }
 
-    .side-rail .rail-spacer { flex: 1; }
+    .side-rail .rail-spacer,
+    .right-rail .rail-spacer { flex: 1; }
 
     .side-panel {
       flex: 0 0 var(--panel);
@@ -169,6 +386,324 @@
     body.side-open .side-panel {
       opacity: 1;
       pointer-events: auto;
+    }
+
+    /* ——— Right main panel ——— */
+    .right-side {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: row-reverse;
+      width: var(--rail);
+      border-left: 1px solid var(--border);
+      background: #171411;
+      z-index: 2;
+      transition: width 0.18s ease;
+      overflow: hidden;
+    }
+
+    body.right-open .right-side {
+      width: calc(var(--rail) + var(--right-panel));
+    }
+
+    body.right-resizing .right-side,
+    body.right-resizing .side {
+      transition: none;
+    }
+
+    .right-rail {
+      flex: 0 0 var(--rail);
+      width: var(--rail);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.55rem 0.35rem;
+      border-left: 1px solid transparent;
+      position: relative;
+      z-index: 2;
+    }
+
+    body.right-open .right-rail {
+      border-left-color: var(--border);
+    }
+
+    .right-rail button {
+      width: 2.25rem;
+      height: 2.25rem;
+      padding: 0;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 1.15rem;
+      line-height: 1;
+      display: grid;
+      place-items: center;
+    }
+
+    .right-rail button:hover {
+      color: var(--text);
+      border-color: var(--border);
+      background: var(--surface);
+    }
+
+    .right-rail button.active,
+    body.right-open #btn-right-toggle {
+      color: #f3ece2;
+      border-color: var(--accent);
+      background: #2a221c;
+    }
+
+    .right-panel {
+      flex: 0 0 var(--right-panel);
+      width: var(--right-panel);
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+      position: relative;
+      z-index: 1;
+    }
+
+    body.right-open .right-panel {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .right-resize {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 5px;
+      cursor: col-resize;
+      z-index: 3;
+      touch-action: none;
+    }
+
+    .right-resize:hover,
+    body.right-resizing .right-resize {
+      background: rgba(196, 92, 62, 0.35);
+    }
+
+    .right-panel-head {
+      display: flex;
+      align-items: stretch;
+      gap: 0.35rem;
+      padding: 0.4rem 0.4rem 0 0.55rem;
+      border-bottom: 1px solid var(--border);
+      min-height: 2.4rem;
+    }
+
+    .right-tabs {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      align-items: flex-end;
+      gap: 0.2rem;
+      overflow-x: auto;
+      scrollbar-width: thin;
+      padding-top: 0.15rem;
+    }
+
+    .right-tabs button {
+      flex: 0 1 auto;
+      max-width: 7.5rem;
+      margin: 0;
+      padding: 0.4rem 0.65rem 0.45rem;
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      background: #14110e;
+      color: var(--muted);
+      cursor: pointer;
+      font: inherit;
+      font-size: 0.78rem;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .right-tabs button:hover {
+      color: var(--text);
+      background: #1c1814;
+    }
+
+    .right-tabs button.active {
+      color: #f3ece2;
+      background: var(--surface);
+      border-color: var(--accent);
+      box-shadow: inset 0 -1px 0 var(--surface);
+      position: relative;
+      z-index: 1;
+    }
+
+    .right-panel-head .close {
+      flex: 0 0 auto;
+      align-self: center;
+      width: 1.8rem;
+      height: 1.8rem;
+      margin: 0 0.15rem 0.2rem 0;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 1.1rem;
+    }
+
+    .right-panel-head .close:hover {
+      border-color: var(--border);
+      color: var(--text);
+    }
+
+    .right-panel-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: hidden;
+      padding: 0.75rem 0.75rem 0.85rem;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .right-placeholder {
+      margin: 1.5rem 0 0;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    .right-view {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+    }
+
+    .right-view[hidden] {
+      display: none !important;
+    }
+
+    .chat-log {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      padding: 0.15rem 0 0.75rem;
+    }
+
+    .chat-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+
+    .chat-row.dice {
+      opacity: 0.95;
+    }
+
+    .chat-avatar {
+      flex: 0 0 auto;
+      width: 1.85rem;
+      height: 1.85rem;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: #1a1512;
+      background: #c4a574;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      text-transform: uppercase;
+      user-select: none;
+    }
+
+    .chat-row.dice .chat-avatar {
+      background: #7a8fa3;
+      color: #f3ece2;
+    }
+
+    .chat-bubble {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+
+    .chat-name {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--accent-2);
+      margin: 0 0 0.12rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .chat-text {
+      margin: 0;
+      font-size: 0.86rem;
+      line-height: 1.35;
+      color: var(--text);
+      word-break: break-word;
+    }
+
+    .chat-row.dice .chat-text {
+      color: #d7cfc3;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .chat-form {
+      flex: 0 0 auto;
+      display: flex;
+      gap: 0.35rem;
+      padding-top: 0.55rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .chat-form input {
+      flex: 1 1 auto;
+      min-width: 0;
+      font: inherit;
+      font-size: 0.86rem;
+      padding: 0.45rem 0.55rem;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .chat-form input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    .chat-form button {
+      flex: 0 0 auto;
+      font: inherit;
+      font-size: 0.86rem;
+      padding: 0.45rem 0.7rem;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: #2a221c;
+      color: var(--text);
+      cursor: pointer;
+    }
+
+    .chat-form button:hover {
+      border-color: var(--accent);
+      color: #f3ece2;
+    }
+
+    .chat-empty {
+      margin: auto;
+      color: var(--muted);
+      font-size: 0.85rem;
+      text-align: center;
     }
 
     .side-panel-head {
@@ -357,27 +892,192 @@
       will-change: transform;
     }
 
-    .board-stage .map {
+    .board-stage .map-canvas {
+      position: relative;
       display: block;
-      max-width: none;
+      background: transparent;
       user-select: none;
-      -webkit-user-drag: none;
-      user-drag: none;
+    }
+
+    .map-layers {
+      position: absolute;
+      inset: 0;
+      overflow: visible;
       pointer-events: none;
     }
 
-    .board-grid {
+    .map-layer {
       position: absolute;
       left: 0;
       top: 0;
+      transform-origin: 0 0;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    .map-layer img {
+      display: block;
       width: 100%;
       height: 100%;
+      object-fit: fill;
+      pointer-events: none;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    body.layers-edit .map-layer {
+      pointer-events: auto;
+      cursor: move;
+      outline: 1px dashed transparent;
+    }
+
+    body.layers-edit .map-layer:hover {
+      outline-color: rgba(217, 138, 78, 0.55);
+    }
+
+    body.layers-edit .map-layer.selected {
+      outline: 2px solid var(--accent);
+      z-index: 1000 !important;
+    }
+
+    .map-layer.is-grid-layer {
+      background: transparent;
+    }
+
+    .map-layer.is-grid-layer .board-grid {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .map-layer.is-grid-layer.hidden {
+      display: none;
+    }
+
+    .map-layer .layer-handle {
+      display: none;
+      position: absolute;
+      width: 12px;
+      height: 12px;
+      border-radius: 2px;
+      background: var(--accent);
+      border: 1px solid #fff8f0;
+      z-index: 2;
+    }
+
+    body.layers-edit .map-layer.selected .layer-handle { display: block; }
+    .map-layer .layer-handle[data-edge="nw"] { left: -6px; top: -6px; cursor: nwse-resize; }
+    .map-layer .layer-handle[data-edge="ne"] { right: -6px; top: -6px; cursor: nesw-resize; }
+    .map-layer .layer-handle[data-edge="sw"] { left: -6px; bottom: -6px; cursor: nesw-resize; }
+    .map-layer .layer-handle[data-edge="se"] { right: -6px; bottom: -6px; cursor: nwse-resize; }
+
+    .layers-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+    }
+
+    .layers-list li {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.35rem 0.4rem;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: var(--surface);
+      cursor: pointer;
+      font-size: 0.8rem;
+    }
+
+    .layers-list li:hover { border-color: var(--accent); }
+    .layers-list li.active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .layers-list .layer-thumb {
+      width: 1.8rem;
+      height: 1.25rem;
+      object-fit: cover;
+      border-radius: 3px;
+      background: #0e0c0a;
+      flex: 0 0 auto;
+    }
+
+    .layers-list .layer-title {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .layers-list .layer-btn {
+      flex: 0 0 auto;
+      width: 1.35rem;
+      height: 1.35rem;
+      padding: 0;
+      border: 1px solid transparent;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 0.7rem;
+      line-height: 1;
+    }
+
+    .layers-list .layer-btn:hover {
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    .layers-tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem 0.75rem;
+      margin: 0 0 0.55rem;
+    }
+
+    .layers-tools .check {
+      margin: 0;
+      font-size: 0.8rem;
+    }
+
+    #btn-undo:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    .map-chip .map-chip-name[contenteditable="true"] {
+      outline: 1px solid var(--accent);
+      border-radius: 3px;
+      padding: 0 0.15rem;
+      min-width: 3rem;
+    }
+
+    .map-chip-thumb-empty {
+      width: 2.4rem;
+      height: 1.6rem;
+      border-radius: 5px;
+      background: #2a241e;
+      border: 1px dashed var(--border);
+      flex: 0 0 auto;
+    }
+
+    body.layers-edit .board-viewport { cursor: default; }
+
+    .board-grid {
       pointer-events: none;
       overflow: hidden;
       filter: drop-shadow(0 0 0.6px rgba(255, 236, 200, 0.35));
     }
-
-    .board-grid.hidden { display: none; }
 
     .board-grid line,
     .board-grid polygon {
@@ -385,6 +1085,25 @@
       stroke: rgba(10, 8, 6, 0.78);
       stroke-width: var(--grid-stroke, 3.5);
       stroke-linejoin: miter;
+    }
+
+    .layers-list .layer-thumb-grid {
+      display: grid;
+      place-items: center;
+      width: 1.8rem;
+      height: 1.25rem;
+      border-radius: 3px;
+      background:
+        linear-gradient(#3a332c 1px, transparent 1px) 0 0 / 6px 6px,
+        linear-gradient(90deg, #3a332c 1px, transparent 1px) 0 0 / 6px 6px,
+        #1c1916;
+      border: 1px solid var(--border);
+      flex: 0 0 auto;
+    }
+
+    .layers-list li.grid-layer .layer-title {
+      font-style: italic;
+      color: var(--accent-2);
     }
 
     .dice-3d {
@@ -466,6 +1185,30 @@
       gap: 0.25rem;
       margin-bottom: 0.1rem;
     }
+
+    .dice-scope {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      margin: 0 0 0.35rem;
+      padding: 0 0.15rem;
+      font-size: 0.68rem;
+      color: var(--muted);
+      user-select: none;
+      cursor: pointer;
+      line-height: 1.2;
+    }
+
+    .dice-scope input {
+      width: 0.85rem;
+      height: 0.85rem;
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    .dice-scope:hover { color: var(--text); }
 
     .dice-roll-btn,
     .dice-clear-btn {
@@ -577,7 +1320,7 @@
       --tray-inset: calc(var(--tray-h) / 1.7320508);
       --tray-r: 0.42rem;
       height: var(--tray-h);
-      min-width: 14.5rem;
+      min-width: 17.5rem;
       padding: 0 calc(var(--tray-inset) + 0.85rem);
       display: flex;
       align-items: center;
@@ -672,7 +1415,8 @@
 
     .tray-btn:hover,
     .tray-wrap.dice-open .tray-btn-dice,
-    .tray-wrap.token-open .tray-btn-token {
+    .tray-wrap.token-open .tray-btn-token,
+    .tray-wrap.media-open .tray-btn-media {
       border-color: var(--border);
       background: rgba(255, 255, 255, 0.04);
       color: #f3ece2;
@@ -733,6 +1477,588 @@
 
     .token-swatch:active {
       cursor: grabbing;
+    }
+
+    .media-pop {
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 0.45rem);
+      width: min(92vw, 42rem);
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+      padding: 0.55rem;
+      background: rgba(28, 25, 22, 0.97);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.4);
+      transform-origin: bottom center;
+      opacity: 0;
+      transform: translateX(-50%) translateY(0.55rem) scaleY(0.94);
+      visibility: hidden;
+      pointer-events: none;
+      transition:
+        opacity 0.16s ease-out,
+        transform 0.16s ease-out,
+        visibility 0.16s;
+      z-index: 6;
+    }
+
+    .tray-wrap.media-open .media-pop {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scaleY(1);
+      visibility: visible;
+      pointer-events: auto;
+    }
+
+    .media-pop-main {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 0.55rem;
+      min-height: 0;
+    }
+
+    @media (max-width: 720px) {
+      .media-pop-main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .media-stage {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      min-width: 0;
+    }
+
+    .media-yt-mount {
+      position: fixed;
+      left: -9999px;
+      top: 0;
+      width: 1px;
+      height: 1px;
+      opacity: 0;
+      overflow: hidden;
+      pointer-events: none;
+      z-index: 45;
+      border-radius: 8px;
+      background: #0a0908;
+    }
+
+    .media-yt-mount.is-docked {
+      opacity: 1;
+      overflow: hidden;
+    }
+
+    .media-yt-mount iframe,
+    #media-yt {
+      width: 100% !important;
+      height: 100% !important;
+      display: block;
+      pointer-events: none;
+    }
+
+    .media-yt-mount > .media-scrub {
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .media-yt-mount > .media-scrub .media-scrub-hit {
+      pointer-events: auto;
+    }
+
+    .media-player-host {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #0a0908;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .media-gate {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      display: grid;
+      place-items: center;
+      background: rgba(12, 10, 8, 0.72);
+      color: #f3ece2;
+      font: inherit;
+      font-size: 0.9rem;
+      border: none;
+      cursor: pointer;
+      text-align: center;
+      padding: 1rem;
+    }
+
+    .media-gate[hidden] { display: none !important; }
+
+    .media-scrub {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 3;
+      padding: 0.55rem 0.65rem 0.45rem;
+      background: linear-gradient(180deg, transparent 0%, rgba(8, 7, 6, 0.82) 55%);
+      pointer-events: none;
+    }
+
+    .media-scrub-hit {
+      pointer-events: auto;
+      position: relative;
+      height: 1.15rem;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+
+    .media-scrub-hit:disabled,
+    .media-scrub.is-locked .media-scrub-hit {
+      cursor: default;
+      opacity: 0.7;
+    }
+
+    .media-scrub-track {
+      position: absolute;
+      left: 0;
+      right: 0;
+      height: 0.42rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      overflow: hidden;
+    }
+
+    .media-scrub-hit:hover .media-scrub-track,
+    .media-scrub.is-dragging .media-scrub-track {
+      height: 0.55rem;
+    }
+
+    .media-scrub-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: inherit;
+      background: var(--accent);
+      pointer-events: none;
+    }
+
+    .media-scrub-thumb {
+      position: absolute;
+      top: 50%;
+      left: 0%;
+      width: 0.85rem;
+      height: 0.85rem;
+      margin-left: -0.42rem;
+      border-radius: 50%;
+      background: #f3ece2;
+      border: 2px solid var(--accent);
+      transform: translateY(-50%) scale(0.85);
+      opacity: 0.85;
+      pointer-events: none;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+    }
+
+    .media-scrub-hit:hover .media-scrub-thumb,
+    .media-scrub.is-dragging .media-scrub-thumb {
+      transform: translateY(-50%) scale(1);
+      opacity: 1;
+    }
+
+    .media-scrub-times {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-top: 0.28rem;
+      font-size: 0.72rem;
+      color: #e8dfd2;
+      font-variant-numeric: tabular-nums;
+      pointer-events: none;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.65);
+    }
+
+    .media-now {
+      font-size: 0.75rem;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .media-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .media-controls button {
+      font: inherit;
+      cursor: pointer;
+      min-width: 1.7rem;
+      height: 1.7rem;
+      padding: 0 0.35rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      line-height: 1;
+    }
+
+    .media-controls button:hover:not(:disabled) {
+      border-color: var(--accent);
+    }
+
+    .media-controls button:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+
+    .media-controls input[type="range"] {
+      width: 5.5rem;
+      accent-color: var(--accent);
+    }
+
+    .media-controls select {
+      font: inherit;
+      font-size: 0.72rem;
+      padding: 0.15rem 0.25rem;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .media-mute {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.2rem;
+      font-size: 0.72rem;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .media-playlist {
+      min-height: 0;
+      max-height: 14rem;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+      padding-right: 0.15rem;
+      border-left: 1px solid var(--border);
+      padding-left: 0.45rem;
+      scrollbar-width: thin;
+    }
+
+    @media (max-width: 720px) {
+      .media-playlist {
+        border-left: none;
+        padding-left: 0;
+        border-top: 1px solid var(--border);
+        padding-top: 0.4rem;
+        max-height: 9rem;
+      }
+    }
+
+    .media-pl-empty {
+      margin: auto;
+      color: var(--muted);
+      font-size: 0.8rem;
+      text-align: center;
+      padding: 1rem 0.5rem;
+    }
+
+    .media-pl-item {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      width: 100%;
+      text-align: left;
+      font: inherit;
+      padding: 0.3rem 0.35rem;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .media-pl-item.manage {
+      cursor: grab;
+    }
+
+    .media-pl-item.manage:active {
+      cursor: grabbing;
+    }
+
+    .media-pl-item.dragging {
+      opacity: 0.45;
+    }
+
+    .media-pl-item.drag-over {
+      border-color: var(--accent);
+      background: rgba(196, 92, 62, 0.16);
+    }
+
+    .media-pl-item:hover:not(:disabled) {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: var(--border);
+    }
+
+    .media-pl-item.on {
+      border-color: var(--accent);
+      background: rgba(196, 92, 62, 0.12);
+    }
+
+    .media-pl-item:disabled {
+      cursor: default;
+      opacity: 0.85;
+    }
+
+    .media-pl-thumb {
+      flex: 0 0 auto;
+      width: 3.6rem;
+      height: 2.05rem;
+      object-fit: cover;
+      border-radius: 4px;
+      background: #12100e;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      pointer-events: none;
+    }
+
+    .media-pl-idx {
+      flex: 0 0 auto;
+      width: 1.1rem;
+      font-size: 0.68rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .media-pl-body {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.05rem;
+      pointer-events: none;
+    }
+
+    .media-pl-title {
+      font-size: 0.78rem;
+      line-height: 1.25;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      white-space: normal;
+    }
+
+    .media-pl-meta {
+      font-size: 0.65rem;
+      color: var(--muted);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .media-pl-del {
+      flex: 0 0 auto;
+      width: 1.55rem;
+      height: 1.55rem;
+      margin-left: auto;
+      padding: 0;
+      border-radius: 5px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--muted);
+      font: inherit;
+      font-size: 0.85rem;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+    .media-pl-del:hover {
+      color: #f0a0a0;
+      border-color: #6b3a3a;
+      background: #2a1f1c;
+    }
+
+    .media-pop-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding-top: 0.35rem;
+      border-top: 1px solid var(--border);
+    }
+
+    .media-mode {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.72rem;
+      color: var(--muted);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .media-mode input {
+      accent-color: var(--accent);
+      margin: 0;
+    }
+
+    .media-expand-btn {
+      font: inherit;
+      cursor: pointer;
+      font-size: 0.78rem;
+      padding: 0.3rem 0.55rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #2a221c;
+      color: var(--text);
+    }
+
+    .media-expand-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .tray-media-icon {
+      width: 1.2rem;
+      height: 1.2rem;
+      display: block;
+      color: #e8dfd2;
+    }
+
+    .media-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: grid;
+      place-items: center;
+      padding: 1.25rem;
+      background: rgba(8, 7, 6, 0.72);
+    }
+
+    .media-modal[hidden] { display: none !important; }
+
+    .media-modal-panel {
+      width: min(1100px, 96vw);
+      height: min(860px, 92vh);
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+      padding: 0.85rem 0.9rem 0.95rem;
+      background: #1a1714;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5);
+      min-height: 0;
+    }
+
+    .media-modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .media-modal-head h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 600;
+    }
+
+    .media-modal-close {
+      font: inherit;
+      cursor: pointer;
+      width: 2rem;
+      height: 2rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+    }
+
+    .media-modal-close:hover {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .media-modal-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(16rem, 0.9fr);
+      gap: 0.75rem;
+    }
+
+    @media (max-width: 860px) {
+      .media-modal-body {
+        grid-template-columns: 1fr;
+        overflow: auto;
+      }
+    }
+
+    .media-modal-side {
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+
+    .media-add {
+      display: flex;
+      gap: 0.35rem;
+    }
+
+    .media-add input {
+      flex: 1 1 auto;
+      min-width: 0;
+      font: inherit;
+      font-size: 0.85rem;
+      padding: 0.45rem 0.55rem;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .media-add button {
+      flex: 0 0 auto;
+      font: inherit;
+      cursor: pointer;
+      padding: 0.45rem 0.7rem;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .media-add button:disabled {
+      opacity: 0.45;
+      cursor: default;
+      background: var(--surface);
+      color: var(--muted);
+    }
+
+    .media-modal .media-playlist {
+      flex: 1 1 auto;
+      max-height: none;
+      border-left: none;
+      padding-left: 0;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.35rem;
+    }
+
+    .media-modal .media-player-host {
+      flex: 0 0 auto;
     }
 
     .map-tokens {
@@ -895,14 +2221,17 @@
   </style>
 </head>
 <body>
-  <header>
-    <a class="back" href="/rooms">← Комнаты</a>
-    <div class="title-block">
-      <h1 id="room-name">Комната</h1>
-      <div class="slug" id="room-slug"></div>
+  <div class="maps-drawer" id="maps-drawer" hidden>
+    <div class="maps-drawer-panel" id="maps-pop">
+      <div class="maps-strip" id="maps-strip" role="tablist" aria-label="Карты комнаты"></div>
+      <button type="button" class="maps-add" id="btn-map-add" title="Добавить карту">+ Карта</button>
     </div>
-    <div id="status" class="status"></div>
-  </header>
+    <button type="button" class="maps-drawer-tab" id="btn-maps" title="Карты" aria-label="Карты" aria-expanded="false">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M6 9l6 6 6-6"/>
+      </svg>
+    </button>
+  </div>
 
   <div class="workspace">
     <aside class="side" id="side" aria-label="Настройки">
@@ -919,7 +2248,36 @@
           <button type="button" class="close" id="btn-side-close" title="Свернуть">✕</button>
         </div>
         <div class="side-scroll">
-          <details class="sect" id="sect-grid" open>
+          <div class="room-meta">
+            <a class="back" href="/rooms">← Комнаты</a>
+            <h1 id="room-name">Комната</h1>
+            <div class="slug" id="room-slug"></div>
+            <div id="status" class="status"></div>
+          </div>
+
+          <details class="sect" id="sect-map-art" hidden>
+            <summary>Изображения карты</summary>
+            <div class="sect-body">
+              <div class="seg" role="group" aria-label="Изображения">
+                <button type="button" id="btn-layer-add">Добавить</button>
+                <button type="button" id="btn-layer-edit">Редактировать</button>
+                <button type="button" id="btn-undo" title="Отменить (Ctrl+Z)" disabled aria-label="Отменить">↶</button>
+              </div>
+              <input type="file" id="layer-file" accept="image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.webp,.gif" hidden>
+              <div class="layers-tools">
+                <label class="check">
+                  <input type="checkbox" id="lock-aspect">
+                  Сохранять пропорции
+                </label>
+              </div>
+              <div id="layers-panel" hidden>
+                <span class="field-label">Слои (выше = поверх)</span>
+                <ul class="layers-list" id="layers-list"></ul>
+              </div>
+            </div>
+          </details>
+
+          <details class="sect" id="sect-grid" hidden>
             <summary>Сетка</summary>
             <div class="sect-body">
               <p class="field-label" id="grid-master-only" hidden style="color:var(--muted);margin:0">Настройки сетки доступны только мастеру.</p>
@@ -988,8 +2346,13 @@
     <div class="board-wrap">
       <div class="board-viewport" id="viewport">
         <div class="board-stage" id="stage">
-          <img class="map" id="map" src="/img/Map.png" alt="Карта" draggable="false">
-          <svg class="board-grid" id="grid" aria-hidden="true"></svg>
+          <div class="map-canvas" id="map-canvas">
+            <div class="map-layers" id="map-layers">
+              <div class="map-layer is-grid-layer" id="grid-layer">
+                <svg class="board-grid" id="grid" aria-hidden="true"></svg>
+              </div>
+            </div>
+          </div>
           <div class="map-tokens" id="map-tokens"></div>
         </div>
       </div>
@@ -1005,6 +2368,10 @@
             <button type="button" class="dice-roll-btn" id="btn-dice-roll" title="Бросить" disabled aria-label="Бросить">↑</button>
             <button type="button" class="dice-clear-btn" id="btn-dice-clear" title="Сбросить" disabled aria-label="Сбросить">✕</button>
           </div>
+          <label class="dice-scope" title="Снять галочку — бросок видишь только ты">
+            <input type="checkbox" id="dice-for-table" checked>
+            <span>На весь стол</span>
+          </label>
           <div class="dice-row">
             <button type="button" class="die" data-sides="4" role="menuitem" title="d4" aria-label="d4">
               <img src="/img/icons/d4.svg" alt="" draggable="false">
@@ -1055,6 +2422,33 @@
           <button type="button" class="token-swatch" data-color="#b07a2e" title="Перетащи на карту" aria-label="Золотой жетон" style="background:#b07a2e"></button>
           <button type="button" class="token-swatch" data-color="#7a5aa3" title="Перетащи на карту" aria-label="Фиолетовый жетон" style="background:#7a5aa3"></button>
         </div>
+        <div class="media-pop" id="media-pop" role="dialog" aria-label="Музыка стола">
+          <div class="media-pop-main">
+            <div class="media-stage">
+              <div class="media-player-host" id="media-host-compact">
+                <button type="button" class="media-gate" id="media-gate">Включить звук стола</button>
+              </div>
+              <div class="media-now" id="media-now-title">Нет трека</div>
+              <div class="media-controls">
+                <button type="button" id="media-prev" title="Назад">⏮</button>
+                <button type="button" id="media-play" title="Play/Pause">▶</button>
+                <button type="button" id="media-stop" title="Стоп">⏹</button>
+                <button type="button" id="media-next" title="Вперёд">⏭</button>
+                <label class="media-mute"><input type="checkbox" id="media-mute"> Mute</label>
+                <input type="range" id="media-vol" min="0" max="100" value="70" title="Громкость" aria-label="Громкость">
+                <select id="media-quality" title="Качество" aria-label="Качество"></select>
+              </div>
+            </div>
+            <div class="media-playlist" id="media-playlist-compact" aria-label="Плейлист"></div>
+          </div>
+          <div class="media-pop-foot">
+            <label class="media-mode" id="media-mode-wrap">
+              <input type="checkbox" id="media-mode-everyone">
+              <span>Управление для всех</span>
+            </label>
+            <button type="button" class="media-expand-btn" id="btn-media-expand">Полный плеер</button>
+          </div>
+        </div>
         <div class="tray" aria-label="Игровая панель">
           <button type="button" class="tray-btn tray-btn-dice" id="btn-dice" title="Бросок дайса" aria-haspopup="menu" aria-expanded="false">
             <img src="/img/icons/d20.svg" alt="d20" width="28" height="28" draggable="false">
@@ -1062,14 +2456,101 @@
           <button type="button" class="tray-btn tray-btn-token" id="btn-token" title="Жетон на карту" aria-haspopup="menu" aria-expanded="false">
             <span class="tray-token-icon" aria-hidden="true"></span>
           </button>
+          <button type="button" class="tray-btn tray-btn-media" id="btn-media" title="Музыка" aria-haspopup="dialog" aria-expanded="false">
+            <svg class="tray-media-icon" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"/>
+            </svg>
+          </button>
           <button type="button" class="tray-btn tray-btn-fit" id="btn-fit-map" title="Вписать карту в окно" aria-label="Вписать карту в окно">
             <span class="tray-fit-icon" aria-hidden="true"></span>
           </button>
         </div>
       </div>
     </div>
+
+    <aside class="right-side" id="right-side" aria-label="Главная панель">
+      <div class="right-rail">
+        <button type="button" id="btn-right-toggle" title="Главная панель" aria-expanded="false" aria-label="Главная панель">◆</button>
+        <div class="rail-spacer"></div>
+      </div>
+      <div class="right-panel" id="right-panel">
+        <div class="right-resize" id="right-resize" title="Изменить ширину" aria-hidden="true"></div>
+        <div class="right-panel-head">
+          <div class="right-tabs" id="right-tabs" role="tablist" aria-label="Разделы">
+            <button type="button" role="tab" data-right-tab="chat" class="active" aria-selected="true">Чат</button>
+            <button type="button" role="tab" data-right-tab="2" aria-selected="false">Раздел 2</button>
+            <button type="button" role="tab" data-right-tab="3" aria-selected="false">Раздел 3</button>
+            <button type="button" role="tab" data-right-tab="4" aria-selected="false">Раздел 4</button>
+          </div>
+          <button type="button" class="close" id="btn-right-close" title="Свернуть">✕</button>
+        </div>
+        <div class="right-panel-body" id="right-panel-body" role="tabpanel">
+          <div class="right-view" id="right-view-chat">
+            <div class="chat-log" id="chat-log" aria-live="polite"></div>
+            <form class="chat-form" id="chat-form" autocomplete="off">
+              <input type="text" id="chat-input" maxlength="1000" placeholder="Сообщение…" aria-label="Сообщение в чат">
+              <button type="submit" title="Отправить">→</button>
+            </form>
+          </div>
+          <div class="right-view" id="right-view-stub" hidden>
+            <p class="right-placeholder">Раздел в разработке</p>
+          </div>
+        </div>
+      </div>
+    </aside>
   </div>
 
+  <div class="media-modal" id="media-modal" hidden>
+    <div class="media-modal-panel" role="dialog" aria-modal="true" aria-label="Полный плеер">
+      <div class="media-modal-head">
+        <h2>Музыка стола</h2>
+        <button type="button" class="media-modal-close" id="btn-media-collapse" title="Закрыть">✕</button>
+      </div>
+      <div class="media-modal-body">
+        <div class="media-stage">
+          <div class="media-player-host" id="media-host-modal">
+            <button type="button" class="media-gate" id="media-gate-modal">Включить звук стола</button>
+          </div>
+          <div class="media-now" id="media-now-title-m">Нет трека</div>
+          <div class="media-controls">
+            <button type="button" id="media-prev-m" title="Назад">⏮</button>
+            <button type="button" id="media-play-m" title="Play/Pause">▶</button>
+            <button type="button" id="media-stop-m" title="Стоп">⏹</button>
+            <button type="button" id="media-next-m" title="Вперёд">⏭</button>
+            <label class="media-mute"><input type="checkbox" id="media-mute-m"> Mute</label>
+            <input type="range" id="media-vol-m" min="0" max="100" value="70" title="Громкость" aria-label="Громкость">
+            <select id="media-quality-m" title="Качество" aria-label="Качество"></select>
+          </div>
+          <label class="media-mode" id="media-mode-wrap-m">
+            <input type="checkbox" id="media-mode-everyone-m">
+            <span>Управление для всех</span>
+          </label>
+        </div>
+        <div class="media-modal-side">
+          <form class="media-add" id="media-add-form" autocomplete="off">
+            <input type="url" id="media-add-url" placeholder="Ссылка YouTube…" aria-label="Ссылка YouTube">
+            <button type="submit">Добавить</button>
+          </form>
+          <div class="media-playlist" id="media-playlist-modal" aria-label="Плейлист"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="media-yt-mount" id="media-yt-mount">
+    <div id="media-yt"></div>
+    <div class="media-scrub" id="media-scrub">
+      <div class="media-scrub-hit" id="media-scrub-hit" role="slider" tabindex="0" aria-label="Таймлайн" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0">
+        <div class="media-scrub-track"><div class="media-scrub-fill" id="media-scrub-fill"></div></div>
+        <div class="media-scrub-thumb" id="media-scrub-thumb"></div>
+      </div>
+      <div class="media-scrub-times">
+        <span id="media-time">0:00</span>
+        <span id="media-dur">0:00</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/room-media.js"></script>
   <script type="importmap">
   {
     "imports": {
@@ -1091,7 +2572,9 @@
     const statusEl = document.getElementById("status");
     const viewport = document.getElementById("viewport");
     const stage = document.getElementById("stage");
-    const mapEl = document.getElementById("map");
+    const mapCanvas = document.getElementById("map-canvas");
+    const mapLayersEl = document.getElementById("map-layers");
+    const gridLayerEl = document.getElementById("grid-layer");
     const gridEl = document.getElementById("grid");
     const zoomLabel = document.getElementById("zoom-label");
     const btnSquare = document.getElementById("btn-grid-square");
@@ -1101,9 +2584,29 @@
     const gridVisible = document.getElementById("grid-visible");
     const btnSideToggle = document.getElementById("btn-side-toggle");
     const btnSideClose = document.getElementById("btn-side-close");
+    const btnRightToggle = document.getElementById("btn-right-toggle");
+    const btnRightClose = document.getElementById("btn-right-close");
+    const rightTabs = document.getElementById("right-tabs");
+    const rightPanelBody = document.getElementById("right-panel-body");
+    const rightViewChat = document.getElementById("right-view-chat");
+    const rightViewStub = document.getElementById("right-view-stub");
+    const chatLog = document.getElementById("chat-log");
+    const chatForm = document.getElementById("chat-form");
+    const chatInput = document.getElementById("chat-input");
+    const rightResize = document.getElementById("right-resize");
+    const rightSide = document.getElementById("right-side");
+    const rightPanel = document.getElementById("right-panel");
     const sectGrid = document.getElementById("sect-grid");
     const sectView = document.getElementById("sect-view");
     const sectPeople = document.getElementById("sect-people");
+    const sectMapArt = document.getElementById("sect-map-art");
+    const btnLayerAdd = document.getElementById("btn-layer-add");
+    const btnLayerEdit = document.getElementById("btn-layer-edit");
+    const btnUndo = document.getElementById("btn-undo");
+    const lockAspectEl = document.getElementById("lock-aspect");
+    const layerFileInput = document.getElementById("layer-file");
+    const layersPanel = document.getElementById("layers-panel");
+    const layersListEl = document.getElementById("layers-list");
     const myRoleEl = document.getElementById("my-role");
     const membersList = document.getElementById("members-list");
     const inviteBlock = document.getElementById("invite-block");
@@ -1118,8 +2621,16 @@
     const MAX_ZOOM = 4;
     const ZOOM_STEP = 1.15;
     const CELL = 64;
+    const HEX_SIZE = CELL * 0.58;
     const NS = "http://www.w3.org/2000/svg";
     const SIDE_KEY = "dnd-room-side-open";
+    const RIGHT_KEY = "dnd-room-right-open";
+    const RIGHT_W_KEY = "dnd-room-right-width";
+    const RIGHT_W_MIN = 260;
+    const RIGHT_W_MAX = 720;
+    const DEFAULT_BOARD_W = 2048;
+    const DEFAULT_BOARD_H = 1440;
+    const LAYER_CORNERS = ["nw", "ne", "se", "sw"];
 
     slugEl.textContent = "/rooms/" + slug;
 
@@ -1127,10 +2638,68 @@
     let gridMode = "square";
     let strokeWidth = 3.5;
     let showGrid = true;
+    let gridZ = 0;
+    let gridX = 0;
+    let gridY = 0;
+    let gridW = DEFAULT_BOARD_W;
+    let gridH = DEFAULT_BOARD_H;
+    const GRID_LAYER_ID = "__grid__";
+    const gridLayerProxy = {
+      id: GRID_LAYER_ID,
+      isGrid: true,
+      get x() { return gridX; },
+      set x(v) { gridX = v; },
+      get y() { return gridY; },
+      set y(v) { gridY = v; },
+      get w() { return gridW; },
+      set w(v) { gridW = v; },
+      get h() { return gridH; },
+      set h(v) { gridH = v; },
+      get z() { return gridZ; },
+      set z(v) { gridZ = v; },
+      el: gridLayerEl,
+    };
     let boardReady = false;
     let roomMeta = null;
     let gridSaveTimer = null;
     let viewSaveTimer = null;
+    let tokenSaveTimer = null;
+    let layerSaveTimer = null;
+    let mapsList = [];
+    let activeMapId = null;
+    let mapPresence = [];
+    let applyingMap = false;
+    let lastMapSwitchId = null;
+
+    let boardW = DEFAULT_BOARD_W;
+    let boardH = DEFAULT_BOARD_H;
+    const layersById = new Map();
+    let layerSeq = 0;
+    let selectedLayerId = null;
+    let layersEditMode = false;
+    let layerDrag = null;
+    let layerResize = null;
+    let lockAspect = false;
+    const UNDO_MAX = 40;
+    let undoStack = [];
+
+    const mapsDrawer = document.getElementById("maps-drawer");
+    const mapsFab = document.getElementById("btn-maps");
+    const mapsPop = document.getElementById("maps-pop");
+    const mapsStrip = document.getElementById("maps-strip");
+    const btnMapAdd = document.getElementById("btn-map-add");
+
+    function setMapsOpen(open) {
+      if (!mapsDrawer || !mapsFab) return;
+      const on = !!open && isMaster();
+      mapsDrawer.classList.toggle("open", on);
+      mapsFab.setAttribute("aria-expanded", on ? "true" : "false");
+      mapsFab.title = on ? "Скрыть карты" : "Карты";
+    }
+
+    function isMapsOpen() {
+      return !!(mapsDrawer && mapsDrawer.classList.contains("open"));
+    }
 
     function apiPut(path, body) {
       return fetch("/api/rooms/" + encodeURIComponent(slug) + "/" + path, {
@@ -1141,16 +2710,24 @@
       });
     }
 
-    /** Grid is shared for the room (server). */
+    /** Grid + tokens belong to the active map (server). */
     let roomRole = "player";
     const isMaster = () => roomRole === "master";
 
     function setGridControlsEnabled(on) {
-      gridVisible.disabled = !on;
-      strokeInput.disabled = !on;
-      btnSquare.disabled = !on;
-      btnHex.disabled = !on;
-      gridMasterOnly.hidden = on;
+      const master = !!on;
+      if (sectGrid) {
+        sectGrid.hidden = !master;
+        if (master) sectGrid.open = true;
+      }
+      if (sectMapArt) sectMapArt.hidden = !master;
+      const railGrid = document.getElementById("rail-grid");
+      if (railGrid) railGrid.hidden = !master;
+      gridVisible.disabled = !master;
+      strokeInput.disabled = !master;
+      btnSquare.disabled = !master;
+      btnHex.disabled = !master;
+      if (gridMasterOnly) gridMasterOnly.hidden = true;
     }
 
     function renderMembers(members) {
@@ -1231,15 +2808,74 @@
     });
 
     function saveGrid() {
-      if (!isMaster()) return;
+      if (!isMaster() || applyingMap) return;
       clearTimeout(gridSaveTimer);
       gridSaveTimer = setTimeout(() => {
         apiPut("grid", {
           mode: gridMode,
           stroke: strokeWidth,
           show: showGrid,
+          z: gridZ,
+          x: gridX,
+          y: gridY,
+          w: gridW,
+          h: gridH,
+          mapId: activeMapId,
         }).catch((e) => console.error("save grid failed", e));
       }, 120);
+    }
+
+    function serializeTokens() {
+      return Array.from(tokensById.values()).map((t) => ({
+        id: t.id,
+        color: t.color,
+        col: t.col,
+        row: t.row,
+        gw: t.gw,
+        gh: t.gh,
+      }));
+    }
+
+    function saveTokens({ immediate = false } = {}) {
+      if (applyingMap || !activeMapId) return;
+      const payload = { tokens: serializeTokens(), mapId: activeMapId };
+      const run = () => {
+        apiPut("tokens", payload).catch((e) => console.error("save tokens failed", e));
+      };
+      clearTimeout(tokenSaveTimer);
+      if (immediate) run();
+      else tokenSaveTimer = setTimeout(run, 200);
+    }
+
+    function flushMapSaves() {
+      clearTimeout(gridSaveTimer);
+      clearTimeout(tokenSaveTimer);
+      clearTimeout(layerSaveTimer);
+      const jobs = [];
+      if (isMaster() && activeMapId) {
+        jobs.push(apiPut("grid", {
+          mode: gridMode,
+          stroke: strokeWidth,
+          show: showGrid,
+          z: gridZ,
+          x: gridX,
+          y: gridY,
+          w: gridW,
+          h: gridH,
+          mapId: activeMapId,
+        }).catch((e) => console.error("save grid failed", e)));
+        jobs.push(apiPut("layers", {
+          layers: serializeLayers(),
+          mapId: activeMapId,
+        }).catch((e) => console.error("save layers failed", e)));
+      }
+      if (activeMapId) {
+        jobs.push(apiPut("tokens", {
+          tokens: serializeTokens(),
+          mapId: activeMapId,
+        }).catch((e) => console.error("save tokens failed", e)));
+      }
+      return Promise.all(jobs);
     }
 
     /** Zoom/pan belongs to the account (server, per user). */
@@ -1297,6 +2933,247 @@
       }
     } catch (_) { /* */ }
 
+    function applyRightWidth(px) {
+      const w = Math.max(RIGHT_W_MIN, Math.min(RIGHT_W_MAX, Math.round(px)));
+      document.documentElement.style.setProperty("--right-panel", w + "px");
+      return w;
+    }
+
+    function setRightOpen(open, { keepCenter = true } = {}) {
+      let wx, wy;
+      if (keepCenter && boardReady) {
+        const r = viewport.getBoundingClientRect();
+        wx = (r.width / 2 - view.x) / view.zoom;
+        wy = (r.height / 2 - view.y) / view.zoom;
+      }
+      document.body.classList.toggle("right-open", open);
+      if (btnRightToggle) btnRightToggle.setAttribute("aria-expanded", open ? "true" : "false");
+      if (btnRightToggle) btnRightToggle.classList.toggle("active", open);
+      try { localStorage.setItem(RIGHT_KEY, open ? "1" : "0"); } catch (_) { /* */ }
+      if (keepCenter && boardReady && wx != null) {
+        requestAnimationFrame(() => {
+          const r = viewport.getBoundingClientRect();
+          view.x = r.width / 2 - wx * view.zoom;
+          view.y = r.height / 2 - wy * view.zoom;
+          applyTransform({ persist: true });
+        });
+      }
+    }
+
+    function selectRightTab(id) {
+      if (!rightTabs) return;
+      const tabId = String(id || "chat");
+      rightTabs.querySelectorAll("[data-right-tab]").forEach((btn) => {
+        const on = String(btn.dataset.rightTab) === tabId;
+        btn.classList.toggle("active", on);
+        btn.setAttribute("aria-selected", on ? "true" : "false");
+      });
+      const isChat = tabId === "chat";
+      if (rightViewChat) rightViewChat.hidden = !isChat;
+      if (rightViewStub) rightViewStub.hidden = isChat;
+      if (isChat) scrollChatToBottom();
+    }
+
+    const chatMessages = new Map();
+    let pendingDiceChatRollId = null;
+
+    function avatarColor(login) {
+      const s = String(login || "?");
+      let h = 0;
+      for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+      const hue = h % 360;
+      return "hsl(" + hue + " 38% 58%)";
+    }
+
+    function avatarLetter(login) {
+      const s = String(login || "?").trim();
+      return (s[0] || "?").toUpperCase();
+    }
+
+    function renderChatMessage(msg) {
+      if (!msg || !msg.id || chatMessages.has(msg.id)) return;
+      chatMessages.set(msg.id, msg);
+      if (!chatLog) return;
+      const empty = chatLog.querySelector(".chat-empty");
+      if (empty) empty.remove();
+      const kind = msg.kind === "dice" ? "dice" : "text";
+      const row = document.createElement("div");
+      row.className = "chat-row" + (kind === "dice" ? " dice" : "");
+      row.dataset.msgId = msg.id;
+      const av = document.createElement("div");
+      av.className = "chat-avatar";
+      av.textContent = kind === "dice" ? "🎲" : avatarLetter(msg.login);
+      if (kind !== "dice") av.style.background = avatarColor(msg.login);
+      const bubble = document.createElement("div");
+      bubble.className = "chat-bubble";
+      const name = document.createElement("div");
+      name.className = "chat-name";
+      name.textContent = msg.login || "—";
+      const text = document.createElement("p");
+      text.className = "chat-text";
+      text.textContent = msg.text || "";
+      bubble.appendChild(name);
+      bubble.appendChild(text);
+      row.appendChild(av);
+      row.appendChild(bubble);
+      chatLog.appendChild(row);
+      scrollChatToBottom();
+    }
+
+    function renderChatEmpty() {
+      if (!chatLog || chatMessages.size) return;
+      chatLog.innerHTML = `<div class="chat-empty">Пока тихо — напиши первое сообщение</div>`;
+    }
+
+    function scrollChatToBottom() {
+      if (!chatLog) return;
+      requestAnimationFrame(() => {
+        chatLog.scrollTop = chatLog.scrollHeight;
+      });
+    }
+
+    function loadChatHistory(messages) {
+      if (!chatLog) return;
+      chatMessages.clear();
+      chatLog.innerHTML = "";
+      (messages || []).forEach(renderChatMessage);
+      renderChatEmpty();
+      scrollChatToBottom();
+    }
+
+    async function postChatPayload(payload) {
+      const res = await fetch("/api/rooms/" + encodeURIComponent(slug) + "/chat", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+      if (data.message) renderChatMessage(data.message);
+      return data;
+    }
+
+    async function sendChatText(text) {
+      const clean = String(text || "").trim();
+      if (!clean) return;
+      await postChatPayload({ kind: "text", text: clean });
+    }
+
+    async function sendDiceChat(rollId, text) {
+      if (!rollId || !text) return;
+      try {
+        await postChatPayload({ kind: "dice", text: String(text), rollId: String(rollId) });
+      } catch (err) {
+        console.warn("dice chat failed", err);
+      }
+    }
+
+    if (chatForm && chatInput) {
+      chatForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const text = chatInput.value;
+        chatInput.value = "";
+        try {
+          await sendChatText(text);
+          chatInput.focus();
+        } catch (err) {
+          chatInput.value = text;
+          alert(err.message || String(err));
+        }
+      });
+    }
+
+    renderChatEmpty();
+    selectRightTab("chat");
+
+    if (btnRightToggle) {
+      btnRightToggle.addEventListener("click", () => {
+        setRightOpen(!document.body.classList.contains("right-open"));
+      });
+    }
+    if (btnRightClose) {
+      btnRightClose.addEventListener("click", () => setRightOpen(false));
+    }
+    if (rightTabs) {
+      rightTabs.addEventListener("click", (e) => {
+        const tab = e.target.closest("[data-right-tab]");
+        if (!tab) return;
+        selectRightTab(tab.dataset.rightTab);
+      });
+    }
+
+    try {
+      const savedW = Number(localStorage.getItem(RIGHT_W_KEY));
+      if (Number.isFinite(savedW) && savedW > 0) applyRightWidth(savedW);
+      if (localStorage.getItem(RIGHT_KEY) === "1") {
+        document.body.classList.add("right-open");
+        if (btnRightToggle) {
+          btnRightToggle.setAttribute("aria-expanded", "true");
+          btnRightToggle.classList.add("active");
+        }
+      }
+    } catch (_) { /* */ }
+
+    if (rightResize) {
+      let drag = null;
+      rightResize.addEventListener("pointerdown", (e) => {
+        if (e.button !== 0) return;
+        if (!document.body.classList.contains("right-open")) return;
+        e.preventDefault();
+        const cur = rightPanel ? rightPanel.getBoundingClientRect().width : 352;
+        let wx = null;
+        let wy = null;
+        if (boardReady) {
+          const r = viewport.getBoundingClientRect();
+          wx = (r.width / 2 - view.x) / view.zoom;
+          wy = (r.height / 2 - view.y) / view.zoom;
+        }
+        drag = {
+          pointerId: e.pointerId,
+          startX: e.clientX,
+          startW: cur,
+          wx,
+          wy,
+        };
+        document.body.classList.add("right-resizing");
+        try { rightResize.setPointerCapture(e.pointerId); } catch (_) { /* */ }
+      });
+      rightResize.addEventListener("pointermove", (e) => {
+        if (!drag || e.pointerId !== drag.pointerId) return;
+        // Dragging the left edge: move left → wider panel
+        const next = drag.startW + (drag.startX - e.clientX);
+        applyRightWidth(next);
+        if (drag.wx != null && boardReady) {
+          const r = viewport.getBoundingClientRect();
+          view.x = r.width / 2 - drag.wx * view.zoom;
+          view.y = r.height / 2 - drag.wy * view.zoom;
+          applyTransform({ persist: false });
+        }
+      });
+      const endRightResize = (e) => {
+        if (!drag || (e && e.pointerId !== drag.pointerId)) return;
+        try { rightResize.releasePointerCapture(drag.pointerId); } catch (_) { /* */ }
+        const wx = drag.wx;
+        const wy = drag.wy;
+        drag = null;
+        document.body.classList.remove("right-resizing");
+        const raw = getComputedStyle(document.documentElement).getPropertyValue("--right-panel").trim();
+        const w = raw.endsWith("px") ? parseFloat(raw) : NaN;
+        if (Number.isFinite(w)) {
+          try { localStorage.setItem(RIGHT_W_KEY, String(Math.round(w))); } catch (_) { /* */ }
+        }
+        if (wx != null && boardReady) {
+          const r = viewport.getBoundingClientRect();
+          view.x = r.width / 2 - wx * view.zoom;
+          view.y = r.height / 2 - wy * view.zoom;
+          applyTransform({ persist: true });
+        }
+      };
+      rightResize.addEventListener("pointerup", endRightResize);
+      rightResize.addEventListener("pointercancel", endRightResize);
+    }
+
     function applyStrokeUi() {
       gridEl.style.setProperty("--grid-stroke", String(strokeWidth));
       strokeInput.value = String(strokeWidth);
@@ -1311,10 +3188,112 @@
 
     strokeInput.addEventListener("input", () => setStroke(strokeInput.value));
 
-    function setShowGrid(on, { persist = true } = {}) {
-      showGrid = !!on;
+    function applyGridLayerEl() {
+      if (!gridLayerEl) return;
+      gridLayerEl.style.left = gridX + "px";
+      gridLayerEl.style.top = gridY + "px";
+      gridLayerEl.style.width = Math.max(1, gridW) + "px";
+      gridLayerEl.style.height = Math.max(1, gridH) + "px";
+      gridLayerEl.style.zIndex = String(gridZ);
+      gridLayerEl.classList.toggle("hidden", !showGrid);
+      gridLayerEl.classList.toggle("selected", selectedLayerId === GRID_LAYER_ID);
+    }
+
+    function applyGridStackZ() {
+      applyGridLayerEl();
+    }
+
+    function snapGridRect(x, y, w, h) {
+      const minW = gridMode === "hex" ? Math.ceil(HEX_SIZE * 2) : CELL;
+      const minH = gridMode === "hex" ? Math.ceil(Math.sqrt(3) * HEX_SIZE) : CELL;
+      if (gridMode === "hex") {
+        const colPitch = HEX_SIZE * 1.5;
+        const rowPitch = Math.sqrt(3) * HEX_SIZE;
+        const cols = Math.max(1, Math.round((w - HEX_SIZE) / colPitch));
+        const rows = Math.max(1, Math.round(h / rowPitch));
+        w = Math.max(minW, Math.round(HEX_SIZE + cols * colPitch));
+        h = Math.max(minH, Math.round(rows * rowPitch));
+        x = Math.round(x);
+        y = Math.round(y);
+      } else {
+        w = Math.max(minW, Math.round(w / CELL) * CELL);
+        h = Math.max(minH, Math.round(h / CELL) * CELL);
+        x = Math.round(x / CELL) * CELL;
+        y = Math.round(y / CELL) * CELL;
+      }
+      return { x, y, w, h };
+    }
+
+    function refreshTokensOnGrid() {
+      tokensById.forEach((t) => applyTokenEl(t));
+      if (selectedTokenId) {
+        const sel = tokensById.get(selectedTokenId);
+        if (sel) positionDeleteMenu(sel);
+      }
+    }
+
+    function ensureGridLayerHandles() {
+      if (!gridLayerEl || gridLayerEl.querySelector(".layer-handle")) return;
+      LAYER_CORNERS.forEach((edge) => {
+        const h = document.createElement("span");
+        h.className = "layer-handle";
+        h.dataset.edge = edge;
+        gridLayerEl.appendChild(h);
+      });
+    }
+
+    function getStackAsc() {
+      const items = Array.from(layersById.values()).map((L) => ({
+        id: L.id,
+        kind: "image",
+        z: L.z,
+      }));
+      if (showGrid) {
+        items.push({ id: GRID_LAYER_ID, kind: "grid", z: gridZ });
+      }
+      items.sort((a, b) => (a.z - b.z) || String(a.id).localeCompare(String(b.id)));
+      return items;
+    }
+
+    function applyStackOrder(asc) {
+      (asc || []).forEach((item, i) => {
+        if (item.kind === "grid") {
+          gridZ = i;
+        } else {
+          const L = layersById.get(item.id);
+          if (L) L.z = i;
+        }
+      });
+      layersById.forEach((L) => applyLayerEl(L));
+      applyGridStackZ();
+      renderLayersList();
+    }
+
+    function setShowGrid(on, { persist = true, fromState = false } = {}) {
+      const next = !!on;
+      const was = showGrid;
+      if (next === was && fromState) {
+        applyGridStackZ();
+        renderLayersList();
+        return;
+      }
+      if (!fromState && next !== was) pushUndo();
+      showGrid = next;
       gridVisible.checked = showGrid;
-      gridEl.classList.toggle("hidden", !showGrid);
+      if (showGrid && !was && !fromState) {
+        const maxZ = Array.from(layersById.values()).reduce((m, L) => Math.max(m, L.z), -1);
+        gridZ = maxZ + 1;
+      }
+      if (!showGrid && was && !fromState) {
+        if (selectedLayerId === GRID_LAYER_ID) selectedLayerId = null;
+        const sorted = Array.from(layersById.values())
+          .sort((a, b) => (a.z - b.z) || String(a.id).localeCompare(String(b.id)));
+        sorted.forEach((L, i) => { L.z = i; });
+        layersById.forEach((L) => applyLayerEl(L));
+        if (persist) saveLayers();
+      }
+      applyGridStackZ();
+      renderLayersList();
       if (persist) saveGrid();
     }
 
@@ -1346,9 +3325,385 @@
       applyTransform();
     }
 
+    function boardSize() {
+      let w = boardW || DEFAULT_BOARD_W;
+      let h = boardH || DEFAULT_BOARD_H;
+      layersById.forEach((L) => {
+        const lw = Number(L.w) || 0;
+        const lh = Number(L.h) || 0;
+        if (lw > 0 && lh > 0) {
+          w = Math.max(w, Number(L.x) + lw);
+          h = Math.max(h, Number(L.y) + lh);
+        }
+      });
+      if (showGrid) {
+        w = Math.max(w, gridX + gridW);
+        h = Math.max(h, gridY + gridH);
+      }
+      return { w: Math.max(1, Math.ceil(w)), h: Math.max(1, Math.ceil(h)) };
+    }
+
+    function applyBoardSize() {
+      const { w, h } = boardSize();
+      mapCanvas.style.width = w + "px";
+      mapCanvas.style.height = h + "px";
+      drawGrid();
+    }
+
+    function serializeLayers() {
+      return Array.from(layersById.values())
+        .sort((a, b) => (a.z - b.z) || String(a.id).localeCompare(String(b.id)))
+        .map((L) => ({
+          id: L.id,
+          url: L.url,
+          x: L.x,
+          y: L.y,
+          w: L.w,
+          h: L.h,
+          z: L.z,
+          name: L.name,
+        }));
+    }
+
+    function captureEditSnapshot() {
+      return {
+        layers: serializeLayers().map((L) => ({ ...L })),
+        grid: {
+          mode: gridMode,
+          stroke: strokeWidth,
+          show: showGrid,
+          z: gridZ,
+          x: gridX,
+          y: gridY,
+          w: gridW,
+          h: gridH,
+        },
+        selectedLayerId,
+      };
+    }
+
+    function clearUndo() {
+      undoStack = [];
+      updateUndoBtn();
+    }
+
+    function updateUndoBtn() {
+      if (!btnUndo) return;
+      btnUndo.disabled = !undoStack.length || !isMaster();
+    }
+
+    function pushUndoSnap(snap) {
+      if (!snap || !isMaster() || applyingMap) return;
+      undoStack.push(snap);
+      if (undoStack.length > UNDO_MAX) undoStack.shift();
+      updateUndoBtn();
+    }
+
+    function pushUndo() {
+      pushUndoSnap(captureEditSnapshot());
+    }
+
+    function applyEditSnapshot(snap) {
+      if (!snap || !isMaster()) return;
+      applyingMap = true;
+      try {
+        const g = snap.grid || {};
+        gridMode = g.mode === "hex" ? "hex" : "square";
+        strokeWidth = Number(g.stroke) || strokeWidth;
+        showGrid = !!g.show;
+        gridZ = Number.isFinite(Number(g.z)) ? Number(g.z) : gridZ;
+        gridX = Number.isFinite(Number(g.x)) ? Number(g.x) : gridX;
+        gridY = Number.isFinite(Number(g.y)) ? Number(g.y) : gridY;
+        gridW = Number.isFinite(Number(g.w)) && Number(g.w) > 0 ? Number(g.w) : gridW;
+        gridH = Number.isFinite(Number(g.h)) && Number(g.h) > 0 ? Number(g.h) : gridH;
+        gridVisible.checked = showGrid;
+        btnSquare.classList.toggle("active", gridMode === "square");
+        btnHex.classList.toggle("active", gridMode === "hex");
+        applyStrokeUi();
+        loadLayersFromState(snap.layers || []);
+        applyGridLayerEl();
+        drawGrid();
+        selectLayer(snap.selectedLayerId || null);
+        applyBoardSize();
+        refreshTokensOnGrid();
+      } finally {
+        applyingMap = false;
+      }
+      saveLayers({ immediate: true });
+      saveGrid();
+      updateUndoBtn();
+    }
+
+    function undoLast() {
+      if (!isMaster() || !undoStack.length) return;
+      const snap = undoStack.pop();
+      updateUndoBtn();
+      applyEditSnapshot(snap);
+    }
+
+    function saveLayers({ immediate = false } = {}) {
+      if (!isMaster() || applyingMap || !activeMapId) return;
+      const payload = { layers: serializeLayers(), mapId: activeMapId };
+      const run = () => {
+        apiPut("layers", payload).catch((e) => console.error("save layers failed", e));
+      };
+      clearTimeout(layerSaveTimer);
+      if (immediate) run();
+      else layerSaveTimer = setTimeout(run, 250);
+    }
+
+    function applyLayerEl(layer) {
+      if (!layer) return;
+      if (layer.isGrid) {
+        applyGridLayerEl();
+        return;
+      }
+      if (!layer.el) return;
+      layer.el.style.left = layer.x + "px";
+      layer.el.style.top = layer.y + "px";
+      if (layer.w > 0 && layer.h > 0) {
+        layer.el.style.width = layer.w + "px";
+        layer.el.style.height = layer.h + "px";
+      }
+      layer.el.style.zIndex = String(layer.z);
+      layer.el.classList.toggle("selected", layer.id === selectedLayerId);
+    }
+
+    function ensureLayerNaturalSize(layer) {
+      if (!layer || (layer.w > 0 && layer.h > 0)) return;
+      const img = layer.el && layer.el.querySelector("img");
+      if (!img) return;
+      const applyNat = () => {
+        if (layer.w > 0 && layer.h > 0) return;
+        const nw = img.naturalWidth || 0;
+        const nh = img.naturalHeight || 0;
+        if (!nw || !nh) return;
+        layer.w = nw;
+        layer.h = nh;
+        applyLayerEl(layer);
+        applyBoardSize();
+        if (isMaster() && !applyingMap) saveLayers();
+      };
+      if (img.complete && img.naturalWidth) applyNat();
+      else img.addEventListener("load", applyNat, { once: true });
+    }
+
+    function createLayerEl(layer) {
+      const el = document.createElement("div");
+      el.className = "map-layer";
+      el.dataset.layerId = layer.id;
+      const img = document.createElement("img");
+      img.src = layer.url;
+      img.alt = "";
+      img.draggable = false;
+      el.appendChild(img);
+      LAYER_CORNERS.forEach((edge) => {
+        const h = document.createElement("span");
+        h.className = "layer-handle";
+        h.dataset.edge = edge;
+        el.appendChild(h);
+      });
+      layer.el = el;
+      ensureLayerNaturalSize(layer);
+      return el;
+    }
+
+    function renderLayers() {
+      const list = Array.from(layersById.values())
+        .sort((a, b) => (a.z - b.z) || String(a.id).localeCompare(String(b.id)));
+      list.forEach((L) => {
+        if (!L.el) createLayerEl(L);
+        applyLayerEl(L);
+        mapLayersEl.appendChild(L.el);
+      });
+      ensureGridLayerHandles();
+      mapLayersEl.appendChild(gridLayerEl);
+      applyGridLayerEl();
+      renderLayersList();
+    }
+
+    function clearAllLayers() {
+      layersById.forEach((L) => { if (L.el) L.el.remove(); });
+      layersById.clear();
+      layerSeq = 0;
+      selectedLayerId = null;
+      applyGridLayerEl();
+      if (layersListEl) layersListEl.innerHTML = "";
+    }
+
+    function loadLayersFromState(list) {
+      clearAllLayers();
+      (list || []).forEach((raw, i) => {
+        if (!raw || !raw.url) return;
+        let id = String(raw.id || ("L" + (++layerSeq)));
+        const m = /^L(\d+)$/i.exec(id);
+        if (m) layerSeq = Math.max(layerSeq, Number(m[1]));
+        while (layersById.has(id)) id = "L" + (++layerSeq);
+        const layer = {
+          id,
+          url: String(raw.url),
+          x: Number(raw.x) || 0,
+          y: Number(raw.y) || 0,
+          w: Math.max(0, Number(raw.w) || 0),
+          h: Math.max(0, Number(raw.h) || 0),
+          z: Number.isFinite(Number(raw.z)) ? Number(raw.z) : i,
+          name: String(raw.name || "Изображение").slice(0, 80) || "Изображение",
+          el: null,
+        };
+        layersById.set(id, layer);
+        createLayerEl(layer);
+      });
+      renderLayers();
+      applyBoardSize();
+    }
+
+    function selectLayer(id) {
+      selectedLayerId = id || null;
+      layersById.forEach((L) => {
+        if (L.el) L.el.classList.toggle("selected", L.id === selectedLayerId);
+      });
+      applyGridLayerEl();
+      renderLayersList();
+    }
+
+    function setLayersEditMode(on) {
+      const next = !!on && isMaster();
+      const was = layersEditMode;
+      layersEditMode = next;
+      document.body.classList.toggle("layers-edit", layersEditMode);
+      if (layersPanel) layersPanel.hidden = !layersEditMode;
+      if (btnLayerEdit) btnLayerEdit.classList.toggle("active", layersEditMode);
+      if (!layersEditMode) {
+        selectLayer(null);
+        if (was) saveLayers();
+      } else {
+        renderLayersList();
+      }
+    }
+
+    function renderLayersList() {
+      if (!layersListEl) return;
+      if (!layersEditMode) {
+        layersListEl.innerHTML = "";
+        return;
+      }
+      const list = getStackAsc().slice().reverse();
+      layersListEl.innerHTML = list.map((item) => {
+        const active = item.id === selectedLayerId ? " active" : "";
+        if (item.kind === "grid") {
+          return `<li class="grid-layer${active}" data-layer-id="${GRID_LAYER_ID}">
+            <span class="layer-thumb layer-thumb-grid" aria-hidden="true"></span>
+            <span class="layer-title">Сетка</span>
+            <button type="button" class="layer-btn" data-layer-up="${GRID_LAYER_ID}" title="Выше">↑</button>
+            <button type="button" class="layer-btn" data-layer-down="${GRID_LAYER_ID}" title="Ниже">↓</button>
+            <button type="button" class="layer-btn" data-layer-del="${GRID_LAYER_ID}" title="Скрыть">✕</button>
+          </li>`;
+        }
+        const L = layersById.get(item.id);
+        if (!L) return "";
+        return `<li class="${active.trim()}" data-layer-id="${escHtml(L.id)}">
+          <img class="layer-thumb" src="${escHtml(L.url)}" alt="" draggable="false">
+          <span class="layer-title">${escHtml(L.name)}</span>
+          <button type="button" class="layer-btn" data-layer-up="${escHtml(L.id)}" title="Выше">↑</button>
+          <button type="button" class="layer-btn" data-layer-down="${escHtml(L.id)}" title="Ниже">↓</button>
+          <button type="button" class="layer-btn" data-layer-del="${escHtml(L.id)}" title="Удалить">✕</button>
+        </li>`;
+      }).join("");
+    }
+
+    function moveLayerZ(id, dir) {
+      const asc = getStackAsc();
+      const idx = asc.findIndex((item) => item.id === id);
+      if (idx < 0) return;
+      const j = idx + dir;
+      if (j < 0 || j >= asc.length) return;
+      pushUndo();
+      const tmp = asc[idx];
+      asc[idx] = asc[j];
+      asc[j] = tmp;
+      applyStackOrder(asc);
+      saveLayers();
+      saveGrid();
+    }
+
+    function deleteLayer(id) {
+      if (id === GRID_LAYER_ID) {
+        setShowGrid(false);
+        return;
+      }
+      const layer = layersById.get(id);
+      if (!layer) return;
+      pushUndo();
+      if (layer.el) layer.el.remove();
+      layersById.delete(id);
+      if (selectedLayerId === id) selectedLayerId = null;
+      applyStackOrder(getStackAsc());
+      applyBoardSize();
+      saveLayers();
+      saveGrid();
+    }
+
+    async function addLayerFromFile(file) {
+      if (!file || !isMaster() || !activeMapId) return;
+      const preSnap = captureEditSnapshot();
+      const up = await fetch("/api/upload-image?name=" + encodeURIComponent(file.name), {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": file.type || "application/octet-stream" },
+        body: file,
+      });
+      const upData = await up.json().catch(() => ({}));
+      if (!up.ok) throw new Error(upData.error || ("HTTP " + up.status));
+      pushUndoSnap(preSnap);
+      const imageUrl = "/" + String(upData.url || upData.path || "").replace(/^\/+/, "");
+      const name = (file.name || "Изображение").replace(/\.[^.]+$/, "").slice(0, 80) || "Изображение";
+
+      const dims = await new Promise((resolve) => {
+        const probe = new Image();
+        probe.onload = () => resolve({ w: probe.naturalWidth || 0, h: probe.naturalHeight || 0 });
+        probe.onerror = () => resolve({ w: 0, h: 0 });
+        probe.src = imageUrl;
+      });
+      let w = dims.w || 512;
+      let h = dims.h || 512;
+      const scale = Math.min(1, boardW / w, boardH / h);
+      w = Math.max(1, Math.round(w * scale));
+      h = Math.max(1, Math.round(h * scale));
+
+      const vr = viewport.getBoundingClientRect();
+      const cx = (vr.width / 2 - view.x) / view.zoom;
+      const cy = (vr.height / 2 - view.y) / view.zoom;
+      let maxZ = Array.from(layersById.values()).reduce((m, L) => Math.max(m, L.z), -1);
+      if (showGrid) maxZ = Math.max(maxZ, gridZ);
+      let id = "L" + (++layerSeq);
+      while (layersById.has(id)) id = "L" + (++layerSeq);
+      const layer = {
+        id,
+        url: imageUrl,
+        x: Math.round(cx - w / 2),
+        y: Math.round(cy - h / 2),
+        w,
+        h,
+        z: maxZ + 1,
+        name,
+        el: null,
+      };
+      layersById.set(id, layer);
+      createLayerEl(layer);
+      renderLayers();
+      applyBoardSize();
+      selectLayer(id);
+      if (!layersEditMode) setLayersEditMode(true);
+      const mapIdx = mapsList.findIndex((m) => String(m.id) === String(activeMapId));
+      if (mapIdx >= 0 && !mapsList[mapIdx].imageUrl) {
+        mapsList[mapIdx].imageUrl = imageUrl;
+        renderMapsBar();
+      }
+      saveLayers({ immediate: true });
+    }
+
     function fitMap({ persist = true, pad = 1 } = {}) {
-      const mw = mapEl.naturalWidth || mapEl.width;
-      const mh = mapEl.naturalHeight || mapEl.height;
+      const { w: mw, h: mh } = boardSize();
       if (!mw || !mh) return;
       const vw = viewport.clientWidth;
       const vh = viewport.clientHeight;
@@ -1385,35 +3740,51 @@
       gridEl.appendChild(g);
     }
 
-    /** Flat-top odd-q hex metrics shared by grid draw + token snap. */
+    /** Flat-top odd-q hex metrics — fixed cell size; bounds grow with gridW/H. */
     function getHexMetrics() {
-      const w = mapEl.naturalWidth || mapEl.width || 0;
-      const h = mapEl.naturalHeight || mapEl.height || 0;
-      const targetSize = CELL * 0.58;
-      const nCols = Math.max(1, Math.round((w / targetSize - 0.5) / 1.5));
-      const size = w / (2 + 1.5 * Math.max(0, nCols - 1));
+      const size = HEX_SIZE;
       const flatH = Math.sqrt(3) * size;
+      const w = Math.max(1, gridW);
+      const h = Math.max(1, gridH);
+      const nCols = Math.max(1, Math.floor((w - size) / (size * 1.5)) + 1);
       const nRows = Math.max(1, Math.ceil(h / flatH) + 1);
-      return { w, h, size, flatH, nCols, nRows };
+      return {
+        w,
+        h,
+        size,
+        flatH,
+        nCols,
+        nRows,
+        originX: gridX,
+        originY: gridY,
+      };
     }
 
     function hexCenter(col, row, m) {
       const metrics = m || getHexMetrics();
+      const ox = metrics.originX || 0;
+      const oy = metrics.originY || 0;
       return {
-        cx: metrics.size + col * metrics.size * 1.5,
-        cy: metrics.flatH * (row + 0.5) + (col & 1) * (metrics.flatH * 0.5),
+        cx: ox + metrics.size + col * metrics.size * 1.5,
+        cy: oy + metrics.flatH * (row + 0.5) + (col & 1) * (metrics.flatH * 0.5),
       };
     }
 
     function isValidHexCell(col, row, m) {
       const metrics = m || getHexMetrics();
       if (col < 0 || row < 0 || col >= metrics.nCols || row >= metrics.nRows) return false;
-      const { cy } = hexCenter(col, row, metrics);
+      const local = {
+        ...metrics,
+        originX: 0,
+        originY: 0,
+      };
+      const { cy } = hexCenter(col, row, local);
       return cy - metrics.flatH * 0.5 <= metrics.h;
     }
 
     function drawHexGrid(w, h) {
       const m = getHexMetrics();
+      const local = { ...m, originX: 0, originY: 0 };
       const g = el("g");
       g.setAttribute("clip-path", "url(#grid-clip)");
 
@@ -1432,7 +3803,7 @@
       for (let col = 0; col < m.nCols; col++) {
         for (let row = 0; row < m.nRows; row++) {
           if (!isValidHexCell(col, row, m)) continue;
-          const { cx, cy } = hexCenter(col, row, m);
+          const { cx, cy } = hexCenter(col, row, local);
           g.appendChild(el("polygon", { points: hexPoints(cx, cy) }));
         }
       }
@@ -1440,9 +3811,9 @@
     }
 
     function drawGrid() {
-      const w = mapEl.naturalWidth || mapEl.width;
-      const h = mapEl.naturalHeight || mapEl.height;
-      if (!w || !h) return;
+      const w = Math.max(1, gridW);
+      const h = Math.max(1, gridH);
+      applyGridLayerEl();
       gridEl.setAttribute("width", w);
       gridEl.setAttribute("height", h);
       gridEl.setAttribute("viewBox", "0 0 " + w + " " + h);
@@ -1522,11 +3893,9 @@
         const m = getHexMetrics();
         return { cols: m.nCols, rows: m.nRows };
       }
-      const w = mapEl.naturalWidth || mapEl.width || 0;
-      const h = mapEl.naturalHeight || mapEl.height || 0;
       return {
-        cols: Math.max(1, Math.floor(w / CELL)),
-        rows: Math.max(1, Math.floor(h / CELL)),
+        cols: Math.max(1, Math.floor(gridW / CELL)),
+        rows: Math.max(1, Math.floor(gridH / CELL)),
       };
     }
 
@@ -1551,8 +3920,8 @@
         return { col: bestCol, row: bestRow };
       }
       return {
-        col: Math.floor(wx / CELL),
-        row: Math.floor(wy / CELL),
+        col: Math.floor((wx - gridX) / CELL),
+        row: Math.floor((wy - gridY) / CELL),
       };
     }
 
@@ -1616,8 +3985,8 @@
         };
       }
       return {
-        left: token.col * CELL,
-        top: token.row * CELL,
+        left: gridX + token.col * CELL,
+        top: gridY + token.row * CELL,
         width: token.gw * CELL,
         height: token.gh * CELL,
       };
@@ -1673,11 +4042,18 @@
       else hideDeleteMenu();
     }
 
-    function createToken({ color, col, row, gw = 1, gh = 1 }) {
-      const id = "t" + (++tokenSeq);
+    function createToken({ id, color, col, row, gw = 1, gh = 1, persist = true } = {}) {
+      let tid = id ? String(id) : ("t" + (++tokenSeq));
+      if (!id) {
+        while (tokensById.has(tid)) tid = "t" + (++tokenSeq);
+      } else {
+        const m = /^t(\d+)$/.exec(tid);
+        if (m) tokenSeq = Math.max(tokenSeq, Number(m[1]));
+      }
+      if (tokensById.has(tid)) deleteToken(tid, { persist: false });
       const el = document.createElement("div");
       el.className = "map-token";
-      el.dataset.tokenId = id;
+      el.dataset.tokenId = tid;
       el.title = "Перетащить · клик — меню · углы — размер";
       const frame = document.createElement("div");
       frame.className = "token-frame";
@@ -1690,7 +4066,7 @@
       });
       const pos = clampTokenPos(col, row, gw, gh);
       const token = {
-        id,
+        id: tid,
         color,
         col: pos.col,
         row: pos.row,
@@ -1698,18 +4074,161 @@
         gh: pos.gh,
         el,
       };
-      tokensById.set(id, token);
+      tokensById.set(tid, token);
       mapTokens.appendChild(el);
       applyTokenEl(token);
+      if (persist) saveTokens();
       return token;
     }
 
-    function deleteToken(id) {
+    function deleteToken(id, { persist = true } = {}) {
       const token = tokensById.get(id);
       if (!token) return;
       token.el.remove();
       tokensById.delete(id);
       if (selectedTokenId === id) deselectToken();
+      if (persist) saveTokens();
+    }
+
+    function clearAllTokens() {
+      Array.from(tokensById.keys()).forEach((id) => deleteToken(id, { persist: false }));
+      tokenSeq = 0;
+    }
+
+    function loadTokensFromState(list) {
+      clearAllTokens();
+      (list || []).forEach((t) => {
+        if (!t) return;
+        createToken({
+          id: t.id,
+          color: t.color || "#c45c3e",
+          col: t.col,
+          row: t.row,
+          gw: t.gw || 1,
+          gh: t.gh || 1,
+          persist: false,
+        });
+      });
+    }
+
+    function applyGridState(g, { persist = false } = {}) {
+      if (!g || typeof g !== "object") g = {};
+      if (g.mode === "hex" || g.mode === "square") gridMode = g.mode;
+      if (g.stroke != null) strokeWidth = Number(g.stroke) || strokeWidth;
+      if (Number.isFinite(Number(g.z))) gridZ = Math.max(0, Number(g.z));
+      if (Number.isFinite(Number(g.x))) gridX = Number(g.x);
+      if (Number.isFinite(Number(g.y))) gridY = Number(g.y);
+      if (Number.isFinite(Number(g.w)) && Number(g.w) > 0) gridW = Number(g.w);
+      if (Number.isFinite(Number(g.h)) && Number(g.h) > 0) gridH = Number(g.h);
+      if (typeof g.show === "boolean") showGrid = g.show;
+      setShowGrid(showGrid, { persist, fromState: true });
+      setStroke(strokeWidth, { persist });
+      setGridMode(gridMode, { persist });
+    }
+
+    async function applyActiveMap(map, { fit = true, fromRemote = false } = {}) {
+      if (!map || !map.id) return;
+      applyingMap = true;
+      try {
+        activeMapId = map.id;
+        deselectToken();
+        setLayersEditMode(false);
+        applyGridState(map.grid || {}, { persist: false });
+        loadTokensFromState(map.tokens || []);
+        const board = map.board || {};
+        boardW = Number(board.width) || DEFAULT_BOARD_W;
+        boardH = Number(board.height) || DEFAULT_BOARD_H;
+        loadLayersFromState(map.layers || []);
+        // Reindex stack so image/grid z never collide after load (list order = paint order).
+        applyStackOrder(getStackAsc());
+        clearUndo();
+        mapLoaded = true;
+
+        if (fit || fromRemote) {
+          fitMap({ persist: false });
+        } else {
+          applyBoardSize();
+        }
+        renderMapsBar();
+      } finally {
+        applyingMap = false;
+      }
+    }
+
+    function setMapPresence(list) {
+      mapPresence = Array.isArray(list) ? list.slice() : [];
+      // Keep members[].mapId in sync when present.
+      if (roomMeta && Array.isArray(roomMeta.members)) {
+        const byLogin = new Map(mapPresence.map((p) => [p.login, p.mapId]));
+        roomMeta.members.forEach((m) => {
+          if (byLogin.has(m.login)) m.mapId = byLogin.get(m.login);
+        });
+      }
+      renderMapsBar();
+    }
+
+    function playersOnMap(mapId) {
+      return (mapPresence || []).filter(
+        (p) => p && p.role === "player" && String(p.mapId) === String(mapId)
+      );
+    }
+
+    function renderMapsBar() {
+      if (!mapsDrawer || !mapsFab) return;
+      mapsDrawer.hidden = !isMaster();
+      if (!isMaster()) {
+        setMapsOpen(false);
+        return;
+      }
+      mapsStrip.innerHTML = (mapsList || []).map((m) => {
+        const active = String(m.id) === String(activeMapId);
+        const thumb = m.imageUrl
+          ? `<img src="${escHtml(m.imageUrl)}" alt="" draggable="false">`
+          : `<span class="map-chip-thumb-empty" aria-hidden="true"></span>`;
+        const players = playersOnMap(m.id);
+        const hasPlayers = players.length > 0;
+        const names = players.map((p) => p.login).filter(Boolean).join(", ");
+        const presenceTitle = hasPlayers
+          ? ("Игроки: " + names + " · клик — перенести сюда")
+          : "Нет игроков · клик — позвать сюда";
+        const peopleIcon = `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M16 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm-8 0a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm0 2c-2.67 0-8 1.34-8 4v2h10v-2c0-1.18.52-2.23 1.39-3.12A12.4 12.4 0 0 0 8 13zm8 0c-.29 0-.62.02-.97.05A5.34 5.34 0 0 1 18 17v2h6v-2c0-2.66-5.33-4-8-4z"/></svg>`;
+        return `<div class="map-chip-wrap" data-map-wrap="${escHtml(m.id)}">
+          <button type="button" class="map-chip${active ? " active" : ""}" data-map-id="${escHtml(m.id)}" title="${escHtml(m.name)}">
+            ${thumb}
+            <span class="map-chip-name">${escHtml(m.name || "Карта")}</span>
+            <span class="map-chip-del" data-del-map="${escHtml(m.id)}" title="Удалить карту">✕</span>
+          </button>
+          <button type="button" class="map-presence${hasPlayers ? " on" : ""}" data-summon-map="${escHtml(m.id)}" title="${escHtml(presenceTitle)}" aria-label="${escHtml(presenceTitle)}">
+            ${peopleIcon}
+          </button>
+        </div>`;
+      }).join("");
+    }
+
+    async function switchToMap(mapId) {
+      if (!mapId || String(mapId) === String(activeMapId)) return;
+      await flushMapSaves();
+      const res = await apiPut("maps", { mapId });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+      mapsList = data.maps || mapsList;
+      lastMapSwitchId = data.activeMapId;
+      if (data.presence) setMapPresence(data.presence);
+      await applyActiveMap(data.activeMap || {
+        id: data.activeMapId,
+        grid: data.grid,
+        tokens: data.tokens,
+        imageUrl: (data.activeMap && data.activeMap.imageUrl),
+      }, { fit: true });
+    }
+
+    async function summonPlayersToMap(mapId) {
+      if (!mapId || !isMaster()) return;
+      const res = await apiPut("maps", { mapId, summonPlayers: true });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+      if (data.presence) setMapPresence(data.presence);
+      else renderMapsBar();
     }
 
     function resizeTokenFromPointer(resize, clientX, clientY) {
@@ -1835,6 +4354,83 @@
       return h;
     }
 
+    function getLayerFromEvent(e) {
+      const el = e.target && e.target.closest ? e.target.closest(".map-layer") : null;
+      if (!el || !mapLayersEl.contains(el)) return null;
+      if (el.id === "grid-layer" || el.classList.contains("is-grid-layer")) {
+        return showGrid ? gridLayerProxy : null;
+      }
+      return layersById.get(el.dataset.layerId) || null;
+    }
+
+    function getLayerHandleFromEvent(e) {
+      const h = e.target && e.target.closest ? e.target.closest(".layer-handle") : null;
+      if (!h || !mapLayersEl.contains(h)) return null;
+      return h;
+    }
+
+    function resizeLayerFromPointer(resize, clientX, clientY) {
+      const dx = (clientX - resize.startX) / view.zoom;
+      const dy = (clientY - resize.startY) / view.zoom;
+      const edge = resize.edge;
+      let x = resize.origX;
+      let y = resize.origY;
+      let w = resize.origW;
+      let h = resize.origH;
+      const minSize = resize.layer && resize.layer.isGrid ? CELL : 32;
+      if (edge.includes("e")) w = Math.max(minSize, resize.origW + dx);
+      if (edge.includes("s")) h = Math.max(minSize, resize.origH + dy);
+      if (edge.includes("w")) {
+        const nw = Math.max(minSize, resize.origW - dx);
+        x = resize.origX + (resize.origW - nw);
+        w = nw;
+      }
+      if (edge.includes("n")) {
+        const nh = Math.max(minSize, resize.origH - dy);
+        y = resize.origY + (resize.origH - nh);
+        h = nh;
+      }
+      const layer = resize.layer;
+      if (layer.isGrid) {
+        const snapped = snapGridRect(x, y, w, h);
+        // Keep the anchored opposite corner stable when snapping.
+        if (edge.includes("w")) snapped.x = resize.origX + resize.origW - snapped.w;
+        if (edge.includes("n")) snapped.y = resize.origY + resize.origH - snapped.h;
+        if (!edge.includes("w")) snapped.x = resize.origX;
+        if (!edge.includes("n")) snapped.y = resize.origY;
+        layer.x = snapped.x;
+        layer.y = snapped.y;
+        layer.w = snapped.w;
+        layer.h = snapped.h;
+        drawGrid();
+        refreshTokensOnGrid();
+        applyBoardSize();
+        return;
+      }
+      if (lockAspect && resize.aspect > 0) {
+        const ratio = resize.aspect;
+        const dw = Math.abs(w - resize.origW);
+        const dh = Math.abs(h - resize.origH);
+        if (dw >= dh) {
+          w = Math.max(minSize, w);
+          h = Math.max(minSize, w / ratio);
+        } else {
+          h = Math.max(minSize, h);
+          w = Math.max(minSize, h * ratio);
+        }
+        if (edge.includes("w")) x = resize.origX + resize.origW - w;
+        else x = resize.origX;
+        if (edge.includes("n")) y = resize.origY + resize.origH - h;
+        else y = resize.origY;
+      }
+      layer.x = Math.round(x);
+      layer.y = Math.round(y);
+      layer.w = Math.round(w);
+      layer.h = Math.round(h);
+      applyLayerEl(layer);
+      applyBoardSize();
+    }
+
     viewport.addEventListener("pointerdown", (e) => {
       if (e.button !== 0) return;
       if (traySpawn) return;
@@ -1881,6 +4477,50 @@
         return;
       }
 
+      if (layersEditMode) {
+        const layerHandle = getLayerHandleFromEvent(e);
+        const layer = getLayerFromEvent(e);
+        if (layerHandle && layer) {
+          e.preventDefault();
+          e.stopPropagation();
+          selectLayer(layer.id);
+          deselectToken();
+          layerResize = {
+            layer,
+            edge: layerHandle.dataset.edge,
+            pointerId: e.pointerId,
+            startX: e.clientX,
+            startY: e.clientY,
+            origX: layer.x,
+            origY: layer.y,
+            origW: layer.w || 32,
+            origH: layer.h || 32,
+            aspect: (layer.w > 0 && layer.h > 0) ? (layer.w / layer.h) : 1,
+            preSnap: captureEditSnapshot(),
+          };
+          viewport.setPointerCapture(e.pointerId);
+          return;
+        }
+        if (layer) {
+          e.preventDefault();
+          e.stopPropagation();
+          selectLayer(layer.id);
+          deselectToken();
+          layerDrag = {
+            layer,
+            pointerId: e.pointerId,
+            startX: e.clientX,
+            startY: e.clientY,
+            origX: layer.x,
+            origY: layer.y,
+            moved: false,
+            preSnap: captureEditSnapshot(),
+          };
+          viewport.setPointerCapture(e.pointerId);
+          return;
+        }
+      }
+
       e.preventDefault();
       mapDragging = true;
       mapDragMoved = false;
@@ -1891,10 +4531,11 @@
       viewport.classList.add("dragging");
       viewport.setPointerCapture(e.pointerId);
       deselectToken();
+      if (layersEditMode) selectLayer(null);
     });
 
     viewport.addEventListener("dragstart", (e) => e.preventDefault());
-    mapEl.addEventListener("dragstart", (e) => e.preventDefault());
+    mapCanvas.addEventListener("dragstart", (e) => e.preventDefault());
     document.addEventListener("dragstart", (e) => {
       if (e.target && e.target.closest && e.target.closest(".board-wrap, .tray-wrap")) {
         e.preventDefault();
@@ -1927,11 +4568,12 @@
 
     function endTokenDrag(e) {
       if (!tokenDrag || (e && e.pointerId !== tokenDrag.pointerId)) return;
-      const { token } = tokenDrag;
+      const { token, moved } = tokenDrag;
       try { viewport.releasePointerCapture(tokenDrag.pointerId); } catch (_) { /* */ }
       token.el.classList.remove("dragging");
       tokenDrag = null;
       selectToken(token, { showMenu: true });
+      if (moved) saveTokens();
     }
 
     function onTokenResizeMove(e) {
@@ -1946,11 +4588,87 @@
       token.el.classList.remove("resizing");
       tokenResize = null;
       selectToken(token, { showMenu: true });
+      saveTokens();
+    }
+
+    function endLayerDrag(e) {
+      if (!layerDrag || (e && e.pointerId !== layerDrag.pointerId)) return;
+      const moved = layerDrag.moved;
+      const layer = layerDrag.layer;
+      const preSnap = layerDrag.preSnap;
+      try { viewport.releasePointerCapture(layerDrag.pointerId); } catch (_) { /* */ }
+      layerDrag = null;
+      if (moved) {
+        pushUndoSnap(preSnap);
+        applyBoardSize();
+        if (layer && layer.isGrid) {
+          refreshTokensOnGrid();
+          saveGrid();
+        } else {
+          saveLayers();
+        }
+      }
+    }
+
+    function endLayerResize(e) {
+      if (!layerResize || (e && e.pointerId !== layerResize.pointerId)) return;
+      const layer = layerResize.layer;
+      const preSnap = layerResize.preSnap;
+      const origX = layerResize.origX;
+      const origY = layerResize.origY;
+      const origW = layerResize.origW;
+      const origH = layerResize.origH;
+      const changed = !!layer && (
+        layer.x !== origX ||
+        layer.y !== origY ||
+        layer.w !== origW ||
+        layer.h !== origH
+      );
+      try { viewport.releasePointerCapture(layerResize.pointerId); } catch (_) { /* */ }
+      layerResize = null;
+      applyBoardSize();
+      if (changed) {
+        pushUndoSnap(preSnap);
+        if (layer && layer.isGrid) {
+          refreshTokensOnGrid();
+          saveGrid();
+        } else {
+          saveLayers();
+        }
+      }
     }
 
     viewport.addEventListener("pointermove", (e) => {
       if (traySpawn && e.pointerId === traySpawn.pointerId) {
         updateTraySpawnGhost(e.clientX, e.clientY);
+        return;
+      }
+      if (layerResize && e.pointerId === layerResize.pointerId) {
+        resizeLayerFromPointer(layerResize, e.clientX, e.clientY);
+        return;
+      }
+      if (layerDrag && e.pointerId === layerDrag.pointerId) {
+        const dx = e.clientX - layerDrag.startX;
+        const dy = e.clientY - layerDrag.startY;
+        if (!layerDrag.moved && dx * dx + dy * dy >= PLACE_MOVE_PX * PLACE_MOVE_PX) {
+          layerDrag.moved = true;
+        }
+        if (!layerDrag.moved) return;
+        const layer = layerDrag.layer;
+        let nx = Math.round(layerDrag.origX + dx / view.zoom);
+        let ny = Math.round(layerDrag.origY + dy / view.zoom);
+        if (layer.isGrid && gridMode === "square") {
+          nx = Math.round(nx / CELL) * CELL;
+          ny = Math.round(ny / CELL) * CELL;
+        }
+        layer.x = nx;
+        layer.y = ny;
+        applyLayerEl(layer);
+        if (layer.isGrid) {
+          drawGrid();
+          refreshTokensOnGrid();
+        }
+        applyBoardSize();
         return;
       }
       if (tokenResize) {
@@ -1983,7 +4701,9 @@
         endTraySpawn(e);
         return;
       }
-      if (tokenResize) endTokenResize(e);
+      if (layerResize) endLayerResize(e);
+      else if (layerDrag) endLayerDrag(e);
+      else if (tokenResize) endTokenResize(e);
       else if (tokenDrag) endTokenDrag(e);
       else endMapDrag(e);
     }
@@ -2044,23 +4764,58 @@
       fitMap({ persist: true, pad: 1 });
     });
 
-    function applyRoomState(meta) {
+    async function applyRoomState(meta) {
       roomMeta = meta || {};
       roomRole = roomMeta.role === "master" ? "master" : "player";
       myRoleEl.textContent = roomRole === "master" ? "Мастер" : "Игрок";
       renderMembers(roomMeta.members || []);
+      if (roomMedia) {
+        roomMedia.setRole(roomRole);
+        if (roomMeta.media) roomMedia.applyRemoteState(roomMeta.media);
+      }
       inviteBlock.hidden = !isMaster();
       setGridControlsEnabled(isMaster());
+      updateUndoBtn();
       if (isMaster()) loadInvites();
+      if (!isMaster()) setLayersEditMode(false);
 
-      const g = roomMeta.grid || {};
-      if (g.mode === "hex" || g.mode === "square") gridMode = g.mode;
-      if (g.stroke != null) strokeWidth = Number(g.stroke) || strokeWidth;
-      if (typeof g.show === "boolean") showGrid = g.show;
+      mapsList = Array.isArray(roomMeta.maps) ? roomMeta.maps.slice() : [];
+      if (Array.isArray(roomMeta.presence)) {
+        mapPresence = roomMeta.presence.slice();
+      } else if (Array.isArray(roomMeta.members)) {
+        mapPresence = roomMeta.members.map((m) => ({
+          login: m.login,
+          role: m.role,
+          mapId: m.mapId || roomMeta.activeMapId,
+        }));
+      } else {
+        mapPresence = [];
+      }
+      const active = roomMeta.activeMap || {
+        id: roomMeta.activeMapId,
+        grid: roomMeta.grid,
+        tokens: roomMeta.tokens,
+        layers: roomMeta.layers || [],
+        board: roomMeta.board || { width: DEFAULT_BOARD_W, height: DEFAULT_BOARD_H },
+        name: "Карта 1",
+      };
+      activeMapId = active && active.id ? active.id : null;
 
-      setShowGrid(showGrid, { persist: false });
-      setStroke(strokeWidth, { persist: false });
-      setGridMode(gridMode, { persist: false });
+      applyingMap = true;
+      try {
+        applyGridState(active.grid || roomMeta.grid || {}, { persist: false });
+        loadTokensFromState(active.tokens || roomMeta.tokens || []);
+        const board = active.board || roomMeta.board || {};
+        boardW = Number(board.width) || DEFAULT_BOARD_W;
+        boardH = Number(board.height) || DEFAULT_BOARD_H;
+        loadLayersFromState(active.layers || roomMeta.layers || []);
+        applyStackOrder(getStackAsc());
+        clearUndo();
+        mapLoaded = true;
+      } finally {
+        applyingMap = false;
+      }
+      renderMapsBar();
 
       const v = roomMeta.view;
       const hasView = v && Number.isFinite(v.zoom) && Number.isFinite(v.x) && Number.isFinite(v.y);
@@ -2069,46 +4824,259 @@
         view.x = v.x;
         view.y = v.y;
         applyTransform({ persist: false });
-        drawGrid();
+        applyBoardSize();
       } else {
         fitMap({ persist: false });
       }
       boardReady = true;
     }
 
-    let mapLoaded = false;
+    let mapLoaded = true;
     let metaLoaded = false;
 
     function tryInitBoard() {
       if (!mapLoaded || !metaLoaded || boardReady) return;
       applyRoomState(roomMeta);
     }
-
-    mapEl.addEventListener("load", () => {
-      mapLoaded = true;
-      tryInitBoard();
+    mapsFab.addEventListener("click", (e) => {
+      e.stopPropagation();
+      if (!isMaster()) return;
+      setMapsOpen(!isMapsOpen());
     });
-    if (mapEl.complete && mapEl.naturalWidth) {
-      mapLoaded = true;
+
+    mapsPop.addEventListener("click", (e) => e.stopPropagation());
+
+    mapsStrip.addEventListener("click", async (e) => {
+      if (e.target.closest(".map-chip-name[contenteditable='true']")) return;
+      const summon = e.target.closest("[data-summon-map]");
+      if (summon) {
+        e.preventDefault();
+        e.stopPropagation();
+        const mapId = summon.dataset.summonMap;
+        if (!mapId) return;
+        try {
+          await summonPlayersToMap(mapId);
+        } catch (err) {
+          alert(err.message || String(err));
+        }
+        return;
+      }
+      const del = e.target.closest("[data-del-map]");
+      if (del) {
+        e.preventDefault();
+        e.stopPropagation();
+        const mapId = del.dataset.delMap;
+        if (!mapId) return;
+        if (!confirm("Удалить эту карту? Жетоны и сетка на ней пропадут.")) return;
+        try {
+          await flushMapSaves();
+          const res = await fetch(
+            "/api/rooms/" + encodeURIComponent(slug) + "/maps/" + encodeURIComponent(mapId),
+            { method: "DELETE", credentials: "same-origin" }
+          );
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+          mapsList = data.maps || mapsList;
+          if (data.presence) setMapPresence(data.presence);
+          lastMapSwitchId = data.activeMapId;
+          if (String(activeMapId) === String(mapId) || data.switched) {
+            await applyActiveMap(data.activeMap, { fit: true });
+          } else {
+            renderMapsBar();
+          }
+        } catch (err) {
+          alert(err.message || String(err));
+        }
+        return;
+      }
+      const chip = e.target.closest(".map-chip[data-map-id]");
+      if (!chip) return;
+      if (e.target.closest(".map-chip-name")) return;
+      try {
+        await switchToMap(chip.dataset.mapId);
+      } catch (err) {
+        alert(err.message || String(err));
+      }
+    });
+
+    async function commitMapRename(nameEl) {
+      if (!nameEl || nameEl.getAttribute("contenteditable") !== "true") return;
+      const chip = nameEl.closest("[data-map-id]");
+      const mapId = chip && chip.dataset.mapId;
+      const next = (nameEl.textContent || "").trim().slice(0, 80);
+      nameEl.removeAttribute("contenteditable");
+      nameEl.blur();
+      if (!mapId || !next) {
+        renderMapsBar();
+        return;
+      }
+      const prev = (mapsList.find((m) => String(m.id) === String(mapId)) || {}).name || "";
+      if (next === prev) {
+        nameEl.textContent = prev || "Карта";
+        return;
+      }
+      try {
+        const res = await apiPut("maps", { mapId, name: next });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+        const idx = mapsList.findIndex((m) => String(m.id) === String(mapId));
+        if (idx >= 0) mapsList[idx].name = (data.map && data.map.name) || next;
+        renderMapsBar();
+      } catch (err) {
+        alert(err.message || String(err));
+        renderMapsBar();
+      }
     }
 
-    mapEl.addEventListener("error", () => {
-      statusEl.textContent = "Не удалось загрузить карту /img/Map.png";
-      statusEl.className = "status error";
+    mapsStrip.addEventListener("dblclick", (e) => {
+      if (!isMaster()) return;
+      const nameEl = e.target.closest(".map-chip-name");
+      if (!nameEl) return;
+      e.preventDefault();
+      e.stopPropagation();
+      nameEl.setAttribute("contenteditable", "true");
+      nameEl.focus();
+      const range = document.createRange();
+      range.selectNodeContents(nameEl);
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(range);
     });
+
+    mapsStrip.addEventListener("keydown", (e) => {
+      const nameEl = e.target.closest && e.target.closest(".map-chip-name[contenteditable='true']");
+      if (!nameEl) return;
+      if (e.key === "Enter") {
+        e.preventDefault();
+        commitMapRename(nameEl);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        nameEl.removeAttribute("contenteditable");
+        renderMapsBar();
+      }
+    });
+
+    mapsStrip.addEventListener("focusout", (e) => {
+      const nameEl = e.target.closest && e.target.closest(".map-chip-name[contenteditable='true']");
+      if (!nameEl) return;
+      commitMapRename(nameEl);
+    });
+
+    btnMapAdd.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      if (!isMaster()) return;
+      btnMapAdd.disabled = true;
+      try {
+        const res = await fetch("/api/rooms/" + encodeURIComponent(slug) + "/maps", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: "Карта" }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || ("HTTP " + res.status));
+        if (data.map) {
+          mapsList = mapsList.concat([{
+            id: data.map.id,
+            name: data.map.name,
+            imageUrl: data.map.imageUrl || "",
+            sortOrder: data.map.sortOrder,
+          }]);
+          renderMapsBar();
+          await switchToMap(data.map.id);
+        }
+      } catch (err) {
+        alert("Не удалось добавить карту: " + (err.message || err));
+      } finally {
+        btnMapAdd.disabled = false;
+      }
+    });
+
+    if (btnLayerAdd && layerFileInput) {
+      btnLayerAdd.addEventListener("click", () => {
+        if (!isMaster()) return;
+        layerFileInput.click();
+      });
+      layerFileInput.addEventListener("change", async () => {
+        const file = layerFileInput.files && layerFileInput.files[0];
+        layerFileInput.value = "";
+        if (!file) return;
+        btnLayerAdd.disabled = true;
+        try {
+          await addLayerFromFile(file);
+        } catch (err) {
+          alert("Не удалось добавить изображение: " + (err.message || err));
+        } finally {
+          btnLayerAdd.disabled = false;
+        }
+      });
+    }
+
+    if (btnLayerEdit) {
+      btnLayerEdit.addEventListener("click", () => {
+        if (!isMaster()) return;
+        setLayersEditMode(!layersEditMode);
+      });
+    }
+
+    if (btnUndo) {
+      btnUndo.addEventListener("click", () => {
+        if (!isMaster()) return;
+        undoLast();
+      });
+    }
+
+    if (lockAspectEl) {
+      lockAspectEl.addEventListener("change", () => {
+        lockAspect = !!lockAspectEl.checked;
+      });
+    }
+
+    if (layersListEl) {
+      layersListEl.addEventListener("click", (e) => {
+        if (!layersEditMode || !isMaster()) return;
+        const up = e.target.closest("[data-layer-up]");
+        if (up) {
+          e.stopPropagation();
+          moveLayerZ(up.dataset.layerUp, 1);
+          return;
+        }
+        const down = e.target.closest("[data-layer-down]");
+        if (down) {
+          e.stopPropagation();
+          moveLayerZ(down.dataset.layerDown, -1);
+          return;
+        }
+        const del = e.target.closest("[data-layer-del]");
+        if (del) {
+          e.stopPropagation();
+          deleteLayer(del.dataset.layerDel);
+          return;
+        }
+        const row = e.target.closest("[data-layer-id]");
+        if (row) selectLayer(row.dataset.layerId);
+      });
+    }
 
     // --- Bottom tray: dice (3D) + tokens ---
     const trayWrap = document.getElementById("tray-wrap");
     const btnDice = document.getElementById("btn-dice");
     const btnToken = document.getElementById("btn-token");
+    const btnMedia = document.getElementById("btn-media");
     const dicePop = document.getElementById("dice-pop");
     const tokenPop = document.getElementById("token-pop");
     const diceToast = document.getElementById("dice-toast");
     const btnDiceRoll = document.getElementById("btn-dice-roll");
     const btnDiceClear = document.getElementById("btn-dice-clear");
+    const diceForTable = document.getElementById("dice-for-table");
     const diceCanvas = document.getElementById("dice-3d");
     let diceToastTimer = null;
     let dice3d = null;
+    let myLogin = "";
+    let pendingDiceLabel = "";
+    let lastLocalRollId = null;
+    let roomEvents = null;
+    let roomMedia = null;
     const diceStack = { 4: 0, 6: 0, 8: 0, 10: 0, 12: 0, 20: 0, 100: 0 };
     const DICE_ORDER = [4, 6, 8, 10, 12, 20, 100];
 
@@ -2118,7 +5086,16 @@
       dice3d = new window.Dice3D({
         canvas: diceCanvas,
         onSettled: (text) => {
-          if (text) showDiceResult(text);
+          if (text) {
+            const label = pendingDiceLabel;
+            pendingDiceLabel = "";
+            showDiceResult(label ? (label + ": " + text) : text);
+            const rollId = pendingDiceChatRollId;
+            pendingDiceChatRollId = null;
+            if (rollId) sendDiceChat(rollId, text);
+          } else {
+            pendingDiceChatRollId = null;
+          }
           btnDiceRoll.disabled = totalStacked() === 0;
         },
         onCleared: () => {
@@ -2134,13 +5111,28 @@
     function setTokenOpen(open) {
       trayWrap.classList.toggle("token-open", open);
       btnToken.setAttribute("aria-expanded", open ? "true" : "false");
-      if (open) setDiceOpen(false);
+      if (open) {
+        setDiceOpen(false);
+        setMediaOpen(false);
+      }
     }
 
     function setDiceOpen(open) {
       trayWrap.classList.toggle("dice-open", open);
       btnDice.setAttribute("aria-expanded", open ? "true" : "false");
-      if (open) setTokenOpen(false);
+      if (open) {
+        setTokenOpen(false);
+        setMediaOpen(false);
+      }
+    }
+
+    function setMediaOpen(open) {
+      if (roomMedia) roomMedia.setPopOpen(!!open);
+      else trayWrap.classList.toggle("media-open", !!open);
+      if (open) {
+        setDiceOpen(false);
+        setTokenOpen(false);
+      }
     }
 
     function totalStacked() {
@@ -2182,7 +5174,114 @@
       diceToastTimer = setTimeout(() => diceToast.classList.remove("show"), 4500);
     }
 
-    function rollStacked() {
+    function newRollId() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return "r-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+    }
+
+    function playDiceRoll(entries, { seed, label } = {}) {
+      const engine = ensureDice3D();
+      if (!engine) return false;
+      pendingDiceLabel = label || "";
+      const opts = {};
+      if (seed != null) opts.seed = seed;
+      btnDiceRoll.disabled = true;
+      return !!engine.roll(entries, opts);
+    }
+
+    function applyRemoteDice(ev) {
+      if (!ev || ev.type !== "dice" || ev.scope !== "table") return;
+      if (ev.id && ev.id === lastLocalRollId) return;
+      const entries = Array.isArray(ev.entries) ? ev.entries : [];
+      if (!entries.length) return;
+      setDiceOpen(false);
+      playDiceRoll(entries, {
+        seed: ev.seed,
+        label: ev.by || "",
+      });
+    }
+
+    function connectRoomEvents() {
+      if (roomEvents) {
+        try { roomEvents.close(); } catch (_) { /* */ }
+        roomEvents = null;
+      }
+      const url = "/api/rooms/" + encodeURIComponent(slug) + "/events";
+      const es = new EventSource(url);
+      roomEvents = es;
+      es.onmessage = (msg) => {
+        let data;
+        try { data = JSON.parse(msg.data); } catch (_) { return; }
+        if (!data || !data.type) return;
+        if (data.type === "hello" && data.login) {
+          myLogin = data.login;
+          return;
+        }
+        if (data.type === "chat-history") {
+          loadChatHistory(data.messages || []);
+          return;
+        }
+        if (data.type === "chat" && data.message) {
+          renderChatMessage(data.message);
+          return;
+        }
+        if (data.type === "media" && data.media) {
+          if (roomMedia) roomMedia.applyRemoteState(data.media);
+          return;
+        }
+        if (data.type === "dice") applyRemoteDice(data);
+        if (data.type === "map-layers") {
+          if (data.by && myLogin && data.by === myLogin) return;
+          if (data.mapId && String(data.mapId) === String(activeMapId)) {
+            if (layersEditMode || layerDrag || layerResize) return;
+            loadLayersFromState(data.layers || []);
+            applyStackOrder(getStackAsc());
+            applyBoardSize();
+          }
+          return;
+        }
+        if (data.type === "map-grid") {
+          if (data.by && myLogin && data.by === myLogin) return;
+          if (data.mapId && String(data.mapId) !== String(activeMapId)) return;
+          applyGridState(data.grid || {}, { persist: false });
+          applyStackOrder(getStackAsc());
+          applyBoardSize();
+          refreshTokensOnGrid();
+          return;
+        }
+        if (data.type === "map-rename") {
+          const idx = mapsList.findIndex((m) => String(m.id) === String(data.mapId));
+          if (idx >= 0) {
+            mapsList[idx].name = data.name || mapsList[idx].name;
+            renderMapsBar();
+          }
+          return;
+        }
+        if (data.type === "map-presence") {
+          if (data.presence) setMapPresence(data.presence);
+          return;
+        }
+        if (data.type === "map-goto" && data.activeMap) {
+          if (data.presence) setMapPresence(data.presence);
+          const logins = Array.isArray(data.logins) ? data.logins : [];
+          if (!myLogin || !logins.includes(myLogin)) return;
+          if (data.mapId && String(data.mapId) === String(activeMapId)) return;
+          lastMapSwitchId = data.mapId || null;
+          applyActiveMap(data.activeMap, { fit: true, fromRemote: true });
+          return;
+        }
+        if (data.type === "map-switch" && data.activeMap) {
+          // Legacy: only the sender already applied; others ignore forced switch.
+          if (data.presence) setMapPresence(data.presence);
+          return;
+        }
+      };
+      es.onerror = () => {
+        /* browser reconnects automatically */
+      };
+    }
+
+    async function rollStacked() {
       if (diceBusy()) return;
       const entries = [];
       DICE_ORDER.forEach((sides) => {
@@ -2193,11 +5292,38 @@
       if (!entries.length) return;
       clearDiceStack();
       setDiceOpen(false);
-      btnDiceRoll.disabled = true;
-      const engine = ensureDice3D();
-      const started = engine && engine.roll(entries);
+
+      const forTable = !!(diceForTable && diceForTable.checked);
+      if (!forTable) {
+        playDiceRoll(entries, { label: "" });
+        return;
+      }
+
+      const seed = (Math.random() * 0x100000000) >>> 0;
+      const id = newRollId();
+      lastLocalRollId = id;
+      pendingDiceChatRollId = id;
+      const started = playDiceRoll(entries, {
+        seed,
+        label: myLogin || "Я",
+      });
       if (!started) {
-        btnDiceRoll.disabled = totalStacked() === 0;
+        pendingDiceChatRollId = null;
+        return;
+      }
+      try {
+        const res = await fetch("/api/rooms/" + encodeURIComponent(slug) + "/dice", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ entries, seed, id }),
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          console.warn("dice broadcast failed", data.error || res.status);
+        }
+      } catch (err) {
+        console.warn("dice broadcast failed", err);
       }
     }
 
@@ -2210,6 +5336,13 @@
       e.stopPropagation();
       setTokenOpen(!trayWrap.classList.contains("token-open"));
     });
+
+    if (btnMedia) {
+      btnMedia.addEventListener("click", (e) => {
+        e.stopPropagation();
+        setMediaOpen(!trayWrap.classList.contains("media-open"));
+      });
+    }
 
     dicePop.addEventListener("click", (e) => {
       const die = e.target.closest("button.die[data-sides]");
@@ -2238,22 +5371,98 @@
     });
 
     document.addEventListener("pointerdown", (e) => {
+      if (isMapsOpen()) {
+        if (mapsDrawer && !mapsDrawer.contains(e.target)) setMapsOpen(false);
+      }
       if (traySpawn) return;
       const diceOpen = trayWrap.classList.contains("dice-open");
       const tokenOpen = trayWrap.classList.contains("token-open");
-      if (!diceOpen && !tokenOpen) return;
+      const mediaOpen = trayWrap.classList.contains("media-open");
+      if (!diceOpen && !tokenOpen && !mediaOpen) return;
       if (trayWrap.contains(e.target)) return;
+      if (document.getElementById("media-modal") && document.getElementById("media-modal").contains(e.target)) return;
       if (diceOpen) setDiceOpen(false);
       if (tokenOpen) setTokenOpen(false);
+      if (mediaOpen) setMediaOpen(false);
     });
 
     document.addEventListener("keydown", (e) => {
+      const isUndo = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey &&
+        (e.code === "KeyZ" || e.key === "z" || e.key === "Z");
+      if (isUndo) {
+        const t = e.target;
+        if (t && t.closest && t.closest("input:not([type='checkbox']):not([type='range']), textarea, select, [contenteditable='true']")) {
+          return;
+        }
+        if (!isMaster()) return;
+        e.preventDefault();
+        e.stopPropagation();
+        undoLast();
+        return;
+      }
       if (e.key !== "Escape") return;
+      if (roomMedia && roomMedia.isModalOpen()) {
+        roomMedia.setModal(false);
+        return;
+      }
+      if (isMapsOpen()) setMapsOpen(false);
       if (traySpawn) endTraySpawn(null, { cancel: true });
+      if (layersEditMode) setLayersEditMode(false);
+      if (document.body.classList.contains("right-open")) setRightOpen(false);
       deselectToken();
       setDiceOpen(false);
       setTokenOpen(false);
-    });
+      setMediaOpen(false);
+    }, true);
+
+    if (typeof createRoomMedia === "function") {
+      roomMedia = createRoomMedia({
+        slug: slug,
+        els: {
+          wrap: trayWrap,
+          btnToggle: btnMedia,
+          hostCompact: document.getElementById("media-host-compact"),
+          hostModal: document.getElementById("media-host-modal"),
+          ytMount: document.getElementById("media-yt-mount"),
+          ytEl: document.getElementById("media-yt"),
+          playlist: document.getElementById("media-playlist-compact"),
+          playlistModal: document.getElementById("media-playlist-modal"),
+          gate: document.getElementById("media-gate"),
+          gateModal: document.getElementById("media-gate-modal"),
+          btnPrev: document.getElementById("media-prev"),
+          btnPlay: document.getElementById("media-play"),
+          btnStop: document.getElementById("media-stop"),
+          btnNext: document.getElementById("media-next"),
+          btnPrevM: document.getElementById("media-prev-m"),
+          btnPlayM: document.getElementById("media-play-m"),
+          btnStopM: document.getElementById("media-stop-m"),
+          btnNextM: document.getElementById("media-next-m"),
+          scrub: document.getElementById("media-scrub"),
+          scrubHit: document.getElementById("media-scrub-hit"),
+          scrubFill: document.getElementById("media-scrub-fill"),
+          scrubThumb: document.getElementById("media-scrub-thumb"),
+          time: document.getElementById("media-time"),
+          dur: document.getElementById("media-dur"),
+          vol: document.getElementById("media-vol"),
+          volM: document.getElementById("media-vol-m"),
+          mute: document.getElementById("media-mute"),
+          muteM: document.getElementById("media-mute-m"),
+          quality: document.getElementById("media-quality"),
+          qualityM: document.getElementById("media-quality-m"),
+          modeWrap: document.getElementById("media-mode-wrap"),
+          modeWrapM: document.getElementById("media-mode-wrap-m"),
+          modeCheck: document.getElementById("media-mode-everyone"),
+          modeCheckM: document.getElementById("media-mode-everyone-m"),
+          nowTitle: document.getElementById("media-now-title"),
+          nowTitleM: document.getElementById("media-now-title-m"),
+          addForm: document.getElementById("media-add-form"),
+          btnExpand: document.getElementById("btn-media-expand"),
+          btnCollapse: document.getElementById("btn-media-collapse"),
+          modal: document.getElementById("media-modal"),
+          modalBackdrop: document.getElementById("media-modal"),
+        },
+      });
+    }
 
     renderDiceCounts();
     (async function loadRoom() {
@@ -2275,6 +5484,12 @@
         document.title = name + " — комната";
         roomMeta = meta;
         metaLoaded = true;
+        try {
+          const meRes = await fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" });
+          const meData = await meRes.json();
+          if (meData && meData.user && meData.user.login) myLogin = meData.user.login;
+        } catch (_) { /* */ }
+        connectRoomEvents();
         tryInitBoard();
       } catch (e) {
         statusEl.textContent = "Не удалось загрузить комнату.";

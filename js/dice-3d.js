@@ -1,6 +1,7 @@
 /**
  * 3D dice throw (Three.js + cannon-es).
  * Result from physics: top face (d4: top vertex). d100 = percentile + d10.
+ * Table rolls share a seed so initial state + fixed 60Hz steps match across clients.
  */
 import * as THREE from "three";
 import {
@@ -20,8 +21,8 @@ const MAX_DICE = 16;
 const DIE_SCALE = 0.58;
 const SETTLE_SPEED = 0.35;
 const SETTLE_SPIN = 0.4;
-const SETTLE_HOLD_MS = 450;
-const MAX_ANIM_MS = 5500;
+const SETTLE_HOLD_STEPS = 27; // ~450ms at 60Hz — wall-clock independent
+const MAX_SIM_STEPS = 330; // ~5.5s at 60Hz
 const FADE_MS = 700;
 const HOLD_AFTER_MS = 2800;
 
@@ -37,6 +38,48 @@ const COLORS = {
 
 function clamp(n, a, b) {
   return Math.max(a, Math.min(b, n));
+}
+
+/** Deterministic RNG (mulberry32). */
+function mulberry32(seed) {
+  let a = seed >>> 0;
+  return function rand() {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Shared table-roll outcomes from seed (independent of physics faces). */
+export function forcedPartsFromSeed(entries, seed) {
+  const rng = mulberry32((seed >>> 0) ^ 0x91e10da9);
+  const parts = [];
+  let slots = 0;
+  for (const e of entries || []) {
+    const sides = Number(e.sides);
+    const cost = sides === 100 ? 2 : 1;
+    if (slots + cost > MAX_DICE) break;
+    slots += cost;
+    if (sides === 100) {
+      const tens = Math.floor(rng() * 10) * 10;
+      const units = Math.floor(rng() * 10);
+      parts.push(tens === 0 && units === 0 ? 100 : tens + units);
+    } else if (sides === 10) {
+      const v = Math.floor(rng() * 10);
+      parts.push(v === 0 ? 10 : v);
+    } else if (Number.isFinite(sides) && sides > 0) {
+      parts.push(1 + Math.floor(rng() * sides));
+    }
+  }
+  return parts;
+}
+
+export function formatDiceText(parts) {
+  if (!parts || !parts.length) return "";
+  const sum = parts.reduce((a, b) => a + b, 0);
+  return parts.join("+") + "=" + sum;
 }
 
 /** Opaque face texture for d6 only. */
@@ -447,6 +490,14 @@ function combineD100(tens, units) {
 }
 
 export class Dice3D {
+  static forcedPartsFromSeed(entries, seed) {
+    return forcedPartsFromSeed(entries, seed);
+  }
+
+  static formatText(parts) {
+    return formatDiceText(parts);
+  }
+
   constructor(opts) {
     this.canvas = opts.canvas;
     this.onSettled = opts.onSettled || (() => {});
@@ -539,6 +590,7 @@ export class Dice3D {
     this.fadeTimer = 0;
     this.fadeRaf = 0;
     this.rollId = 0;
+    this._forcedParts = null;
     this.clock = new THREE.Clock();
 
     this._onResize = () => this.resize();
@@ -599,19 +651,27 @@ export class Dice3D {
     if (!silent) this.onCleared();
   }
 
-  roll(entries) {
+  roll(entries, opts = {}) {
     const list = expandEntries(entries);
     if (!list.length) return false;
 
+    const seed =
+      opts && opts.seed != null && Number.isFinite(Number(opts.seed))
+        ? Number(opts.seed) >>> 0
+        : (Math.random() * 0x100000000) >>> 0;
+    const rand = mulberry32(seed ^ 0xa5a5a5a5);
+
     this.rollId += 1;
     const myId = this.rollId;
+    this._forcedParts = null;
+    this._seed = seed;
 
     this.clear({ silent: true });
     this.resize();
     this.running = true;
     this.settled = false;
-    this.settleSince = 0;
-    this.startedAt = performance.now();
+    this.settleSteps = 0;
+    this.simSteps = 0;
     this.opacity = 1;
     this.canvas.style.opacity = "1";
     this.clock.start();
@@ -622,7 +682,7 @@ export class Dice3D {
       const body = new Body({
         mass: 1.2,
         material: this.diceMat,
-        allowSleep: true,
+        allowSleep: false,
         sleepSpeedLimit: 0.25,
         sleepTimeLimit: 0.35,
       });
@@ -632,21 +692,21 @@ export class Dice3D {
 
       const col = (i - (n - 1) / 2) * 1.05;
       body.position.set(
-        col + (Math.random() - 0.5) * 0.35,
-        4.2 + Math.random() * 1.4 + i * 0.15,
-        2.8 + (Math.random() - 0.5) * 0.6
+        col + (rand() - 0.5) * 0.35,
+        4.2 + rand() * 1.4 + i * 0.15,
+        2.8 + (rand() - 0.5) * 0.6
       );
       body.velocity.set(
-        (Math.random() - 0.5) * 3.5 - col * 0.35,
-        -2 - Math.random() * 2,
-        -6.5 - Math.random() * 3.5
+        (rand() - 0.5) * 3.5 - col * 0.35,
+        -2 - rand() * 2,
+        -6.5 - rand() * 3.5
       );
       body.angularVelocity.set(
-        (Math.random() - 0.5) * 18,
-        (Math.random() - 0.5) * 18,
-        (Math.random() - 0.5) * 18
+        (rand() - 0.5) * 18,
+        (rand() - 0.5) * 18,
+        (rand() - 0.5) * 18
       );
-      body.quaternion.set(Math.random(), Math.random(), Math.random(), Math.random());
+      body.quaternion.set(rand(), rand(), rand(), rand());
       body.quaternion.normalize();
 
       this.world.addBody(body);
@@ -676,14 +736,15 @@ export class Dice3D {
       });
     });
 
-    const loop = (now) => {
+    const loop = () => {
       if (!this.running || myId !== this.rollId) return;
-      const dt = Math.min(this.clock.getDelta(), 1 / 30);
 
       if (!this.settled) {
-        this.world.step(1 / 60, dt, 4);
+        // Exactly one fixed step per frame so seed → same sim on every client.
+        this.world.step(1 / 60);
+        this.simSteps += 1;
         this._sync();
-        this._checkSettle(now, myId);
+        this._checkSettle(myId);
       } else {
         this._sync();
       }
@@ -691,7 +752,6 @@ export class Dice3D {
       this.renderer.render(this.scene, this.camera);
       this.raf = requestAnimationFrame(loop);
     };
-    this.clock.getDelta();
     this.raf = requestAnimationFrame(loop);
     return true;
   }
@@ -712,7 +772,7 @@ export class Dice3D {
     return this.dice.every((d) => {
       const v = d.body.velocity.length();
       const w = d.body.angularVelocity.length();
-      return d.body.sleepState === Body.SLEEPING || (v < SETTLE_SPEED && w < SETTLE_SPIN);
+      return v < SETTLE_SPEED && w < SETTLE_SPIN;
     });
   }
 
@@ -786,15 +846,15 @@ export class Dice3D {
     return parts;
   }
 
-  _checkSettle(now, myId) {
+  _checkSettle(myId) {
     if (this.settled || myId !== this.rollId) return;
     const quiet = this._allQuiet();
-    const timedOut = now - this.startedAt > MAX_ANIM_MS;
+    const timedOut = this.simSteps >= MAX_SIM_STEPS;
     if (quiet) {
-      if (!this.settleSince) this.settleSince = now;
-      if (now - this.settleSince < SETTLE_HOLD_MS && !timedOut) return;
+      this.settleSteps += 1;
+      if (this.settleSteps < SETTLE_HOLD_STEPS && !timedOut) return;
     } else {
-      this.settleSince = 0;
+      this.settleSteps = 0;
       if (!timedOut) return;
     }
     this._finishSettled(myId);
@@ -807,10 +867,11 @@ export class Dice3D {
     for (const d of this.dice) {
       d.body.velocity.setZero();
       d.body.angularVelocity.setZero();
-      d.body.sleep();
     }
 
+    // Always read the faces that are actually up — same seed ⇒ same physics ⇒ same result.
     const parts = this._collectResults();
+    this._forcedParts = null;
     const sum = parts.reduce((a, b) => a + b, 0);
     const text = parts.join("+") + "=" + sum;
     this.onSettled(text);

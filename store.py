@@ -2,7 +2,13 @@
 """Character and room persistence in PostgreSQL (scoped by user_id)."""
 from __future__ import annotations
 
+import json
 import re
+import time
+import uuid
+import urllib.error
+import urllib.parse
+import urllib.request
 from datetime import datetime
 from typing import Optional
 
@@ -327,6 +333,10 @@ def list_rooms(user_id: str) -> list:
 
 
 DEFAULT_GRID = {"mode": "square", "stroke": 3.5, "show": True}
+DEFAULT_MAP_IMAGE = ""
+DEFAULT_BOARD = {"width": 2048, "height": 1440}
+MAX_MAP_TOKENS = 200
+MAX_MAP_LAYERS = 40
 
 
 def _normalize_grid(raw) -> dict:
@@ -340,7 +350,33 @@ def _normalize_grid(raw) -> dict:
     show = data.get("show")
     if not isinstance(show, bool):
         show = True
-    return {"mode": mode, "stroke": stroke, "show": show}
+    try:
+        z = int(data.get("z", 999))
+    except (TypeError, ValueError):
+        z = 999
+    z = max(0, min(999, z))
+
+    def _coord(key, default, lo, hi):
+        try:
+            v = float(data.get(key, default))
+        except (TypeError, ValueError):
+            v = float(default)
+        return max(lo, min(hi, v))
+
+    x = _coord("x", 0, -5000, 20000)
+    y = _coord("y", 0, -5000, 20000)
+    w = _coord("w", 2048, 64, 20000)
+    h = _coord("h", 1440, 64, 20000)
+    return {
+        "mode": mode,
+        "stroke": stroke,
+        "show": show,
+        "z": z,
+        "x": x,
+        "y": y,
+        "w": w,
+        "h": h,
+    }
 
 
 def _normalize_view(raw) -> Optional[dict]:
@@ -358,10 +394,122 @@ def _normalize_view(raw) -> Optional[dict]:
     return {"x": x, "y": y, "zoom": zoom}
 
 
+def _normalize_image_url(url: str, *, allow_empty: bool = False) -> str:
+    raw = (url or "").strip().replace("\\", "/")
+    if not raw:
+        if allow_empty:
+            return ""
+        raise ValueError("Нужен путь к изображению")
+    if not raw.startswith("/"):
+        raw = "/" + raw
+    if not raw.startswith("/img/"):
+        raise ValueError("Изображение должно быть из /img/")
+    if ".." in raw or "//" in raw[1:]:
+        raise ValueError("Некорректный путь к изображению")
+    if len(raw) > 300:
+        raise ValueError("Слишком длинный путь")
+    return raw
+
+
+def _normalize_tokens(raw) -> list:
+    if not isinstance(raw, list):
+        return []
+    out = []
+    for item in raw[:MAX_MAP_TOKENS]:
+        if not isinstance(item, dict):
+            continue
+        try:
+            col = int(item.get("col", 0))
+            row = int(item.get("row", 0))
+            gw = int(item.get("gw", 1))
+            gh = int(item.get("gh", 1))
+        except (TypeError, ValueError):
+            continue
+        color = str(item.get("color") or "#c45c3e")[:32]
+        tid = str(item.get("id") or "").strip()[:40]
+        if not tid:
+            tid = f"t{len(out) + 1}"
+        gw = max(1, min(40, gw))
+        gh = max(1, min(40, gh))
+        col = max(0, min(500, col))
+        row = max(0, min(500, row))
+        out.append({"id": tid, "color": color, "col": col, "row": row, "gw": gw, "gh": gh})
+    return out
+
+
+def _normalize_layers(raw, *, legacy_url: str = "") -> list:
+    layers_in = raw if isinstance(raw, list) else []
+    out = []
+    for item in layers_in[:MAX_MAP_LAYERS]:
+        if not isinstance(item, dict):
+            continue
+        try:
+            url = _normalize_image_url(str(item.get("url") or ""), allow_empty=False)
+        except ValueError:
+            continue
+        try:
+            x = float(item.get("x", 0))
+            y = float(item.get("y", 0))
+            w = float(item.get("w", 0))
+            h = float(item.get("h", 0))
+            z = int(item.get("z", len(out)))
+        except (TypeError, ValueError):
+            continue
+        lid = str(item.get("id") or "").strip()[:40] or f"L{len(out) + 1}"
+        name = str(item.get("name") or "Изображение").strip()[:80] or "Изображение"
+        out.append({
+            "id": lid,
+            "url": url,
+            "x": max(-5000, min(20000, x)),
+            "y": max(-5000, min(20000, y)),
+            "w": max(0, min(20000, w)),
+            "h": max(0, min(20000, h)),
+            "z": max(0, min(999, z)),
+            "name": name,
+        })
+    if not out:
+        try:
+            legacy = _normalize_image_url(legacy_url, allow_empty=True)
+        except ValueError:
+            legacy = ""
+        if legacy:
+            out.append({
+                "id": "legacy",
+                "url": legacy,
+                "x": 0,
+                "y": 0,
+                "w": 0,
+                "h": 0,
+                "z": 0,
+                "name": "Фон",
+            })
+    out.sort(key=lambda L: (L["z"], L["id"]))
+    # Keep z gaps so the grid layer can sit between image layers.
+    return out
+
+
+def _map_row_public(row: dict, *, include_state: bool = True) -> dict:
+    layers = _normalize_layers(row.get("layers"), legacy_url=str(row.get("image_url") or ""))
+    thumb = layers[0]["url"] if layers else ""
+    data = {
+        "id": str(row["id"]),
+        "name": row["name"],
+        "imageUrl": thumb or str(row.get("image_url") or ""),
+        "sortOrder": int(row["sort_order"] or 0),
+    }
+    if include_state:
+        data["grid"] = _normalize_grid(row.get("grid"))
+        data["tokens"] = _normalize_tokens(row.get("tokens"))
+        data["layers"] = layers
+        data["board"] = dict(DEFAULT_BOARD)
+    return data
+
+
 def _room_by_membership(conn, user_id: str, slug: str):
     return conn.execute(
         """
-        SELECT r.id, r.slug, r.name, r.created_at, r.grid, r.user_id AS owner_id, m.role
+        SELECT r.id, r.slug, r.name, r.created_at, r.grid, r.active_map_id, r.media,
+               r.user_id AS owner_id, m.role, m.viewing_map_id
         FROM rooms r
         JOIN room_members m ON m.room_id = r.id
         WHERE m.user_id = %s AND r.slug = %s
@@ -372,6 +520,150 @@ def _room_by_membership(conn, user_id: str, slug: str):
     ).fetchone()
 
 
+def _list_map_presence(conn, room_id, *, fallback_map_id=None) -> list:
+    rows = conn.execute(
+        """
+        SELECT u.login, m.role, m.viewing_map_id
+        FROM room_members m
+        JOIN users u ON u.id = m.user_id
+        WHERE m.room_id = %s
+        ORDER BY
+          CASE m.role WHEN 'master' THEN 0 ELSE 1 END,
+          m.joined_at,
+          lower(u.login)
+        """,
+        (room_id,),
+    ).fetchall()
+    fb = str(fallback_map_id) if fallback_map_id else None
+    out = []
+    for m in rows:
+        mid = m["viewing_map_id"]
+        out.append({
+            "login": m["login"],
+            "role": m["role"],
+            "mapId": str(mid) if mid else fb,
+        })
+    return out
+
+
+def _set_member_viewing_map(conn, room_id, user_id, map_id) -> None:
+    conn.execute(
+        """
+        UPDATE room_members
+        SET viewing_map_id = %s
+        WHERE room_id = %s AND user_id = %s
+        """,
+        (map_id, room_id, user_id),
+    )
+
+
+def _resolve_map_row(maps: list, map_id, fallback) -> dict:
+    if map_id:
+        for m in maps:
+            if str(m["id"]) == str(map_id):
+                return m
+    return fallback
+
+
+def get_map_presence(user_id: str, slug: str) -> Optional[list]:
+    with db_pg.connect() as conn:
+        row = _room_by_membership(conn, user_id, slug)
+        if not row:
+            return None
+        maps, active = _ensure_room_maps(conn, row)
+        conn.commit()
+        return _list_map_presence(conn, row["id"], fallback_map_id=active["id"])
+
+
+def summon_players_to_map(user_id: str, slug: str, map_id: str) -> Optional[dict]:
+    """Master moves all players to map_id. Master view unchanged."""
+    with db_pg.connect() as conn:
+        row = _room_by_membership(conn, user_id, slug)
+        if not row or row["role"] != ROLE_MASTER:
+            return None
+        maps, active = _ensure_room_maps(conn, row)
+        target = next((m for m in maps if str(m["id"]) == str(map_id)), None)
+        if not target:
+            raise ValueError("Карта не найдена")
+        moved = conn.execute(
+            """
+            UPDATE room_members
+            SET viewing_map_id = %s
+            WHERE room_id = %s AND role = %s
+            RETURNING user_id
+            """,
+            (target["id"], row["id"], ROLE_PLAYER),
+        ).fetchall()
+        presence = _list_map_presence(conn, row["id"], fallback_map_id=active["id"])
+        logins = conn.execute(
+            """
+            SELECT u.login
+            FROM room_members m
+            JOIN users u ON u.id = m.user_id
+            WHERE m.room_id = %s AND m.role = %s
+            """,
+            (row["id"], ROLE_PLAYER),
+        ).fetchall()
+        conn.commit()
+    return {
+        "mapId": str(target["id"]),
+        "activeMap": _map_row_public(target, include_state=True),
+        "presence": presence,
+        "logins": [r["login"] for r in logins],
+        "moved": len(moved),
+    }
+
+
+def _ensure_room_maps(conn, room_row: dict) -> tuple[list, Optional[dict]]:
+    """Ensure room has ≥1 map and a valid active_map_id. Returns (maps, active_row)."""
+    room_id = room_row["id"]
+    maps = conn.execute(
+        """
+        SELECT id, name, image_url, sort_order, grid, tokens, layers, created_at
+        FROM room_maps
+        WHERE room_id = %s
+        ORDER BY sort_order, created_at
+        """,
+        (room_id,),
+    ).fetchall()
+    if not maps:
+        legacy_grid = _normalize_grid(room_row.get("grid"))
+        created = conn.execute(
+            """
+            INSERT INTO room_maps (room_id, name, image_url, sort_order, grid, tokens, layers)
+            VALUES (%s, %s, %s, 0, %s, %s, %s)
+            RETURNING id, name, image_url, sort_order, grid, tokens, layers, created_at
+            """,
+            (
+                room_id,
+                "Карта 1",
+                DEFAULT_MAP_IMAGE,
+                db_pg.jsonb(legacy_grid),
+                db_pg.jsonb([]),
+                db_pg.jsonb([]),
+            ),
+        ).fetchone()
+        conn.execute(
+            "UPDATE rooms SET active_map_id = %s WHERE id = %s",
+            (created["id"], room_id),
+        )
+        maps = [created]
+
+    active_id = room_row.get("active_map_id")
+    active = None
+    for m in maps:
+        if active_id and str(m["id"]) == str(active_id):
+            active = m
+            break
+    if active is None:
+        active = maps[0]
+        conn.execute(
+            "UPDATE rooms SET active_map_id = %s WHERE id = %s",
+            (active["id"], room_id),
+        )
+    return maps, active
+
+
 def get_member_role(user_id: str, slug: str) -> Optional[str]:
     with db_pg.connect() as conn:
         row = _room_by_membership(conn, user_id, slug)
@@ -379,11 +671,16 @@ def get_member_role(user_id: str, slug: str) -> Optional[str]:
 
 
 def get_room(user_id: str, slug: str) -> Optional[dict]:
-    """Room meta + shared grid + this account's camera + membership."""
+    """Room meta + this member's viewing map + camera + membership/presence."""
     with db_pg.connect() as conn:
         row = _room_by_membership(conn, user_id, slug)
         if not row:
             return None
+        maps, active = _ensure_room_maps(conn, row)
+        viewing = _resolve_map_row(maps, row.get("viewing_map_id"), active)
+        if not row.get("viewing_map_id") or str(row.get("viewing_map_id")) != str(viewing["id"]):
+            _set_member_viewing_map(conn, row["id"], user_id, viewing["id"])
+        conn.commit()
         view_row = conn.execute(
             """
             SELECT view FROM room_views
@@ -393,7 +690,7 @@ def get_room(user_id: str, slug: str) -> Optional[dict]:
         ).fetchone()
         members = conn.execute(
             """
-            SELECT u.login, m.role, m.joined_at
+            SELECT u.login, m.role, m.joined_at, m.viewing_map_id
             FROM room_members m
             JOIN users u ON u.id = m.user_id
             WHERE m.room_id = %s
@@ -404,14 +701,26 @@ def get_room(user_id: str, slug: str) -> Optional[dict]:
             """,
             (row["id"],),
         ).fetchall()
+        presence = _list_map_presence(conn, row["id"], fallback_map_id=active["id"])
+    viewing_pub = _map_row_public(viewing, include_state=True)
     meta = _meta_from_row(row)
-    meta["grid"] = _normalize_grid(row.get("grid"))
+    meta["grid"] = viewing_pub["grid"]
+    meta["tokens"] = viewing_pub["tokens"]
+    meta["layers"] = viewing_pub.get("layers") or []
+    meta["board"] = viewing_pub.get("board") or dict(DEFAULT_BOARD)
+    meta["activeMapId"] = viewing_pub["id"]
+    meta["activeMap"] = viewing_pub
+    meta["roomActiveMapId"] = str(active["id"])
+    meta["maps"] = [_map_row_public(m, include_state=False) for m in maps]
     meta["view"] = _normalize_view(view_row["view"]) if view_row else None
     meta["role"] = row["role"] if row["role"] in VALID_ROLES else ROLE_PLAYER
+    meta["presence"] = presence
+    meta["media"] = _normalize_media(row.get("media"))
     meta["members"] = [
         {
             "login": m["login"],
             "role": m["role"],
+            "mapId": str(m["viewing_map_id"]) if m["viewing_map_id"] else str(active["id"]),
             "joined": m["joined_at"].isoformat(timespec="seconds") if m["joined_at"] else None,
         }
         for m in members
@@ -429,7 +738,6 @@ def create_room(user_id: str, name: str) -> dict:
     with db_pg.connect() as conn:
         base = slug
         n = 2
-        # Prefer globally unique slug so /rooms/<slug> is unambiguous for members.
         while conn.execute("SELECT 1 FROM rooms WHERE slug=%s", (slug,)).fetchone():
             slug = f"{base}-{n}"
             n += 1
@@ -437,7 +745,7 @@ def create_room(user_id: str, name: str) -> dict:
             """
             INSERT INTO rooms (user_id, slug, name, grid)
             VALUES (%s, %s, %s, %s)
-            RETURNING id, slug, name, created_at, grid
+            RETURNING id, slug, name, created_at, grid, active_map_id
             """,
             (user_id, slug, name, db_pg.jsonb(DEFAULT_GRID)),
         ).fetchone()
@@ -448,12 +756,22 @@ def create_room(user_id: str, name: str) -> dict:
             """,
             (row["id"], user_id, ROLE_MASTER),
         )
+        maps, active = _ensure_room_maps(conn, row)
+        _set_member_viewing_map(conn, row["id"], user_id, active["id"])
         conn.commit()
+    active_pub = _map_row_public(active, include_state=True)
     meta = _meta_from_row(row)
-    meta["grid"] = _normalize_grid(row.get("grid"))
+    meta["grid"] = active_pub["grid"]
+    meta["tokens"] = active_pub["tokens"]
+    meta["layers"] = active_pub.get("layers") or []
+    meta["board"] = active_pub.get("board") or dict(DEFAULT_BOARD)
+    meta["activeMapId"] = active_pub["id"]
+    meta["activeMap"] = active_pub
+    meta["maps"] = [_map_row_public(m, include_state=False) for m in maps]
     meta["view"] = None
     meta["role"] = ROLE_MASTER
     meta["members"] = []
+    meta["presence"] = [{"login": "", "role": ROLE_MASTER, "mapId": active_pub["id"]}]
     return meta
 
 
@@ -469,24 +787,254 @@ def delete_room(user_id: str, slug: str) -> bool:
 
 
 def put_room_grid(user_id: str, slug: str, grid: dict) -> Optional[dict]:
-    """Shared grid — masters only."""
+    """Grid for the master's viewing map (or mapId) — masters only."""
     normalized = _normalize_grid(grid)
+    map_id = grid.get("mapId") or grid.get("map_id") if isinstance(grid, dict) else None
     with db_pg.connect() as conn:
         row = _room_by_membership(conn, user_id, slug)
         if not row or row["role"] != ROLE_MASTER:
             return None
+        maps, active = _ensure_room_maps(conn, row)
+        target = _resolve_map_row(maps, map_id or row.get("viewing_map_id"), active)
         updated = conn.execute(
             """
-            UPDATE rooms SET grid = %s
+            UPDATE room_maps SET grid = %s
             WHERE id = %s
-            RETURNING grid
+            RETURNING id, grid
             """,
-            (db_pg.jsonb(normalized), row["id"]),
+            (db_pg.jsonb(normalized), target["id"]),
+        ).fetchone()
+        # Keep legacy rooms.grid in sync when editing the room default map.
+        if str(active["id"]) == str(target["id"]):
+            conn.execute(
+                "UPDATE rooms SET grid = %s WHERE id = %s",
+                (db_pg.jsonb(normalized), row["id"]),
+            )
+        conn.commit()
+    if not updated:
+        return None
+    out = _normalize_grid(updated["grid"])
+    out["mapId"] = str(updated["id"])
+    return out
+
+
+def put_room_tokens(user_id: str, slug: str, tokens, map_id: Optional[str] = None) -> Optional[dict]:
+    """Persist tokens for a map (default: member viewing map). Any member."""
+    normalized = _normalize_tokens(tokens)
+    with db_pg.connect() as conn:
+        row = _room_by_membership(conn, user_id, slug)
+        if not row:
+            return None
+        maps, active = _ensure_room_maps(conn, row)
+        target = _resolve_map_row(maps, map_id or row.get("viewing_map_id"), active)
+        if map_id and str(target["id"]) != str(map_id):
+            raise ValueError("Карта не найдена")
+        updated = conn.execute(
+            """
+            UPDATE room_maps SET tokens = %s
+            WHERE id = %s
+            RETURNING id, name, image_url, sort_order, grid, tokens, layers, created_at
+            """,
+            (db_pg.jsonb(normalized), target["id"]),
         ).fetchone()
         conn.commit()
     if not updated:
         return None
-    return _normalize_grid(updated["grid"])
+    return _map_row_public(updated, include_state=True)
+
+
+def put_room_layers(user_id: str, slug: str, layers, map_id: Optional[str] = None) -> Optional[dict]:
+    """Persist image layers for a map — masters only."""
+    normalized = _normalize_layers(layers)
+    thumb = normalized[0]["url"] if normalized else ""
+    with db_pg.connect() as conn:
+        row = _room_by_membership(conn, user_id, slug)
+        if not row or row["role"] != ROLE_MASTER:
+            return None
+        maps, active = _ensure_room_maps(conn, row)
+        target = _resolve_map_row(maps, map_id or row.get("viewing_map_id"), active)
+        if map_id and str(target["id"]) != str(map_id):
+            raise ValueError("Карта не найдена")
+        updated = conn.execute(
+            """
+            UPDATE room_maps SET layers = %s, image_url = %s
+            WHERE id = %s
+            RETURNING id, name, image_url, sort_order, grid, tokens, layers, created_at
+            """,
+            (db_pg.jsonb(normalized), thumb, target["id"]),
+        ).fetchone()
+        conn.commit()
+    if not updated:
+        return None
+    return _map_row_public(updated, include_state=True)
+
+
+def create_room_map(user_id: str, slug: str, name: str = "") -> Optional[dict]:
+    """Add an empty map — masters only. Does not auto-switch."""
+    name = (name or "").strip() or "Карта"
+    if len(name) > 80:
+        raise ValueError("Слишком длинное имя карты")
+    with db_pg.connect() as conn:
+        row = _room_by_membership(conn, user_id, slug)
+        if not row or row["role"] != ROLE_MASTER:
+            return None
+        maps, _active = _ensure_room_maps(conn, row)
+        sort_order = (maps[-1]["sort_order"] if maps else -1) + 1
+        if name == "Карта":
+            name = f"Карта {len(maps) + 1}"
+        created = conn.execute(
+            """
+            INSERT INTO room_maps (room_id, name, image_url, sort_order, grid, tokens, layers)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            RETURNING id, name, image_url, sort_order, grid, tokens, layers, created_at
+            """,
+            (
+                row["id"],
+                name,
+                DEFAULT_MAP_IMAGE,
+                sort_order,
+                db_pg.jsonb(DEFAULT_GRID),
+                db_pg.jsonb([]),
+                db_pg.jsonb([]),
+            ),
+        ).fetchone()
+        conn.commit()
+    return _map_row_public(created, include_state=True)
+
+
+def rename_room_map(user_id: str, slug: str, map_id: str, name: str) -> Optional[dict]:
+    """Rename a map — masters only."""
+    name = (name or "").strip()
+    if not name:
+        raise ValueError("Нужно имя карты")
+    if len(name) > 80:
+        raise ValueError("Слишком длинное имя карты")
+    with db_pg.connect() as conn:
+        row = _room_by_membership(conn, user_id, slug)
+        if not row or row["role"] != ROLE_MASTER:
+            return None
+        maps, _ = _ensure_room_maps(conn, row)
+        target = next((m for m in maps if str(m["id"]) == str(map_id)), None)
+        if not target:
+            raise ValueError("Карта не найдена")
+        updated = conn.execute(
+            """
+            UPDATE room_maps SET name = %s
+            WHERE id = %s
+            RETURNING id, name, image_url, sort_order, grid, tokens, layers, created_at
+            """,
+            (name, target["id"]),
+        ).fetchone()
+        conn.commit()
+    if not updated:
+        return None
+    return _map_row_public(updated, include_state=True)
+
+
+def set_active_map(user_id: str, slug: str, map_id: str) -> Optional[dict]:
+    """Switch master's own viewing map (+ room default). Does not move players."""
+    with db_pg.connect() as conn:
+        row = _room_by_membership(conn, user_id, slug)
+        if not row or row["role"] != ROLE_MASTER:
+            return None
+        maps, _ = _ensure_room_maps(conn, row)
+        target = next((m for m in maps if str(m["id"]) == str(map_id)), None)
+        if not target:
+            raise ValueError("Карта не найдена")
+        conn.execute(
+            "UPDATE rooms SET active_map_id = %s, grid = %s WHERE id = %s",
+            (target["id"], db_pg.jsonb(_normalize_grid(target.get("grid"))), row["id"]),
+        )
+        _set_member_viewing_map(conn, row["id"], user_id, target["id"])
+        presence = _list_map_presence(conn, row["id"], fallback_map_id=target["id"])
+        conn.commit()
+        fresh = conn.execute(
+            """
+            SELECT id, name, image_url, sort_order, grid, tokens, layers, created_at
+            FROM room_maps WHERE id = %s
+            """,
+            (target["id"],),
+        ).fetchone()
+    return {
+        "activeMapId": str(fresh["id"]),
+        "activeMap": _map_row_public(fresh, include_state=True),
+        "maps": [_map_row_public(m, include_state=False) for m in maps],
+        "grid": _normalize_grid(fresh.get("grid")),
+        "tokens": _normalize_tokens(fresh.get("tokens")),
+        "layers": _normalize_layers(fresh.get("layers"), legacy_url=str(fresh.get("image_url") or "")),
+        "presence": presence,
+    }
+
+
+def delete_room_map(user_id: str, slug: str, map_id: str) -> Optional[dict]:
+    """Delete a map — masters only. Keeps at least one map."""
+    with db_pg.connect() as conn:
+        row = _room_by_membership(conn, user_id, slug)
+        if not row or row["role"] != ROLE_MASTER:
+            return None
+        maps, active = _ensure_room_maps(conn, row)
+        if len(maps) <= 1:
+            raise ValueError("Нельзя удалить единственную карту")
+        target = next((m for m in maps if str(m["id"]) == str(map_id)), None)
+        if not target:
+            raise ValueError("Карта не найдена")
+        was_active = str(active["id"]) == str(target["id"])
+        # Who was viewing the deleted map (before FK nulls / delete).
+        displaced = conn.execute(
+            """
+            SELECT u.login, m.role
+            FROM room_members m
+            JOIN users u ON u.id = m.user_id
+            WHERE m.room_id = %s AND m.viewing_map_id = %s
+            """,
+            (row["id"], target["id"]),
+        ).fetchall()
+        conn.execute("UPDATE rooms SET active_map_id = NULL WHERE id = %s", (row["id"],))
+        conn.execute(
+            "UPDATE room_members SET viewing_map_id = NULL WHERE room_id = %s AND viewing_map_id = %s",
+            (row["id"], target["id"]),
+        )
+        conn.execute("DELETE FROM room_maps WHERE id = %s", (target["id"],))
+        remaining = conn.execute(
+            """
+            SELECT id, name, image_url, sort_order, grid, tokens, layers, created_at
+            FROM room_maps WHERE room_id = %s
+            ORDER BY sort_order, created_at
+            """,
+            (row["id"],),
+        ).fetchall()
+        new_active = remaining[0]
+        if not was_active:
+            new_active = next(
+                (m for m in remaining if str(m["id"]) == str(active["id"])),
+                remaining[0],
+            )
+        conn.execute(
+            "UPDATE rooms SET active_map_id = %s, grid = %s WHERE id = %s",
+            (new_active["id"], db_pg.jsonb(_normalize_grid(new_active.get("grid"))), row["id"]),
+        )
+        # Reassign anyone whose viewing map was cleared.
+        conn.execute(
+            """
+            UPDATE room_members
+            SET viewing_map_id = %s
+            WHERE room_id = %s AND viewing_map_id IS NULL
+            """,
+            (new_active["id"], row["id"]),
+        )
+        presence = _list_map_presence(conn, row["id"], fallback_map_id=new_active["id"])
+        conn.commit()
+    return {
+        "activeMapId": str(new_active["id"]),
+        "activeMap": _map_row_public(new_active, include_state=True),
+        "maps": [_map_row_public(m, include_state=False) for m in remaining],
+        "grid": _normalize_grid(new_active.get("grid")),
+        "tokens": _normalize_tokens(new_active.get("tokens")),
+        "layers": _normalize_layers(new_active.get("layers"), legacy_url=str(new_active.get("image_url") or "")),
+        "switched": was_active,
+        "presence": presence,
+        "displacedLogins": [d["login"] for d in displaced],
+    }
 
 
 def put_room_view(user_id: str, slug: str, view: dict) -> Optional[dict]:
@@ -624,12 +1172,346 @@ def accept_invite(user_id: str, token: str) -> dict:
             # Already a member — just open the room, keep existing role.
             conn.commit()
             return {"slug": inv["slug"], "name": inv["name"], "role": existing["role"], "already": True}
+        room_row = conn.execute(
+            "SELECT id, active_map_id FROM rooms WHERE id = %s",
+            (inv["room_id"],),
+        ).fetchone()
         conn.execute(
             """
-            INSERT INTO room_members (room_id, user_id, role)
-            VALUES (%s, %s, %s)
+            INSERT INTO room_members (room_id, user_id, role, viewing_map_id)
+            VALUES (%s, %s, %s, %s)
             """,
-            (inv["room_id"], user_id, role),
+            (inv["room_id"], user_id, role, room_row["active_map_id"] if room_row else None),
         )
         conn.commit()
     return {"slug": inv["slug"], "name": inv["name"], "role": role, "already": False}
+
+
+# --- Room media (YouTube playlist / synced playback) ---
+
+DEFAULT_MEDIA = {
+    "controlMode": "master",
+    "playlist": [],
+    "currentId": None,
+    "status": "stopped",
+    "position": 0.0,
+    "updatedAt": 0.0,
+    "revision": 0,
+}
+MAX_MEDIA_PLAYLIST = 80
+YT_VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{11}$")
+
+
+def _normalize_media(raw) -> dict:
+    data = raw if isinstance(raw, dict) else {}
+    mode = data.get("controlMode")
+    if mode not in ("master", "everyone"):
+        mode = "master"
+    status = data.get("status")
+    if status not in ("playing", "paused", "stopped"):
+        status = "stopped"
+    playlist = []
+    seen = set()
+    for item in data.get("playlist") or []:
+        if not isinstance(item, dict):
+            continue
+        vid = str(item.get("videoId") or "").strip()
+        if not YT_VIDEO_ID_RE.fullmatch(vid):
+            continue
+        tid = str(item.get("id") or "").strip() or str(uuid.uuid4())
+        if tid in seen:
+            continue
+        seen.add(tid)
+        title = " ".join(str(item.get("title") or vid).split())[:200] or vid
+        added_by = str(item.get("addedBy") or "")[:64]
+        playlist.append({
+            "id": tid[:80],
+            "videoId": vid,
+            "title": title,
+            "addedBy": added_by,
+        })
+        if len(playlist) >= MAX_MEDIA_PLAYLIST:
+            break
+    current_id = data.get("currentId")
+    current_id = str(current_id) if current_id else None
+    if current_id and not any(p["id"] == current_id for p in playlist):
+        current_id = playlist[0]["id"] if playlist else None
+    try:
+        position = float(data.get("position", 0) or 0)
+    except (TypeError, ValueError):
+        position = 0.0
+    position = max(0.0, min(position, 12 * 3600))
+    try:
+        updated_at = float(data.get("updatedAt", 0) or 0)
+    except (TypeError, ValueError):
+        updated_at = 0.0
+    try:
+        revision = int(data.get("revision", 0) or 0)
+    except (TypeError, ValueError):
+        revision = 0
+    revision = max(0, revision)
+    if status == "stopped":
+        position = 0.0
+    return {
+        "controlMode": mode,
+        "playlist": playlist,
+        "currentId": current_id,
+        "status": status,
+        "position": position,
+        "updatedAt": updated_at,
+        "revision": revision,
+    }
+
+
+def parse_youtube_video_id(url_or_id: str) -> str:
+    raw = (url_or_id or "").strip()
+    if not raw:
+        raise ValueError("Вставь ссылку на YouTube")
+    if YT_VIDEO_ID_RE.fullmatch(raw):
+        return raw
+    if "://" not in raw:
+        raw = "https://" + raw
+    try:
+        parsed = urllib.parse.urlparse(raw)
+    except ValueError as e:
+        raise ValueError("Некорректная ссылка") from e
+    host = (parsed.hostname or "").lower()
+    path = parsed.path or ""
+    qs = urllib.parse.parse_qs(parsed.query or "")
+
+    if host in ("youtu.be", "www.youtu.be"):
+        cand = path.strip("/").split("/")[0]
+        if YT_VIDEO_ID_RE.fullmatch(cand):
+            return cand
+    if "youtube.com" in host or "youtube-nocookie.com" in host:
+        if "v" in qs and qs["v"]:
+            cand = qs["v"][0]
+            if YT_VIDEO_ID_RE.fullmatch(cand):
+                return cand
+        parts = [p for p in path.split("/") if p]
+        if len(parts) >= 2 and parts[0] in ("embed", "shorts", "live", "v"):
+            cand = parts[1]
+            if YT_VIDEO_ID_RE.fullmatch(cand):
+                return cand
+        if len(parts) >= 1 and YT_VIDEO_ID_RE.fullmatch(parts[-1]):
+            return parts[-1]
+    raise ValueError("Не удалось распознать YouTube-ссылку")
+
+
+def fetch_youtube_title(video_id: str) -> str:
+    watch = "https://www.youtube.com/watch?v=" + video_id
+    endpoints = [
+        "https://www.youtube.com/oembed?format=json&url=" + urllib.parse.quote(watch, safe=""),
+        "https://noembed.com/embed?url=" + urllib.parse.quote(watch, safe=""),
+    ]
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) "
+            "Chrome/122.0.0.0 Safari/537.36"
+        ),
+        "Accept": "application/json",
+    }
+    for url in endpoints:
+        try:
+            req = urllib.request.Request(url, headers=headers)
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                payload = json.loads(resp.read().decode("utf-8", errors="replace"))
+            title = " ".join(str(payload.get("title") or "").split())
+            if title:
+                return title[:200]
+        except (urllib.error.URLError, urllib.error.HTTPError, TimeoutError, json.JSONDecodeError, ValueError, OSError):
+            continue
+    return video_id
+
+
+def get_room_media(user_id: str, slug: str) -> Optional[dict]:
+    with db_pg.connect() as conn:
+        row = _room_by_membership(conn, user_id, slug)
+        if not row:
+            return None
+        return _normalize_media(row.get("media"))
+
+
+def _media_index(playlist: list, track_id: Optional[str]) -> int:
+    if not track_id:
+        return -1
+    for i, item in enumerate(playlist):
+        if item["id"] == track_id:
+            return i
+    return -1
+
+
+def _media_wall_position(media: dict) -> float:
+    try:
+        base = float(media.get("position") or 0)
+    except (TypeError, ValueError):
+        base = 0.0
+    if media.get("status") != "playing":
+        return max(0.0, base)
+    try:
+        updated = float(media.get("updatedAt") or 0)
+    except (TypeError, ValueError):
+        updated = 0.0
+    if not updated:
+        return max(0.0, base)
+    return max(0.0, base + (time.time() - updated))
+
+
+_MEDIA_UNSET = object()
+
+
+def _bump_media(media: dict, *, status=None, position=None, current_id=_MEDIA_UNSET) -> dict:
+    out = dict(media)
+    # Keep the playback clock continuous when we only touch playlist/meta.
+    if position is None and out.get("status") == "playing" and (status is None or status == "playing"):
+        out["position"] = _media_wall_position(out)
+    if status is not None:
+        out["status"] = status
+    if position is not None:
+        out["position"] = max(0.0, float(position))
+    if current_id is not _MEDIA_UNSET:
+        out["currentId"] = current_id
+    if out["status"] == "stopped":
+        out["position"] = 0.0
+    out["updatedAt"] = time.time()
+    out["revision"] = int(out.get("revision") or 0) + 1
+    return _normalize_media(out)
+
+
+def apply_media_action(user_id: str, slug: str, login: str, action: str, body: Optional[dict] = None) -> dict:
+    """Apply a media control action. Raises ValueError / PermissionError."""
+    body = body if isinstance(body, dict) else {}
+    action = str(action or "").strip()
+    with db_pg.connect() as conn:
+        row = _room_by_membership(conn, user_id, slug)
+        if not row:
+            raise PermissionError("forbidden")
+        media = _normalize_media(row.get("media"))
+        role = row["role"] if row["role"] in VALID_ROLES else ROLE_PLAYER
+
+        if action == "setControlMode":
+            if role != ROLE_MASTER:
+                raise PermissionError("Только мастер может менять режим управления")
+            mode = str(body.get("controlMode") or body.get("mode") or "").strip()
+            if mode not in ("master", "everyone"):
+                raise ValueError("controlMode: master или everyone")
+            media = _bump_media({**media, "controlMode": mode})
+        else:
+            if media["controlMode"] == "master" and role != ROLE_MASTER:
+                raise PermissionError("Управление плеером только у мастера")
+            playlist = list(media["playlist"])
+            current_id = media["currentId"]
+            idx = _media_index(playlist, current_id)
+
+            if action == "add":
+                video_id = parse_youtube_video_id(str(body.get("url") or body.get("videoId") or ""))
+                if len(playlist) >= MAX_MEDIA_PLAYLIST:
+                    raise ValueError(f"Плейлист полон (макс. {MAX_MEDIA_PLAYLIST})")
+                title = fetch_youtube_title(video_id)
+                track = {
+                    "id": str(uuid.uuid4()),
+                    "videoId": video_id,
+                    "title": title,
+                    "addedBy": str(login or "")[:64],
+                }
+                playlist.append(track)
+                media = {**media, "playlist": playlist}
+                if not current_id:
+                    media = _bump_media(media, current_id=track["id"], status="paused", position=0.0)
+                else:
+                    media = _bump_media(media)
+            elif action == "remove":
+                tid = str(body.get("id") or "").strip()
+                if not tid:
+                    raise ValueError("Нужен id трека")
+                playlist = [p for p in playlist if p["id"] != tid]
+                media = {**media, "playlist": playlist}
+                if current_id == tid:
+                    new_cur = playlist[min(max(idx, 0), len(playlist) - 1)]["id"] if playlist else None
+                    media = _bump_media(
+                        media,
+                        current_id=new_cur,
+                        status="paused" if new_cur else "stopped",
+                        position=0.0,
+                    )
+                else:
+                    media = _bump_media(media)
+            elif action == "move":
+                tid = str(body.get("id") or "").strip()
+                try:
+                    to_index = int(body.get("toIndex"))
+                except (TypeError, ValueError) as e:
+                    raise ValueError("Нужен toIndex") from e
+                from_i = _media_index(playlist, tid)
+                if from_i < 0:
+                    raise ValueError("Трек не найден")
+                to_index = max(0, min(to_index, len(playlist) - 1))
+                item = playlist.pop(from_i)
+                playlist.insert(to_index, item)
+                media = _bump_media({**media, "playlist": playlist})
+            elif action == "select":
+                tid = str(body.get("id") or "").strip()
+                if _media_index(playlist, tid) < 0:
+                    raise ValueError("Трек не найден")
+                play = bool(body.get("play", True))
+                media = _bump_media(
+                    media,
+                    current_id=tid,
+                    status="playing" if play else "paused",
+                    position=0.0,
+                )
+            elif action == "play":
+                if not playlist:
+                    raise ValueError("Плейлист пуст")
+                if not current_id:
+                    current_id = playlist[0]["id"]
+                pos = body.get("position", media["position"])
+                try:
+                    pos = float(pos)
+                except (TypeError, ValueError):
+                    pos = media["position"]
+                media = _bump_media(media, current_id=current_id, status="playing", position=pos)
+            elif action == "pause":
+                pos = body.get("position", media["position"])
+                try:
+                    pos = float(pos)
+                except (TypeError, ValueError):
+                    pos = media["position"]
+                media = _bump_media(media, status="paused", position=pos)
+            elif action == "stop":
+                media = _bump_media(media, status="stopped", position=0.0)
+            elif action == "seek":
+                try:
+                    pos = float(body.get("position"))
+                except (TypeError, ValueError) as e:
+                    raise ValueError("Нужна position") from e
+                st = media["status"] if media["status"] != "stopped" else "paused"
+                media = _bump_media(media, status=st, position=pos)
+            elif action == "next":
+                if not playlist:
+                    raise ValueError("Плейлист пуст")
+                if idx < 0:
+                    nxt = playlist[0]
+                else:
+                    nxt = playlist[(idx + 1) % len(playlist)]
+                media = _bump_media(media, current_id=nxt["id"], status="playing", position=0.0)
+            elif action == "prev":
+                if not playlist:
+                    raise ValueError("Плейлист пуст")
+                if idx < 0:
+                    nxt = playlist[0]
+                else:
+                    nxt = playlist[(idx - 1) % len(playlist)]
+                media = _bump_media(media, current_id=nxt["id"], status="playing", position=0.0)
+            else:
+                raise ValueError("Неизвестное действие")
+
+        media = _normalize_media(media)
+        conn.execute(
+            "UPDATE rooms SET media = %s WHERE id = %s",
+            (db_pg.jsonb(media), row["id"]),
+        )
+        conn.commit()
+        return media
+

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import queue
 import sqlite3
 import urllib.parse
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -12,6 +13,7 @@ from pathlib import Path
 import auth
 import db_pg
 import migrate_files
+import room_events
 import store
 
 ROOT = Path(__file__).resolve().parent
@@ -431,7 +433,139 @@ class Handler(SimpleHTTPRequestHandler):
             if invites is None:
                 return self._json({"error": "forbidden"}, 403)
             return self._json({"invites": invites})
+        if parts[1] == "events":
+            return self._api_room_events(slug)
         return self._json({"error": "not found"}, 404)
+
+    def _api_room_events(self, slug):
+        """SSE stream of room events (table dice, …)."""
+        user = self._require_user()
+        if not user:
+            return
+        if not store.is_safe_slug(slug):
+            return self._json({"error": "bad slug"}, 400)
+        if not store.get_member_role(user["id"], slug):
+            return self._json({"error": "forbidden"}, 403)
+
+        self.send_response(200)
+        self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+        self.send_header("Cache-Control", "no-cache, no-transform")
+        self.send_header("Connection", "keep-alive")
+        self.send_header("X-Accel-Buffering", "no")
+        self.end_headers()
+
+        q = room_events.subscribe(slug)
+        try:
+            hello = json.dumps({"type": "hello", "login": user["login"]}, ensure_ascii=False)
+            self.wfile.write(f"data: {hello}\n\n".encode("utf-8"))
+            self.wfile.flush()
+            history = room_events.get_chat_history(slug)
+            if history:
+                hist = json.dumps(
+                    {"type": "chat-history", "messages": history},
+                    ensure_ascii=False,
+                )
+                self.wfile.write(f"data: {hist}\n\n".encode("utf-8"))
+                self.wfile.flush()
+            media = store.get_room_media(user["id"], slug)
+            if media is not None:
+                media_ev = json.dumps({"type": "media", "media": media}, ensure_ascii=False)
+                self.wfile.write(f"data: {media_ev}\n\n".encode("utf-8"))
+                self.wfile.flush()
+            while True:
+                try:
+                    ev = q.get(timeout=20)
+                except queue.Empty:
+                    try:
+                        self.wfile.write(b": ping\n\n")
+                        self.wfile.flush()
+                    except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                        break
+                    continue
+                try:
+                    payload = json.dumps(ev, ensure_ascii=False)
+                    self.wfile.write(f"data: {payload}\n\n".encode("utf-8"))
+                    self.wfile.flush()
+                except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                    break
+        finally:
+            room_events.unsubscribe(slug, q)
+
+    def _api_room_dice(self, slug):
+        user = self._require_user()
+        if not user:
+            return
+        if not store.is_safe_slug(slug):
+            return self._json({"error": "bad slug"}, 400)
+        if not store.get_member_role(user["id"], slug):
+            return self._json({"error": "forbidden"}, 403)
+        body = self._read_json_body() or {}
+        try:
+            entries = room_events.normalize_dice_entries(body.get("entries"))
+            seed = int(body.get("seed"))
+            roll_id = str(body.get("id") or "").strip()
+            if not roll_id or len(roll_id) > 80:
+                raise ValueError("Нужен id броска")
+        except (TypeError, ValueError) as e:
+            return self._json({"error": str(e)}, 400)
+        event = room_events.build_dice_event(
+            login=user["login"],
+            entries=entries,
+            seed=seed,
+            roll_id=roll_id,
+        )
+        room_events.publish(slug, event)
+        return self._json({"ok": True, "event": event})
+
+    def _api_room_chat(self, slug):
+        user = self._require_user()
+        if not user:
+            return
+        if not store.is_safe_slug(slug):
+            return self._json({"error": "bad slug"}, 400)
+        if not store.get_member_role(user["id"], slug):
+            return self._json({"error": "forbidden"}, 403)
+        body = self._read_json_body() or {}
+        kind = str(body.get("kind") or "text")
+        try:
+            msg = room_events.build_chat_message(
+                login=user["login"],
+                text=str(body.get("text") or ""),
+                kind=kind,
+                roll_id=str(body.get("rollId") or body.get("roll_id") or "") or None,
+            )
+        except ValueError as e:
+            return self._json({"error": str(e)}, 400)
+        stored = room_events.post_chat_message(slug, msg)
+        return self._json({"ok": True, "message": stored})
+
+    def _api_room_media(self, slug):
+        user = self._require_user()
+        if not user:
+            return
+        if not store.is_safe_slug(slug):
+            return self._json({"error": "bad slug"}, 400)
+        if not store.get_member_role(user["id"], slug):
+            return self._json({"error": "forbidden"}, 403)
+        body = self._read_json_body() or {}
+        action = str(body.get("action") or "").strip()
+        try:
+            media = store.apply_media_action(
+                user["id"],
+                slug,
+                user["login"],
+                action,
+                body,
+            )
+        except PermissionError as e:
+            return self._json({"error": str(e) or "forbidden"}, 403)
+        except ValueError as e:
+            return self._json({"error": str(e)}, 400)
+        except Exception as e:
+            print(f"media action failed: {e}", flush=True)
+            return self._json({"error": "Ошибка сервера при обновлении плеера"}, 500)
+        room_events.publish(slug, {"type": "media", "media": media, "by": user["login"]})
+        return self._json({"ok": True, "media": media})
 
     def _api_get_invite(self, path):
         rest = path[len("/api/invites/"):]
@@ -461,7 +595,51 @@ class Handler(SimpleHTTPRequestHandler):
             grid = store.put_room_grid(user["id"], slug, body)
             if grid is None:
                 return self._json({"error": "forbidden"}, 403)
+            room_events.publish(
+                slug,
+                {
+                    "type": "map-grid",
+                    "grid": grid,
+                    "mapId": grid.get("mapId"),
+                    "by": user["login"],
+                },
+            )
             return self._json({"ok": True, "grid": grid})
+        if kind == "tokens":
+            try:
+                updated = store.put_room_tokens(
+                    user["id"],
+                    slug,
+                    body.get("tokens"),
+                    map_id=body.get("mapId") or body.get("map_id"),
+                )
+            except ValueError as e:
+                return self._json({"error": str(e)}, 400)
+            if updated is None:
+                return self._json({"error": "forbidden"}, 403)
+            return self._json({"ok": True, "map": updated})
+        if kind == "layers":
+            try:
+                updated = store.put_room_layers(
+                    user["id"],
+                    slug,
+                    body.get("layers"),
+                    map_id=body.get("mapId") or body.get("map_id"),
+                )
+            except ValueError as e:
+                return self._json({"error": str(e)}, 400)
+            if updated is None:
+                return self._json({"error": "forbidden"}, 403)
+            room_events.publish(
+                slug,
+                {
+                    "type": "map-layers",
+                    "mapId": updated["id"],
+                    "layers": updated.get("layers") or [],
+                    "by": user["login"],
+                },
+            )
+            return self._json({"ok": True, "map": updated})
         if kind == "view":
             try:
                 view = store.put_room_view(user["id"], slug, body)
@@ -470,6 +648,66 @@ class Handler(SimpleHTTPRequestHandler):
             if view is None:
                 return self._json({"error": "not found"}, 404)
             return self._json({"ok": True, "view": view})
+        if kind == "maps":
+            # PUT /api/rooms/<slug>/maps → set active {mapId} OR rename {mapId, name}
+            if body.get("name") is not None and (body.get("mapId") or body.get("map_id")):
+                try:
+                    renamed = store.rename_room_map(
+                        user["id"],
+                        slug,
+                        str(body.get("mapId") or body.get("map_id") or ""),
+                        str(body.get("name") or ""),
+                    )
+                except ValueError as e:
+                    return self._json({"error": str(e)}, 400)
+                if renamed is None:
+                    return self._json({"error": "forbidden"}, 403)
+                room_events.publish(
+                    slug,
+                    {
+                        "type": "map-rename",
+                        "mapId": renamed["id"],
+                        "name": renamed["name"],
+                        "by": user["login"],
+                    },
+                )
+                return self._json({"ok": True, "map": renamed})
+            try:
+                if body.get("summonPlayers") or body.get("summon_players"):
+                    result = store.summon_players_to_map(
+                        user["id"], slug, str(body.get("mapId") or body.get("map_id") or "")
+                    )
+                    if result is None:
+                        return self._json({"error": "forbidden"}, 403)
+                    room_events.publish(
+                        slug,
+                        {
+                            "type": "map-goto",
+                            "mapId": result["mapId"],
+                            "activeMap": result["activeMap"],
+                            "presence": result["presence"],
+                            "logins": result["logins"],
+                            "by": user["login"],
+                        },
+                    )
+                    return self._json({"ok": True, **result})
+                result = store.set_active_map(
+                    user["id"], slug, str(body.get("mapId") or body.get("map_id") or "")
+                )
+            except ValueError as e:
+                return self._json({"error": str(e)}, 400)
+            if result is None:
+                return self._json({"error": "forbidden"}, 403)
+            room_events.publish(
+                slug,
+                {
+                    "type": "map-presence",
+                    "presence": result.get("presence") or [],
+                    "by": user["login"],
+                    "viewerMapId": result["activeMapId"],
+                },
+            )
+            return self._json({"ok": True, **result})
         return self._json({"error": "unknown target"}, 404)
 
     def _api_create_room(self):
@@ -522,6 +760,37 @@ class Handler(SimpleHTTPRequestHandler):
             if not ok:
                 return self._json({"error": "forbidden"}, 403)
             return self._json({"ok": True})
+        if len(parts) >= 2 and parts[1] == "maps":
+            if len(parts) < 3:
+                return self._json({"error": "bad path"}, 400)
+            try:
+                result = store.delete_room_map(user["id"], slug, parts[2])
+            except ValueError as e:
+                return self._json({"error": str(e)}, 400)
+            if result is None:
+                return self._json({"error": "forbidden"}, 403)
+            room_events.publish(
+                slug,
+                {
+                    "type": "map-presence",
+                    "presence": result.get("presence") or [],
+                    "by": user["login"],
+                },
+            )
+            displaced = result.get("displacedLogins") or []
+            if displaced:
+                room_events.publish(
+                    slug,
+                    {
+                        "type": "map-goto",
+                        "mapId": result["activeMapId"],
+                        "activeMap": result["activeMap"],
+                        "presence": result.get("presence") or [],
+                        "logins": displaced,
+                        "by": user["login"],
+                    },
+                )
+            return self._json({"ok": True, **result})
         if not store.delete_room(user["id"], slug):
             return self._json({"error": "forbidden"}, 403)
         return self._json({"ok": True})
@@ -598,6 +867,30 @@ class Handler(SimpleHTTPRequestHandler):
             return self._api_import_character()
         if parsed.path == "/api/rooms":
             return self._api_create_room()
+        # POST /api/rooms/<slug>/maps — create map
+        if parsed.path.startswith("/api/rooms/") and parsed.path.endswith("/maps"):
+            rest = parsed.path[len("/api/rooms/"):]
+            parts = [urllib.parse.unquote(seg) for seg in rest.split("/") if seg]
+            if len(parts) == 2 and parts[1] == "maps":
+                return self._api_create_room_map(parts[0])
+        # POST /api/rooms/<slug>/dice
+        if parsed.path.startswith("/api/rooms/") and parsed.path.endswith("/dice"):
+            rest = parsed.path[len("/api/rooms/"):]
+            parts = [urllib.parse.unquote(seg) for seg in rest.split("/") if seg]
+            if len(parts) == 2 and parts[1] == "dice":
+                return self._api_room_dice(parts[0])
+        # POST /api/rooms/<slug>/chat
+        if parsed.path.startswith("/api/rooms/") and parsed.path.endswith("/chat"):
+            rest = parsed.path[len("/api/rooms/"):]
+            parts = [urllib.parse.unquote(seg) for seg in rest.split("/") if seg]
+            if len(parts) == 2 and parts[1] == "chat":
+                return self._api_room_chat(parts[0])
+        # POST /api/rooms/<slug>/media
+        if parsed.path.startswith("/api/rooms/") and parsed.path.endswith("/media"):
+            rest = parsed.path[len("/api/rooms/"):]
+            parts = [urllib.parse.unquote(seg) for seg in rest.split("/") if seg]
+            if len(parts) == 2 and parts[1] == "media":
+                return self._api_room_media(parts[0])
         # POST /api/rooms/<slug>/invites
         if parsed.path.startswith("/api/rooms/") and parsed.path.endswith("/invites"):
             rest = parsed.path[len("/api/rooms/"):]
@@ -611,6 +904,25 @@ class Handler(SimpleHTTPRequestHandler):
             if len(parts) == 2 and parts[1] == "accept":
                 return self._api_accept_invite(parts[0])
         self.send_error(404, "Not Found")
+
+    def _api_create_room_map(self, slug):
+        user = self._require_user()
+        if not user:
+            return
+        if not store.is_safe_slug(slug):
+            return self._json({"error": "bad slug"}, 400)
+        body = self._read_json_body() or {}
+        try:
+            created = store.create_room_map(
+                user["id"],
+                slug,
+                str(body.get("name") or ""),
+            )
+        except ValueError as e:
+            return self._json({"error": str(e)}, 400)
+        if created is None:
+            return self._json({"error": "forbidden"}, 403)
+        return self._json({"ok": True, "map": created}, 201)
 
     def _safe_image_name(self, name: str) -> str:
         name = Path(name or "image.png").name
