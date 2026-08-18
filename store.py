@@ -24,7 +24,7 @@ _TRANSLIT = {
     "я": "ya",
 }
 
-RESERVED_TOP = {"api", "img", "data", "text", "characters", "rooms", "home", "static", "login", "invite", "invites", "join", "knowledge", "bestiary", "js"}
+RESERVED_TOP = {"api", "img", "data", "text", "characters", "rooms", "home", "static", "login", "invite", "invites", "join", "knowledge", "bestiary", "js", "editor", "homebrew"}
 
 
 def slugify(name: str) -> str:
@@ -303,6 +303,137 @@ def put_doc(user_id: str, slug: str, doc_type: str, data) -> None:
             """,
             (row["id"], doc_type, db_pg.jsonb(data)),
         )
+        conn.commit()
+
+
+def _homebrew_meta(row: dict) -> dict:
+    created = row.get("created_at")
+    updated = row.get("updated_at")
+    return {
+        "slug": row["slug"],
+        "name": row["name"],
+        "kind": row.get("kind") or "lore",
+        "created": created.isoformat(timespec="seconds") if isinstance(created, datetime) else (created or None),
+        "updated": updated.isoformat(timespec="seconds") if isinstance(updated, datetime) else (updated or None),
+    }
+
+
+def list_homebrew(user_id: str) -> list:
+    with db_pg.connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT slug, name, kind, created_at, updated_at
+            FROM homebrew_pages
+            WHERE user_id = %s
+            ORDER BY updated_at DESC, lower(name)
+            """,
+            (user_id,),
+        ).fetchall()
+    return [_homebrew_meta(r) for r in rows]
+
+
+def get_homebrew(user_id: str, slug: str) -> Optional[dict]:
+    with db_pg.connect() as conn:
+        row = conn.execute(
+            """
+            SELECT slug, name, kind, created_at, updated_at
+            FROM homebrew_pages
+            WHERE user_id = %s AND slug = %s
+            """,
+            (user_id, slug),
+        ).fetchone()
+    return _homebrew_meta(row) if row else None
+
+
+def create_homebrew(user_id: str, name: str, kind: str = "lore") -> dict:
+    name = (name or "").strip()
+    if not name:
+        raise ValueError("Нужно название страницы")
+    kind = (kind or "lore").strip() or "lore"
+    slug = slugify(name)
+    if not is_safe_slug(slug):
+        raise ValueError("Некорректное название")
+    with db_pg.connect() as conn:
+        base = slug
+        n = 2
+        while conn.execute(
+            "SELECT 1 FROM homebrew_pages WHERE user_id=%s AND slug=%s",
+            (user_id, slug),
+        ).fetchone():
+            slug = f"{base}-{n}"
+            n += 1
+        row = conn.execute(
+            """
+            INSERT INTO homebrew_pages (user_id, slug, name, kind)
+            VALUES (%s, %s, %s, %s)
+            RETURNING slug, name, kind, created_at, updated_at
+            """,
+            (user_id, slug, name, kind),
+        ).fetchone()
+        conn.commit()
+    return _homebrew_meta(row)
+
+
+def rename_homebrew(user_id: str, slug: str, name: str) -> Optional[dict]:
+    name = (name or "").strip()
+    if not name:
+        raise ValueError("Нужно название страницы")
+    with db_pg.connect() as conn:
+        row = conn.execute(
+            """
+            UPDATE homebrew_pages
+            SET name = %s, updated_at = now()
+            WHERE user_id = %s AND slug = %s
+            RETURNING slug, name, kind, created_at, updated_at
+            """,
+            (name, user_id, slug),
+        ).fetchone()
+        conn.commit()
+    return _homebrew_meta(row) if row else None
+
+
+def delete_homebrew(user_id: str, slug: str) -> bool:
+    with db_pg.connect() as conn:
+        cur = conn.execute(
+            "DELETE FROM homebrew_pages WHERE user_id=%s AND slug=%s",
+            (user_id, slug),
+        )
+        conn.commit()
+        return cur.rowcount > 0
+
+
+def get_homebrew_doc(user_id: str, slug: str):
+    with db_pg.connect() as conn:
+        row = conn.execute(
+            """
+            SELECT data
+            FROM homebrew_pages
+            WHERE user_id = %s AND slug = %s
+            """,
+            (user_id, slug),
+        ).fetchone()
+    if not row:
+        return None
+    data = row.get("data")
+    if not data or data == {}:
+        return None
+    return data
+
+
+def put_homebrew_doc(user_id: str, slug: str, data) -> None:
+    if not is_safe_slug(slug):
+        raise ValueError("bad slug")
+    with db_pg.connect() as conn:
+        cur = conn.execute(
+            """
+            UPDATE homebrew_pages
+            SET data = %s, updated_at = now()
+            WHERE user_id = %s AND slug = %s
+            """,
+            (db_pg.jsonb(data), user_id, slug),
+        )
+        if cur.rowcount == 0:
+            raise ValueError("not found")
         conn.commit()
 
 

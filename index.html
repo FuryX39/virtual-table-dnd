@@ -173,7 +173,13 @@
       <a class="tile" href="/knowledge">
         <span class="icon">📚</span>
         <h2>База знаний</h2>
-        <p>Справочники: заклинания, бестиарий, лор и другие материалы.</p>
+        <p>Справочники: заклинания и бестиарий.</p>
+      </a>
+      <a class="tile" href="/editor">
+        <span class="icon">✎</span>
+        <h2>Редактор</h2>
+        <p>Хоумбрю: отдельные страницы лора с тем же блочным редактором.</p>
+        <span class="count" id="editor-count"></span>
       </a>
     </div>
   </main>
@@ -187,7 +193,7 @@
         const res = await fetch(url, { cache: "no-store", credentials: "same-origin" });
         if (!res.ok) return;
         const data = await res.json();
-        const list = data.characters || data.rooms || [];
+        const list = data.characters || data.rooms || data.pages || [];
         const n = list.length;
         const plural = n % 10 === 1 && n % 100 !== 11 ? one
           : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? few
@@ -203,6 +209,7 @@
         window.DNDAuth.mountAccountBar(user, acct);
         count("/api/characters", document.getElementById("char-count"), "персонаж", "персонажа", "персонажей");
         count("/api/rooms", document.getElementById("room-count"), "комната", "комнаты", "комнат");
+        count("/api/homebrew", document.getElementById("editor-count"), "страница", "страницы", "страниц");
       } else {
         acct.innerHTML = '<a href="/login">Войти</a>';
       }

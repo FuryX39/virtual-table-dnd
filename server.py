@@ -39,7 +39,7 @@ DEFAULT_CHARACTER = "scarlax"  # only used for legacy /*.html redirects
 RESERVED_TOP = store.RESERVED_TOP
 # Top-level app pages (landing links here); each maps a clean path to an html file.
 TOP_PAGES = {"characters": "characters.html", "rooms": "rooms.html", "login": "login.html"}
-KNOWLEDGE_PAGES = {"spells": "spells.html", "bestiary": "bestiary.html", "lore": "lore.html"}
+KNOWLEDGE_PAGES = {"spells": "spells.html", "bestiary": "bestiary.html"}
 
 def load_dotenv(path: Path = ROOT / ".env") -> None:
     if not path.exists():
@@ -202,6 +202,15 @@ class Handler(SimpleHTTPRequestHandler):
         if path.startswith("/api/rooms/"):
             return self._api_get_room(path)
 
+        if path == "/api/homebrew":
+            user = self._require_user()
+            if not user:
+                return
+            return self._json({"pages": store.list_homebrew(user["id"])})
+
+        if path.startswith("/api/homebrew/"):
+            return self._api_get_homebrew(path)
+
         if path.startswith("/api/invites/"):
             return self._api_get_invite(path)
 
@@ -210,6 +219,24 @@ class Handler(SimpleHTTPRequestHandler):
             return self._redirect(f"/{DEFAULT_CHARACTER}/{LEGACY_PAGES[path]}")
 
         parts = [urllib.parse.unquote(seg) for seg in path.split("/") if seg]
+
+        # Editor hub + standalone homebrew lore pages.
+        if parts and parts[0] == "editor":
+            if not self._user():
+                return self._redirect("/login")
+            if len(parts) == 1:
+                return self._redirect("/editor/homebrew")
+            if len(parts) == 2 and parts[1] == "homebrew":
+                self.path = "/editor.html" + (("?" + parsed.query) if parsed.query else "")
+                return super().do_GET()
+            if (
+                len(parts) == 3
+                and parts[1] == "homebrew"
+                and self._is_slug_segment(parts[2])
+            ):
+                self.path = "/lore.html" + (("?" + parsed.query) if parsed.query else "")
+                return super().do_GET()
+            return self._redirect("/editor/homebrew")
 
         # Knowledge base — never treat "knowledge" as a character slug.
         if parts and parts[0] == "knowledge":
@@ -275,6 +302,8 @@ class Handler(SimpleHTTPRequestHandler):
             if len(parts) == 1:
                 return self._api_rename_character(parts[0])
             return self._api_put_doc(path)
+        if path.startswith("/api/homebrew/"):
+            return self._api_put_homebrew(path)
         if path.startswith("/api/rooms/"):
             return self._api_put_room(path)
         self.send_error(404, "Not Found")
@@ -284,6 +313,8 @@ class Handler(SimpleHTTPRequestHandler):
         path = parsed.path
         if path.startswith("/api/characters/"):
             return self._api_delete_character(path)
+        if path.startswith("/api/homebrew/"):
+            return self._api_delete_homebrew(path)
         if path.startswith("/api/rooms/"):
             return self._api_delete_room(path)
         self.send_error(404, "Not Found")
@@ -412,6 +443,88 @@ class Handler(SimpleHTTPRequestHandler):
         if not store.is_safe_slug(slug):
             return self._json({"error": "bad slug"}, 400)
         store.delete_character(user["id"], slug)
+        return self._json({"ok": True})
+
+    def _homebrew_path_parts(self, path):
+        rest = path[len("/api/homebrew/"):]
+        return [urllib.parse.unquote(seg) for seg in rest.split("/") if seg]
+
+    def _api_get_homebrew(self, path):
+        user = self._require_user()
+        if not user:
+            return
+        parts = self._homebrew_path_parts(path)
+        if not parts:
+            return self._json({"pages": store.list_homebrew(user["id"])})
+        slug = parts[0]
+        if not store.is_safe_slug(slug):
+            return self._json({"error": "bad slug"}, 400)
+        meta = store.get_homebrew(user["id"], slug)
+        if not meta:
+            return self._json({"error": "not found"}, 404)
+        if len(parts) == 1:
+            return self._json(meta)
+        if len(parts) == 2 and parts[1] == "lore":
+            data = store.get_homebrew_doc(user["id"], slug)
+            if data is None:
+                return self._json({"error": "not found"}, 404)
+            return self._json(data)
+        return self._json({"error": "not found"}, 404)
+
+    def _api_create_homebrew(self):
+        user = self._require_user()
+        if not user:
+            return
+        body = self._read_json_body() or {}
+        try:
+            meta = store.create_homebrew(user["id"], str(body.get("name") or ""))
+        except ValueError as e:
+            return self._json({"error": str(e)}, 400)
+        return self._json(meta, 201)
+
+    def _api_put_homebrew(self, path):
+        user = self._require_user()
+        if not user:
+            return
+        parts = self._homebrew_path_parts(path)
+        if not parts:
+            return self._json({"error": "bad path"}, 400)
+        slug = parts[0]
+        if not store.is_safe_slug(slug):
+            return self._json({"error": "bad slug"}, 400)
+        body = self._read_json_body()
+        if body is None:
+            return self._json({"error": "bad json"}, 400)
+        if len(parts) == 1:
+            try:
+                meta = store.rename_homebrew(user["id"], slug, str(body.get("name") or ""))
+            except ValueError as e:
+                return self._json({"error": str(e)}, 400)
+            if not meta:
+                return self._json({"error": "not found"}, 404)
+            return self._json(meta)
+        if len(parts) == 2 and parts[1] == "lore":
+            try:
+                store.put_homebrew_doc(user["id"], slug, body)
+            except ValueError as e:
+                return self._json({"error": str(e)}, 400)
+            except Exception as e:  # noqa: BLE001
+                print(f"put_homebrew_doc failed: {e}", flush=True)
+                return self._json({"error": "save failed", "detail": str(e)}, 500)
+            return self._json({"ok": True})
+        return self._json({"error": "not found"}, 404)
+
+    def _api_delete_homebrew(self, path):
+        user = self._require_user()
+        if not user:
+            return
+        parts = self._homebrew_path_parts(path)
+        if not parts:
+            return self._json({"error": "bad path"}, 400)
+        slug = parts[0]
+        if not store.is_safe_slug(slug):
+            return self._json({"error": "bad slug"}, 400)
+        store.delete_homebrew(user["id"], slug)
         return self._json({"ok": True})
 
     def _api_get_room(self, path):
@@ -867,6 +980,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._api_import_character()
         if parsed.path == "/api/rooms":
             return self._api_create_room()
+        if parsed.path == "/api/homebrew":
+            return self._api_create_homebrew()
         # POST /api/rooms/<slug>/maps — create map
         if parsed.path.startswith("/api/rooms/") and parsed.path.endswith("/maps"):
             rest = parsed.path[len("/api/rooms/"):]

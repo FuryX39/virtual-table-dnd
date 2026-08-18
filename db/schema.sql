@@ -168,6 +168,21 @@ ALTER TABLE rooms ADD COLUMN IF NOT EXISTS grid JSONB NOT NULL DEFAULT '{"mode":
 -- Shared YouTube playlist / playback state for the room table.
 ALTER TABLE rooms ADD COLUMN IF NOT EXISTS media JSONB NOT NULL DEFAULT '{}'::jsonb;
 
+-- Standalone homebrew lore pages (editor hub), not tied to a character.
+CREATE TABLE IF NOT EXISTS homebrew_pages (
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  slug       TEXT NOT NULL,
+  name       TEXT NOT NULL,
+  kind       TEXT NOT NULL DEFAULT 'lore',
+  data       JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (user_id, slug)
+);
+
+CREATE INDEX IF NOT EXISTS homebrew_pages_user_id_idx ON homebrew_pages(user_id);
+
 -- Backfill: room owners become masters if not already members.
 INSERT INTO room_members (room_id, user_id, role)
 SELECT r.id, r.user_id, 'master'

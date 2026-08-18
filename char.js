@@ -7,6 +7,7 @@
 
   var parts = location.pathname.split("/").filter(Boolean);
   var knowledge = parts[0] === "knowledge";
+  var homebrew = parts[0] === "editor" && parts[1] === "homebrew";
   var slug = knowledge ? "" : decodeURIComponent(parts[0] || "");
   var tab = parts[1] || "";
 
@@ -15,6 +16,7 @@
       slug: "",
       tab: tab,
       knowledge: true,
+      homebrew: false,
       api: function () { return Promise.reject(new Error("not a character page")); },
       getDoc: async function () { return null; },
       putDoc: async function () { return null; },
@@ -39,11 +41,109 @@
     });
   }
 
+  function setDisplayName(name) {
+    var n = (name || "").trim() || slug;
+    document.querySelectorAll("[data-char-name]").forEach(function (el) {
+      el.textContent = n;
+    });
+    var t = document.title;
+    var i = t.indexOf("—");
+    if (i > -1) document.title = n + " " + t.slice(i);
+    return n;
+  }
+
+  if (homebrew) {
+    slug = decodeURIComponent(parts[2] || "");
+    tab = "lore";
+
+    function hbPath(suffix) {
+      var base = "homebrew/" + encodeURIComponent(slug);
+      return suffix ? base + "/" + suffix : base;
+    }
+
+    async function getDoc() {
+      try {
+        var res = await api("GET", hbPath("lore"));
+        if (res.status === 200) return await res.json();
+        return null;
+      } catch (e) {
+        console.error("getDoc failed", e);
+        return null;
+      }
+    }
+
+    async function putDoc(_name, data) {
+      try {
+        var res = await api("PUT", hbPath("lore"), data);
+        if (!res.ok) {
+          var errBody = null;
+          try { errBody = await res.json(); } catch (_) { /* */ }
+          console.error("putDoc failed", res.status, errBody);
+          return false;
+        }
+        return true;
+      } catch (e) {
+        console.error("putDoc failed", e);
+        return false;
+      }
+    }
+
+    async function renameCharacter(name) {
+      try {
+        var res = await api("PUT", hbPath(""), { name: name });
+        if (!res.ok) {
+          var errBody = null;
+          try { errBody = await res.json(); } catch (_) { /* */ }
+          console.error("renameCharacter failed", res.status, errBody);
+          return null;
+        }
+        return await res.json();
+      } catch (e) {
+        console.error("renameCharacter failed", e);
+        return null;
+      }
+    }
+
+    async function getMeta() {
+      try {
+        var res = await api("GET", hbPath(""));
+        if (res.status === 200) return await res.json();
+        return null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    async function applyName() {
+      var meta = await getMeta();
+      var name = (meta && meta.name) || slug;
+      setDisplayName(name);
+      return meta;
+    }
+
+    window.DND = {
+      slug: slug,
+      tab: tab,
+      knowledge: false,
+      homebrew: true,
+      api: api,
+      getDoc: getDoc,
+      putDoc: putDoc,
+      getMeta: getMeta,
+      renameCharacter: renameCharacter,
+      setDisplayName: setDisplayName,
+    };
+
+    document.addEventListener("DOMContentLoaded", function () {
+      applyName();
+    });
+    return;
+  }
+
   function charPath(name) {
     return "characters/" + encodeURIComponent(slug) + "/" + name;
   }
 
-  // Returns parsed JSON doc, or null if the character has no such doc yet.
   async function getDoc(name) {
     try {
       var res = await api("GET", charPath(name));
@@ -97,20 +197,6 @@
     }
   }
 
-  function setDisplayName(name) {
-    var n = (name || "").trim() || slug;
-    document.querySelectorAll("[data-char-name]").forEach(function (el) {
-      el.textContent = n;
-    });
-    var t = document.title;
-    var i = t.indexOf("—");
-    if (i > -1) document.title = n + " " + t.slice(i);
-    else if (t.indexOf("·") > -1) {
-      /* keep as-is for pages that set title themselves */
-    }
-    return n;
-  }
-
   function wireNav() {
     document.querySelectorAll(".nav a[data-tab]").forEach(function (a) {
       a.setAttribute("href", "/" + encodeURIComponent(slug) + "/" + a.dataset.tab);
@@ -131,6 +217,8 @@
   window.DND = {
     slug: slug,
     tab: tab,
+    knowledge: false,
+    homebrew: false,
     api: api,
     getDoc: getDoc,
     putDoc: putDoc,
