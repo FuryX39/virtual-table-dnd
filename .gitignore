@@ -29,6 +29,8 @@ pgdata/
 # Local tooling / IDE / OS
 .tools/
 .cursor/
+!.cursor/rules/
+!.cursor/rules/**
 .idea/
 .vscode/
 *.swp
