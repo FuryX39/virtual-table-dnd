@@ -1,0 +1,17 @@
+---
+description: Commit and push only to origin main unless the user says otherwise
+alwaysApply: true
+---
+
+# Git: origin/main only
+
+Commit and push **only** to `origin/main`.
+
+- Stay on `main`. Do not create a feature branch, do not open a PR, and do not push to any other branch.
+- After a commit, `git push origin main` (or `git push` while on `main` tracking `origin/main`).
+- Exception: the user **explicitly** names another branch, asks for a PR, or says not to push to main.
+
+```text
+❌ BAD: git checkout -b cursor/whatever && git push -u origin HEAD
+✅ GOOD: git checkout main && git commit && git push origin main
+```

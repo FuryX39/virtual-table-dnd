@@ -28,7 +28,7 @@ pgdata/
 
 # Local tooling / IDE / OS
 .tools/
-.cursor/
+.cursor/*
 !.cursor/rules/
 !.cursor/rules/**
 .idea/
