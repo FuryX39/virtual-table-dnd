@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <base href="/">
+  <title>Написание Хоумбрю — D&D</title>
+  <style>
+    :root {
+      --bg: #141210;
+      --paper: #1c1916;
+      --surface: #201c18;
+      --text: #e8e2d9;
+      --muted: #9a9187;
+      --accent: #c45c3e;
+      --accent-2: #d98a4e;
+      --border: #3a332c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background:
+        radial-gradient(1200px 600px at 50% -10%, rgba(196, 92, 62, 0.12), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      font-family: system-ui, "Segoe UI", sans-serif;
+      position: relative;
+    }
+    header.top {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem 1rem;
+      padding: 0.65rem 0.9rem;
+      background: rgba(20, 18, 16, 0.96);
+      border-bottom: 1px solid var(--border);
+    }
+    header.top h1 {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      font-family: Georgia, serif;
+    }
+    .nav { display: flex; flex-wrap: wrap; gap: 0.75rem; font-size: 0.85rem; }
+    .nav a { color: var(--accent); text-decoration: none; }
+    .nav a.current { color: var(--text); pointer-events: none; }
+    .account {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .account a { color: var(--accent-2); text-decoration: none; }
+    .account button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      padding: 0.3rem 0.55rem;
+    }
+    .account button:hover { border-color: var(--accent); color: var(--text); }
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1.5rem 1.5rem 4rem;
+    }
+    .create {
+      width: 100%;
+      max-width: 40rem;
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      margin: 0 0 1.5rem;
+      padding: 1rem;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      align-items: center;
+    }
+    .create input {
+      flex: 1 1 16rem;
+      min-width: 12rem;
+      padding: 0.6rem 0.75rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text);
+      font-size: 1rem;
+    }
+    .create input:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+    button {
+      font: inherit;
+      cursor: pointer;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #26211c;
+      color: var(--text);
+      padding: 0.6rem 1rem;
+    }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    button.primary:hover { background: var(--accent-2); border-color: var(--accent-2); }
+    button:hover { border-color: var(--accent); }
+    button:disabled { opacity: 0.55; cursor: default; }
+    .cards {
+      width: 100%;
+      max-width: 76rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 1.5rem;
+    }
+    .doc {
+      flex: 0 1 18rem;
+      width: 18rem;
+      max-width: 100%;
+    }
+    .tile {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      text-decoration: none;
+      color: var(--text);
+      padding: 2rem 1.75rem;
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+    .tile:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+      background: var(--surface);
+    }
+    .tile .icon { font-size: 2.4rem; line-height: 1; }
+    .tile h2 {
+      margin: 0.4rem 0 0;
+      font-family: Georgia, serif;
+      font-weight: normal;
+      font-size: 1.5rem;
+      color: #f3ece2;
+    }
+    .tile p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.5;
+    }
+    .doc-actions {
+      display: flex;
+      gap: 0.5rem;
+      justify-content: center;
+      margin-top: 0.45rem;
+    }
+    .doc-actions button {
+      padding: 0.25rem 0.5rem;
+      font-size: 0.78rem;
+      background: transparent;
+      color: var(--muted);
+    }
+    .doc-actions button:hover { color: var(--text); }
+    .empty, .status {
+      color: var(--muted);
+      padding: 1rem 0 0;
+      text-align: center;
+    }
+    .status.error { color: #e07a7a; }
+  </style>
+</head>
+<body>
+  <header class="top">
+    <h1>Написание Хоумбрю</h1>
+    <div class="nav">
+      <a href="/editor">← Редактор</a>
+      <a href="/editor/homebrew" class="current">Написание Хоумбрю</a>
+    </div>
+    <div class="account" id="account"></div>
+  </header>
+
+  <main>
+    <form class="create" id="create-form">
+      <input id="create-name" type="text" placeholder="Название документа" maxlength="80" autocomplete="off">
+      <button type="submit" class="primary">Создать</button>
+    </form>
+    <div id="status" class="status">Загрузка…</div>
+    <div class="cards" id="grid" hidden></div>
+  </main>
+
+  <script src="/auth.js"></script>
+  <script>
+    const gridEl = document.getElementById("grid");
+    const statusEl = document.getElementById("status");
+    const form = document.getElementById("create-form");
+    const nameInput = document.getElementById("create-name");
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+      }[c]));
+    }
+
+    function cardHtml(page) {
+      const slug = encodeURIComponent(page.slug);
+      return `<article class="doc" data-slug="${esc(page.slug)}">
+        <a class="tile" href="/editor/homebrew/${slug}">
+          <span class="icon">📜</span>
+          <h2>${esc(page.name || page.slug)}</h2>
+          <p>Документ лора</p>
+        </a>
+        <div class="doc-actions">
+          <button type="button" data-rename>Переименовать</button>
+          <button type="button" data-del>Удалить</button>
+        </div>
+      </article>`;
+    }
+
+    async function loadPages() {
+      try {
+        const res = await fetch("/api/homebrew", { cache: "no-store", credentials: "same-origin" });
+        if (res.status === 401) { location.href = "/login"; return; }
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const data = await res.json();
+        const list = Array.isArray(data.pages) ? data.pages : [];
+        if (!list.length) {
+          statusEl.textContent = "Пока нет документов. Создай первый — откроется книжный редактор лора.";
+          statusEl.className = "empty";
+          statusEl.hidden = false;
+          gridEl.hidden = true;
+          return;
+        }
+        gridEl.innerHTML = list.map(cardHtml).join("");
+        gridEl.hidden = false;
+        statusEl.hidden = true;
+      } catch (e) {
+        statusEl.textContent = "Не удалось загрузить список. Запусти сервер.";
+        statusEl.className = "status error";
+        statusEl.hidden = false;
+        console.error(e);
+      }
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = nameInput.value.trim();
+      if (!name) { nameInput.focus(); return; }
+      const btn = form.querySelector("button[type=submit]");
+      btn.disabled = true;
+      try {
+        const res = await fetch("/api/homebrew", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || "HTTP " + res.status);
+        nameInput.value = "";
+        location.href = "/editor/homebrew/" + encodeURIComponent(data.slug);
+      } catch (err) {
+        statusEl.textContent = err.message || "Не удалось создать документ";
+        statusEl.className = "status error";
+        statusEl.hidden = false;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    gridEl.addEventListener("click", async (e) => {
+      const card = e.target.closest(".doc");
+      if (!card) return;
+      const slug = card.dataset.slug;
+      if (e.target.closest("[data-del]")) {
+        e.preventDefault();
+        if (!confirm("Удалить этот документ? Это нельзя отменить.")) return;
+        const res = await fetch("/api/homebrew/" + encodeURIComponent(slug), {
+          method: "DELETE",
+          credentials: "same-origin",
+        });
+        if (res.status === 401) { location.href = "/login"; return; }
+        if (!res.ok) {
+          statusEl.textContent = "Не удалось удалить";
+          statusEl.className = "status error";
+          statusEl.hidden = false;
+          return;
+        }
+        await loadPages();
+        return;
+      }
+      if (e.target.closest("[data-rename]")) {
+        e.preventDefault();
+        const title = card.querySelector("h2")?.textContent || "";
+        const next = prompt("Новое название", title);
+        if (next == null) return;
+        const name = next.trim();
+        if (!name) return;
+        const res = await fetch("/api/homebrew/" + encodeURIComponent(slug), {
+          method: "PUT",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name }),
+        });
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          alert(data.error || "Не удалось переименовать");
+          return;
+        }
+        await loadPages();
+      }
+    });
+
+    (async function boot() {
+      const user = await window.DNDAuth.me();
+      const acct = document.getElementById("account");
+      if (user) window.DNDAuth.mountAccountBar(user, acct);
+      else { location.href = "/login"; return; }
+      await loadPages();
+    })();
+  </script>
+</body>
+</html>

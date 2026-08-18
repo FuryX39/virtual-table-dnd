@@ -1464,7 +1464,8 @@
       const nav = document.getElementById("top-nav");
       if (nav) {
         nav.innerHTML =
-          '<a href="/editor/homebrew">← Написание Хоумбрю</a>' +
+          '<a href="/editor">← Редактор</a>' +
+          '<a href="/editor/homebrew">Написание Хоумбрю</a>' +
           '<div class="theme-toggle" role="group" aria-label="Тема">' +
             '<button type="button" id="btn-theme-dark" class="active" data-theme="dark">Тёмная</button>' +
             '<button type="button" id="btn-theme-light" data-theme="light">Светлая</button>' +
@@ -1478,8 +1479,8 @@
           '<button type="button" id="btn-reset" class="edit-only">Сброс</button>';
       }
       const titleEl = document.querySelector("header h1");
-      if (titleEl) titleEl.innerHTML = "Хоумбрю · <span data-char-name></span>";
-      document.title = "Хоумбрю — редактор лора";
+      if (titleEl) titleEl.innerHTML = "Написание Хоумбрю · <span data-char-name></span>";
+      document.title = "Написание Хоумбрю";
     }
 
     let doc = { v: DOC_VERSION, pages: [] };

@@ -7,7 +7,7 @@
 
   var parts = location.pathname.split("/").filter(Boolean);
   var knowledge = parts[0] === "knowledge";
-  var homebrew = parts[0] === "editor" && parts[1] === "homebrew";
+  var homebrew = parts[0] === "editor" && parts[1] === "homebrew" && !!parts[2];
   var slug = knowledge ? "" : decodeURIComponent(parts[0] || "");
   var tab = parts[1] || "";
 

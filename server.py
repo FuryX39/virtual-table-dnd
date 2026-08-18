@@ -221,13 +221,16 @@ class Handler(SimpleHTTPRequestHandler):
         parts = [urllib.parse.unquote(seg) for seg in path.split("/") if seg]
 
         # Editor hub + standalone homebrew lore pages.
+        # /editor → hub (like /knowledge), /editor/homebrew → documents,
+        # /editor/homebrew/<slug> → lore editor.
         if parts and parts[0] == "editor":
             if not self._user():
                 return self._redirect("/login")
             if len(parts) == 1:
-                return self._redirect("/editor/homebrew")
-            if len(parts) == 2 and parts[1] == "homebrew":
                 self.path = "/editor.html" + (("?" + parsed.query) if parsed.query else "")
+                return super().do_GET()
+            if len(parts) == 2 and parts[1] == "homebrew":
+                self.path = "/homebrew.html" + (("?" + parsed.query) if parsed.query else "")
                 return super().do_GET()
             if (
                 len(parts) == 3
@@ -236,7 +239,7 @@ class Handler(SimpleHTTPRequestHandler):
             ):
                 self.path = "/lore.html" + (("?" + parsed.query) if parsed.query else "")
                 return super().do_GET()
-            return self._redirect("/editor/homebrew")
+            return self._redirect("/editor")
 
         # Knowledge base — never treat "knowledge" as a character slug.
         if parts and parts[0] == "knowledge":

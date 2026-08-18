@@ -178,8 +178,7 @@
       <a class="tile" href="/editor">
         <span class="icon">✎</span>
         <h2>Редактор</h2>
-        <p>Хоумбрю: отдельные страницы лора с тем же блочным редактором.</p>
-        <span class="count" id="editor-count"></span>
+        <p>Хоумбрю и материалы кампании.</p>
       </a>
     </div>
   </main>
@@ -209,7 +208,6 @@
         window.DNDAuth.mountAccountBar(user, acct);
         count("/api/characters", document.getElementById("char-count"), "персонаж", "персонажа", "персонажей");
         count("/api/rooms", document.getElementById("room-count"), "комната", "комнаты", "комнат");
-        count("/api/homebrew", document.getElementById("editor-count"), "страница", "страницы", "страниц");
       } else {
         acct.innerHTML = '<a href="/login">Войти</a>';
       }
