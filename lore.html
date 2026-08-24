@@ -573,7 +573,10 @@
     }
 
     .links-editor {
-      inset: 0;
+      top: 2.2rem;
+      right: 0;
+      bottom: 0;
+      left: 0;
       display: flex;
       flex-direction: column;
       gap: 0.4rem;
@@ -588,6 +591,10 @@
       position: relative;
     }
 
+    body.mode-edit .block[data-type="links"] .block-links {
+      min-height: 8rem;
+    }
+
     body.mode-edit .block[data-type="links"] .links-preview {
       pointer-events: none;
     }
@@ -599,6 +606,11 @@
     /* Empty image: keep space for overlay controls without changing layout vs read */
     .block[data-type="image"] .block-image:not(:has(img)) {
       min-height: 3.2rem;
+    }
+
+    .block-handle,
+    .block-actions {
+      z-index: 8;
     }
 
     .block-handle {
@@ -618,7 +630,6 @@
       display: grid;
       place-items: center;
       user-select: none;
-      z-index: 3;
       opacity: 0.45;
     }
 
@@ -637,7 +648,6 @@
       display: none;
       gap: 0.2rem;
       font-family: system-ui, sans-serif;
-      z-index: 3;
     }
 
     .block:hover .block-actions,
@@ -1466,6 +1476,7 @@
         nav.innerHTML =
           '<a href="/editor">← Редактор</a>' +
           '<a href="/editor/homebrew">Написание Хоумбрю</a>' +
+          '<a href="/editor/maps">Создание Карт</a>' +
           '<div class="theme-toggle" role="group" aria-label="Тема">' +
             '<button type="button" id="btn-theme-dark" class="active" data-theme="dark">Тёмная</button>' +
             '<button type="button" id="btn-theme-light" data-theme="light">Светлая</button>' +

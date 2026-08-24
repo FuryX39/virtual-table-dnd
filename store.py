@@ -24,7 +24,7 @@ _TRANSLIT = {
     "я": "ya",
 }
 
-RESERVED_TOP = {"api", "img", "data", "text", "characters", "rooms", "home", "static", "login", "invite", "invites", "join", "knowledge", "bestiary", "js", "editor", "homebrew"}
+RESERVED_TOP = {"api", "img", "data", "text", "characters", "rooms", "home", "static", "login", "invite", "invites", "join", "knowledge", "bestiary", "js", "editor", "homebrew", "maps"}
 
 
 def slugify(name: str) -> str:
@@ -427,6 +427,135 @@ def put_homebrew_doc(user_id: str, slug: str, data) -> None:
         cur = conn.execute(
             """
             UPDATE homebrew_pages
+            SET data = %s, updated_at = now()
+            WHERE user_id = %s AND slug = %s
+            """,
+            (db_pg.jsonb(data), user_id, slug),
+        )
+        if cur.rowcount == 0:
+            raise ValueError("not found")
+        conn.commit()
+
+
+def _world_map_meta(row: dict) -> dict:
+    created = row.get("created_at")
+    updated = row.get("updated_at")
+    return {
+        "slug": row["slug"],
+        "name": row["name"],
+        "created": created.isoformat(timespec="seconds") if isinstance(created, datetime) else (created or None),
+        "updated": updated.isoformat(timespec="seconds") if isinstance(updated, datetime) else (updated or None),
+    }
+
+
+def list_world_maps(user_id: str) -> list:
+    with db_pg.connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT slug, name, created_at, updated_at
+            FROM world_maps
+            WHERE user_id = %s
+            ORDER BY updated_at DESC, lower(name)
+            """,
+            (user_id,),
+        ).fetchall()
+    return [_world_map_meta(r) for r in rows]
+
+
+def get_world_map(user_id: str, slug: str) -> Optional[dict]:
+    with db_pg.connect() as conn:
+        row = conn.execute(
+            """
+            SELECT slug, name, created_at, updated_at
+            FROM world_maps
+            WHERE user_id = %s AND slug = %s
+            """,
+            (user_id, slug),
+        ).fetchone()
+    return _world_map_meta(row) if row else None
+
+
+def create_world_map(user_id: str, name: str) -> dict:
+    name = (name or "").strip()
+    if not name:
+        raise ValueError("Нужно название карты")
+    slug = slugify(name)
+    if not is_safe_slug(slug):
+        raise ValueError("Некорректное название")
+    with db_pg.connect() as conn:
+        base = slug
+        n = 2
+        while conn.execute(
+            "SELECT 1 FROM world_maps WHERE user_id=%s AND slug=%s",
+            (user_id, slug),
+        ).fetchone():
+            slug = f"{base}-{n}"
+            n += 1
+        row = conn.execute(
+            """
+            INSERT INTO world_maps (user_id, slug, name)
+            VALUES (%s, %s, %s)
+            RETURNING slug, name, created_at, updated_at
+            """,
+            (user_id, slug, name),
+        ).fetchone()
+        conn.commit()
+    return _world_map_meta(row)
+
+
+def rename_world_map(user_id: str, slug: str, name: str) -> Optional[dict]:
+    name = (name or "").strip()
+    if not name:
+        raise ValueError("Нужно название карты")
+    with db_pg.connect() as conn:
+        row = conn.execute(
+            """
+            UPDATE world_maps
+            SET name = %s, updated_at = now()
+            WHERE user_id = %s AND slug = %s
+            RETURNING slug, name, created_at, updated_at
+            """,
+            (name, user_id, slug),
+        ).fetchone()
+        conn.commit()
+    return _world_map_meta(row) if row else None
+
+
+def delete_world_map(user_id: str, slug: str) -> bool:
+    with db_pg.connect() as conn:
+        cur = conn.execute(
+            "DELETE FROM world_maps WHERE user_id=%s AND slug=%s",
+            (user_id, slug),
+        )
+        conn.commit()
+        return cur.rowcount > 0
+
+
+def get_world_map_doc(user_id: str, slug: str):
+    with db_pg.connect() as conn:
+        row = conn.execute(
+            """
+            SELECT data
+            FROM world_maps
+            WHERE user_id = %s AND slug = %s
+            """,
+            (user_id, slug),
+        ).fetchone()
+    if not row:
+        return None
+    data = row.get("data")
+    if not data or data == {}:
+        return None
+    return data
+
+
+def put_world_map_doc(user_id: str, slug: str, data) -> None:
+    if not is_safe_slug(slug):
+        raise ValueError("bad slug")
+    with db_pg.connect() as conn:
+        cur = conn.execute(
+            """
+            UPDATE world_maps
             SET data = %s, updated_at = now()
             WHERE user_id = %s AND slug = %s
             """,

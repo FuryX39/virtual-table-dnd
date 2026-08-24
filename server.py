@@ -211,6 +211,15 @@ class Handler(SimpleHTTPRequestHandler):
         if path.startswith("/api/homebrew/"):
             return self._api_get_homebrew(path)
 
+        if path == "/api/maps":
+            user = self._require_user()
+            if not user:
+                return
+            return self._json({"maps": store.list_world_maps(user["id"])})
+
+        if path.startswith("/api/maps/"):
+            return self._api_get_world_map(path)
+
         if path.startswith("/api/invites/"):
             return self._api_get_invite(path)
 
@@ -220,9 +229,9 @@ class Handler(SimpleHTTPRequestHandler):
 
         parts = [urllib.parse.unquote(seg) for seg in path.split("/") if seg]
 
-        # Editor hub + standalone homebrew lore pages.
-        # /editor → hub (like /knowledge), /editor/homebrew → documents,
-        # /editor/homebrew/<slug> → lore editor.
+        # Editor hub + standalone homebrew lore pages and world maps.
+        # /editor → hub, /editor/homebrew → lore docs, /editor/maps → map list,
+        # /editor/homebrew/<slug> → lore editor, /editor/maps/<slug> → map editor.
         if parts and parts[0] == "editor":
             if not self._user():
                 return self._redirect("/login")
@@ -232,12 +241,22 @@ class Handler(SimpleHTTPRequestHandler):
             if len(parts) == 2 and parts[1] == "homebrew":
                 self.path = "/homebrew.html" + (("?" + parsed.query) if parsed.query else "")
                 return super().do_GET()
+            if len(parts) == 2 and parts[1] == "maps":
+                self.path = "/maps.html" + (("?" + parsed.query) if parsed.query else "")
+                return super().do_GET()
             if (
                 len(parts) == 3
                 and parts[1] == "homebrew"
                 and self._is_slug_segment(parts[2])
             ):
                 self.path = "/lore.html" + (("?" + parsed.query) if parsed.query else "")
+                return super().do_GET()
+            if (
+                len(parts) == 3
+                and parts[1] == "maps"
+                and self._is_slug_segment(parts[2])
+            ):
+                self.path = "/map-editor.html" + (("?" + parsed.query) if parsed.query else "")
                 return super().do_GET()
             return self._redirect("/editor")
 
@@ -307,6 +326,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._api_put_doc(path)
         if path.startswith("/api/homebrew/"):
             return self._api_put_homebrew(path)
+        if path.startswith("/api/maps/"):
+            return self._api_put_world_map(path)
         if path.startswith("/api/rooms/"):
             return self._api_put_room(path)
         self.send_error(404, "Not Found")
@@ -318,6 +339,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._api_delete_character(path)
         if path.startswith("/api/homebrew/"):
             return self._api_delete_homebrew(path)
+        if path.startswith("/api/maps/"):
+            return self._api_delete_world_map(path)
         if path.startswith("/api/rooms/"):
             return self._api_delete_room(path)
         self.send_error(404, "Not Found")
@@ -528,6 +551,96 @@ class Handler(SimpleHTTPRequestHandler):
         if not store.is_safe_slug(slug):
             return self._json({"error": "bad slug"}, 400)
         store.delete_homebrew(user["id"], slug)
+        return self._json({"ok": True})
+
+    EMPTY_WORLD_MAP = {
+        "v": 1,
+        "size": 2048,
+        "landPng": "",
+        "cities": [],
+        "view": None,
+    }
+
+    def _world_map_path_parts(self, path):
+        rest = path[len("/api/maps/"):]
+        return [urllib.parse.unquote(seg) for seg in rest.split("/") if seg]
+
+    def _api_get_world_map(self, path):
+        user = self._require_user()
+        if not user:
+            return
+        parts = self._world_map_path_parts(path)
+        if not parts:
+            return self._json({"maps": store.list_world_maps(user["id"])})
+        slug = parts[0]
+        if not store.is_safe_slug(slug):
+            return self._json({"error": "bad slug"}, 400)
+        meta = store.get_world_map(user["id"], slug)
+        if not meta:
+            return self._json({"error": "not found"}, 404)
+        if len(parts) == 1:
+            return self._json(meta)
+        if len(parts) == 2 and parts[1] == "doc":
+            data = store.get_world_map_doc(user["id"], slug)
+            if data is None:
+                return self._json(dict(self.EMPTY_WORLD_MAP))
+            return self._json(data)
+        return self._json({"error": "not found"}, 404)
+
+    def _api_create_world_map(self):
+        user = self._require_user()
+        if not user:
+            return
+        body = self._read_json_body() or {}
+        try:
+            meta = store.create_world_map(user["id"], str(body.get("name") or ""))
+        except ValueError as e:
+            return self._json({"error": str(e)}, 400)
+        return self._json(meta, 201)
+
+    def _api_put_world_map(self, path):
+        user = self._require_user()
+        if not user:
+            return
+        parts = self._world_map_path_parts(path)
+        if not parts:
+            return self._json({"error": "bad path"}, 400)
+        slug = parts[0]
+        if not store.is_safe_slug(slug):
+            return self._json({"error": "bad slug"}, 400)
+        body = self._read_json_body()
+        if body is None:
+            return self._json({"error": "bad json"}, 400)
+        if len(parts) == 1:
+            try:
+                meta = store.rename_world_map(user["id"], slug, str(body.get("name") or ""))
+            except ValueError as e:
+                return self._json({"error": str(e)}, 400)
+            if not meta:
+                return self._json({"error": "not found"}, 404)
+            return self._json(meta)
+        if len(parts) == 2 and parts[1] == "doc":
+            try:
+                store.put_world_map_doc(user["id"], slug, body)
+            except ValueError as e:
+                return self._json({"error": str(e)}, 400)
+            except Exception as e:  # noqa: BLE001
+                print(f"put_world_map_doc failed: {e}", flush=True)
+                return self._json({"error": "save failed", "detail": str(e)}, 500)
+            return self._json({"ok": True})
+        return self._json({"error": "not found"}, 404)
+
+    def _api_delete_world_map(self, path):
+        user = self._require_user()
+        if not user:
+            return
+        parts = self._world_map_path_parts(path)
+        if not parts:
+            return self._json({"error": "bad path"}, 400)
+        slug = parts[0]
+        if not store.is_safe_slug(slug):
+            return self._json({"error": "bad slug"}, 400)
+        store.delete_world_map(user["id"], slug)
         return self._json({"ok": True})
 
     def _api_get_room(self, path):
@@ -985,6 +1098,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._api_create_room()
         if parsed.path == "/api/homebrew":
             return self._api_create_homebrew()
+        if parsed.path == "/api/maps":
+            return self._api_create_world_map()
         # POST /api/rooms/<slug>/maps — create map
         if parsed.path.startswith("/api/rooms/") and parsed.path.endswith("/maps"):
             rest = parsed.path[len("/api/rooms/"):]

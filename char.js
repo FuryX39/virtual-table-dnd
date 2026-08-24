@@ -17,6 +17,24 @@
       tab: tab,
       knowledge: true,
       homebrew: false,
+      worldMap: false,
+      api: function () { return Promise.reject(new Error("not a character page")); },
+      getDoc: async function () { return null; },
+      putDoc: async function () { return null; },
+      getMeta: async function () { return null; },
+      renameCharacter: async function () { return null; },
+      setDisplayName: function () {},
+    };
+    return;
+  }
+
+  if (parts[0] === "editor" && !(parts[1] === "homebrew" && parts[2])) {
+    window.DND = {
+      slug: parts[1] === "maps" ? decodeURIComponent(parts[2] || "") : "",
+      tab: parts[1] || "",
+      knowledge: false,
+      homebrew: false,
+      worldMap: parts[1] === "maps",
       api: function () { return Promise.reject(new Error("not a character page")); },
       getDoc: async function () { return null; },
       putDoc: async function () { return null; },

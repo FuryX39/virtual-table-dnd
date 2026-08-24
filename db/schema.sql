@@ -183,6 +183,20 @@ CREATE TABLE IF NOT EXISTS homebrew_pages (
 
 CREATE INDEX IF NOT EXISTS homebrew_pages_user_id_idx ON homebrew_pages(user_id);
 
+-- Standalone world maps (editor hub), not tied to a room table.
+CREATE TABLE IF NOT EXISTS world_maps (
+  id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id    UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  slug       TEXT NOT NULL,
+  name       TEXT NOT NULL,
+  data       JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (user_id, slug)
+);
+
+CREATE INDEX IF NOT EXISTS world_maps_user_id_idx ON world_maps(user_id);
+
 -- Backfill: room owners become masters if not already members.
 INSERT INTO room_members (room_id, user_id, role)
 SELECT r.id, r.user_id, 'master'
